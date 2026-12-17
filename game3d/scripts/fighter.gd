@@ -1,0 +1,289 @@
+class_name Fighter
+extends Node3D
+## Aktif ragdoll yün dövüşçü.
+## Gövde bir RigidBody3D; yay kuvveti onu yerden belli yükseklikte tutar,
+## tork onu dik ve rakibe dönük tutar. Bacaklar ve boştaki kol menteşeli,
+## sallanan fizik parçalarıdır. Nakavt olunca kuvvetler bırakılır ve
+## karakter bez bebek gibi yere yığılır.
+
+signal hit_landed(attacker: Fighter, victim: Fighter, head: bool, point: Vector3)
+
+const MAX_HP := 3
+const STAND_HEIGHT := 1.32
+const MOVE_SPEED := 5.5
+const WINDUP := 0.1
+const THRUST_END := 0.28
+const ATTACK_LEN := 0.5
+
+const LAYER_WORLD := 1
+const LAYER_TORSO := 2
+const LAYER_LIMB := 4
+
+var look: Dictionary
+var spawn := Vector3.ZERO
+var face_dir := Vector3.FORWARD
+var enemy: Fighter
+
+var hp := MAX_HP
+var alive := true
+var move_input := Vector3.ZERO ## dünya düzleminde (y yok sayılır)
+var jump_requested := false
+var attack_time := -1.0
+var hit_done := false
+var cooldown := 0.0
+var hurt := 0.0
+var grounded := false
+
+var torso: RigidBody3D
+var spear_pivot: Node3D
+var tip: Area3D
+var limbs: Array[RigidBody3D] = []
+var _body_mat: ShaderMaterial
+var _eyes: Node3D
+var _ko_eyes: Node3D
+var _walk := 0.0
+
+
+func setup(p_look: Dictionary, p_spawn: Vector3, p_face: Vector3) -> Fighter:
+	look = p_look
+	spawn = p_spawn
+	face_dir = p_face.normalized()
+	return self
+
+
+func _ready() -> void:
+	torso = RigidBody3D.new()
+	torso.mass = 5.0
+	torso.collision_layer = LAYER_TORSO
+	torso.collision_mask = LAYER_WORLD | LAYER_TORSO
+	torso.angular_damp = 1.5
+	torso.linear_damp = 0.2
+	torso.can_sleep = false
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.6
+	pm.bounce = 0.15
+	torso.physics_material_override = pm
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.6
+	cap.height = 1.7
+	cs.shape = cap
+	torso.add_child(cs)
+	add_child(torso)
+	torso.global_transform = Transform3D(Basis.looking_at(face_dir, Vector3.UP), spawn + Vector3.UP * STAND_HEIGHT)
+
+	var parts := Plush.build_body(torso, look)
+	_body_mat = parts.mat
+	_eyes = parts.eyes
+	_ko_eyes = parts.ko_eyes
+
+	var limb_mat := Plush.wool(look.color, 12.0)
+	for side in [-1.0, 1.0]:
+		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
+		Plush.shoe(leg, Vector3(0, -0.33, -0.06))
+	# Boştaki (sol) kol
+	_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.6, 0.05, 0), false)
+	_build_spear(limb_mat)
+
+
+func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vector3, is_leg: bool) -> RigidBody3D:
+	var b := RigidBody3D.new()
+	b.mass = mass
+	b.collision_layer = LAYER_LIMB
+	b.collision_mask = LAYER_WORLD
+	b.angular_damp = 3.0
+	b.linear_damp = 0.5
+	b.can_sleep = false
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = r
+	cap.height = h
+	cs.shape = cap
+	b.add_child(cs)
+	Plush.add_mesh(b, Plush.capsule(r, h), mat)
+	add_child(b)
+	var offset := Vector3(0, -(h * 0.5 - r * 0.6), 0)
+	b.global_transform = Transform3D(torso.global_basis, torso.to_global(pin_local) + torso.global_basis * offset)
+	var j := PinJoint3D.new()
+	add_child(j)
+	j.global_position = torso.to_global(pin_local)
+	j.node_a = j.get_path_to(torso)
+	j.node_b = j.get_path_to(b)
+	b.set_meta("is_leg", is_leg)
+	limbs.append(b)
+	return b
+
+
+func _build_spear(arm_mat: Material) -> void:
+	spear_pivot = Node3D.new()
+	spear_pivot.position = Vector3(0.62, 0.05, -0.05)
+	torso.add_child(spear_pivot)
+	# Kol: omuzdan ele
+	Plush.add_mesh(spear_pivot, Plush.capsule(0.11, 0.5), arm_mat, Vector3(0, 0, -0.18), Vector3(PI / 2, 0, 0))
+	Plush.add_mesh(spear_pivot, Plush.sphere(0.13), arm_mat, Vector3(0, 0, -0.42))
+	# Sap
+	var wood := Plush.flat(Color(0.82, 0.6, 0.32), 0.7)
+	Plush.add_mesh(spear_pivot, Plush.cylinder(0.045, 2.5), wood, Vector3(0, 0, -0.8), Vector3(PI / 2, 0, 0))
+	var wrap := Plush.wool(Color(0.96, 0.95, 0.9), 30.0)
+	for z in [-0.25, -0.6, -1.5]:
+		Plush.add_mesh(spear_pivot, Plush.cylinder(0.06, 0.1), wrap, Vector3(0, 0, z), Vector3(PI / 2, 0, 0))
+	# Keçe uç
+	Plush.add_mesh(spear_pivot, Plush.cone(0.12, 0.4), Plush.flat(Color(0.75, 0.78, 0.84), 0.35),
+		Vector3(0, 0, -2.23), Vector3(-PI / 2, 0, 0))
+	tip = Area3D.new()
+	tip.collision_layer = 0
+	tip.collision_mask = LAYER_TORSO
+	tip.position = Vector3(0, 0, -2.25)
+	var ts := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.25
+	ts.shape = sph
+	tip.add_child(ts)
+	spear_pivot.add_child(tip)
+
+
+func is_thrusting() -> bool:
+	return attack_time >= WINDUP and attack_time <= THRUST_END
+
+
+func tip_position() -> Vector3:
+	return tip.global_position
+
+
+func request_attack() -> void:
+	if not alive or attack_time >= 0.0 or cooldown > 0.0:
+		return
+	attack_time = 0.0
+	hit_done = false
+
+
+func take_hit(dir: Vector3, head: bool) -> void:
+	hp = max(0, hp - (2 if head else 1))
+	hurt = 1.0
+	if hp > 0:
+		torso.apply_central_impulse(dir * 8.0 + Vector3.UP * 2.0)
+		torso.apply_torque_impulse(dir.cross(Vector3.UP) * -1.5)
+	else:
+		knock_out(dir)
+
+
+func knock_out(dir: Vector3) -> void:
+	alive = false
+	attack_time = -1.0
+	torso.angular_damp = 0.4
+	torso.apply_central_impulse(dir * 16.0 + Vector3.UP * 9.0)
+	torso.apply_torque_impulse(dir.cross(Vector3.UP) * -9.0 + Vector3(randf() - 0.5, randf() - 0.5, 0) * 4.0)
+	_eyes.visible = false
+	_ko_eyes.visible = true
+
+
+func center() -> Vector3:
+	return torso.global_position
+
+
+func _physics_process(delta: float) -> void:
+	hurt = max(0.0, hurt - delta * 3.0)
+	_body_mat.set_shader_parameter("flash", hurt)
+	cooldown = max(0.0, cooldown - delta)
+	_update_spear(delta)
+	if not alive:
+		return
+
+	# Yerden yükseklik
+	var from := torso.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.6, LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	grounded = false
+	if hit:
+		var dist: float = from.y - hit.position.y
+		grounded = dist < STAND_HEIGHT + 0.3
+		if dist < STAND_HEIGHT + 0.5:
+			var err := STAND_HEIGHT - dist
+			var f := err * 320.0 - torso.linear_velocity.y * 38.0 + torso.mass * 9.8
+			torso.apply_central_force(Vector3.UP * max(f, 0.0))
+
+	# Rakibe dön
+	if enemy and attack_time < 0.0:
+		var d := enemy.center() - from
+		d.y = 0
+		if d.length() > 0.2:
+			face_dir = d.normalized()
+
+	# Dik dur + yön: PD tork
+	var target := Basis.looking_at(face_dir, Vector3.UP).get_rotation_quaternion()
+	var cur := torso.global_basis.get_rotation_quaternion()
+	var qe := target * cur.inverse()
+	if qe.w < 0.0:
+		qe = -qe
+	var angle := 2.0 * acos(clamp(qe.w, -1.0, 1.0))
+	var axis := Vector3(qe.x, qe.y, qe.z)
+	if axis.length() > 0.0001:
+		axis = axis.normalized()
+	# Eğim arttıkça toparlanma kuvveti artar: yalpalar ama kolay devrilmez
+	var tilt := torso.global_basis.y.angle_to(Vector3.UP)
+	var kp := 90.0 + tilt * 160.0
+	var torque := axis * angle * kp - torso.angular_velocity * 11.0
+	torso.apply_torque(torque)
+
+	# Hareket (kuvveti gövdenin üstüne uygulayınca yürürken öne yalpalar)
+	var v := torso.linear_velocity
+	var hv := Vector3(v.x, 0, v.z)
+	var mi := Vector3(move_input.x, 0, move_input.z).limit_length(1.0)
+	var desired := mi * MOVE_SPEED
+	var acc := (desired - hv) * (9.0 if grounded else 2.0)
+	torso.apply_force(acc * torso.mass, torso.global_basis.y * 0.2)
+
+	# Bacakları yürüme ritmiyle salla
+	if grounded and mi.length() > 0.1:
+		_walk += delta * 11.0
+		var i := 0
+		for b in limbs:
+			if b.get_meta("is_leg"):
+				var s := sin(_walk + PI * i)
+				b.apply_central_force(mi.normalized() * s * 14.0 + Vector3.UP * max(s, 0.0) * 6.0)
+				i += 1
+
+	if jump_requested:
+		jump_requested = false
+		if grounded:
+			torso.linear_velocity.y = 7.5
+
+
+func _update_spear(delta: float) -> void:
+	var rot_t := 0.65
+	var z_t := 0.0
+	var speed := 12.0
+	if not alive:
+		rot_t = -1.3
+		speed = 3.0
+	elif attack_time >= 0.0:
+		var prev := attack_time
+		attack_time += delta
+		if attack_time < WINDUP:
+			rot_t = 0.9
+			z_t = 0.35
+			speed = 25.0
+		elif attack_time < THRUST_END:
+			rot_t = 0.02
+			z_t = -0.8
+			speed = 35.0
+			if prev < WINDUP:
+				torso.apply_central_impulse(face_dir * 8.0)
+		elif attack_time < ATTACK_LEN:
+			speed = 9.0
+		else:
+			attack_time = -1.0
+			cooldown = 0.12
+	else:
+		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04
+	var k: float = min(1.0, delta * speed)
+	spear_pivot.rotation.x = lerp(spear_pivot.rotation.x, rot_t, k)
+	spear_pivot.position.z = lerp(spear_pivot.position.z, -0.05 + z_t, k)
+
+	if alive and is_thrusting() and not hit_done and enemy and enemy.alive:
+		for b in tip.get_overlapping_bodies():
+			if b == enemy.torso:
+				hit_done = true
+				var head := tip.global_position.y > enemy.center().y + 0.2
+				hit_landed.emit(self, enemy, head, tip.global_position)
+				break
