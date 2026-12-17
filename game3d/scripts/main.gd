@@ -10,9 +10,14 @@ var shot_dir := ""
 
 
 func _ready() -> void:
+	get_window().theme = UI.theme()
+	Profile.load_data()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot_dir = a.substr(7)
+	if shot_dir != "":
+		Profile.diamonds = 265
+		Profile.emote_pack = false
 	show_menu()
 	if shot_dir != "":
 		_run_shots()
@@ -45,10 +50,17 @@ func start_duel(look_index: int, autopilot := false) -> void:
 func _run_shots() -> void:
 	await _wait(2.0)
 	await _capture("1_menu")
+	current._open_shop()
+	await _wait(0.8)
+	await _capture("1b_shop")
 	start_duel(0, true)
+	get_tree().create_timer(9.0, true, false, true).timeout.connect(func():
+		current._on_buy())
+	get_tree().create_timer(14.0, true, false, true).timeout.connect(func():
+		current.player.show_emote("haha"))
 	var t := 0.0
 	var n := 2
-	for wait in [1.0, 3.5, 2.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0]:
+	for wait in [1.2, 1.0, 1.5, 3.0, 3.0, 1.5, 3.8, 2.0, 4.0, 4.0]:
 		await _wait(wait)
 		t += wait
 		await _capture("%d_duel_%ds" % [n, int(t)])

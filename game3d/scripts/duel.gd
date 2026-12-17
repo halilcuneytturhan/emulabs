@@ -6,6 +6,8 @@ signal exit_to_menu
 enum Phase { INTRO, FIGHT, ROUND_OVER, MATCH_OVER }
 
 const WINS_NEEDED := 2
+const ROUND_TIME := 40.0
+const MODE_NAME := "Mızrak Savaşı"
 const HUD := preload("res://scripts/hud.gd")
 
 var player_look: Dictionary
@@ -17,6 +19,8 @@ var phase_time := 0.0
 var round_no := 1
 var p_wins := 0
 var e_wins := 0
+var round_left := ROUND_TIME
+var _count_shown := -1
 
 var player: Fighter
 var enemy: Fighter
@@ -29,13 +33,16 @@ var _ai := {}
 
 func _ready() -> void:
 	_rng.randomize()
+	Profile.load_data()
 	Arena.build(self)
 	cam = Camera3D.new()
 	cam.fov = 62
 	add_child(cam)
 	hud = HUD.new()
 	add_child(hud)
-	hud.setup(player_look, enemy_look)
+	hud.setup(player_look, enemy_look, MODE_NAME)
+	hud.emote_pressed.connect(func(e): player.show_emote(e))
+	hud.buy_pressed.connect(_on_buy)
 	hud.jump_pressed.connect(_on_jump)
 	hud.attack_pressed.connect(_on_attack)
 	hud.restart_pressed.connect(restart_match)
@@ -59,10 +66,15 @@ func _reset_round() -> void:
 	_ai = {player: _new_ai(), enemy: _new_ai()}
 	phase = Phase.INTRO
 	phase_time = 0.0
+	round_left = ROUND_TIME
+	_count_shown = -1
 	hud.set_hp(Fighter.MAX_HP, Fighter.MAX_HP)
 	hud.set_score(p_wins, e_wins)
+	hud.set_round(round_no, 3)
+	hud.set_timer(round_left)
 	hud.show_end(false)
-	hud.show_banner("RAUNT %d" % round_no)
+	hud.show_banner("RAUNT %d" % round_no, HUD.ACCENT)
+	hud.show_hint("Mızraklarla savaş!")
 
 
 func _new_ai() -> Dictionary:
@@ -101,11 +113,18 @@ func _physics_process(delta: float) -> void:
 		Phase.INTRO:
 			player.move_input = Vector3.ZERO
 			enemy.move_input = Vector3.ZERO
-			if phase_time > 1.3 and phase_time - delta <= 1.3:
-				hud.show_banner("SAVAŞ!")
-			if phase_time > 1.9:
+			# RAUNT n -> 3 -> 2 -> 1 -> BAŞLA!
+			var c := int((phase_time - 1.0) / 0.6)
+			if phase_time > 1.0 and c != _count_shown and c < 3:
+				_count_shown = c
+				hud.show_banner(str(3 - c))
+			if phase_time > 2.8:
 				phase = Phase.FIGHT
-				hud.show_banner("")
+				hud.show_banner("BAŞLA!", HUD.ACCENT)
+				hud.show_hint("")
+				get_tree().create_timer(0.7).timeout.connect(func():
+					if phase == Phase.FIGHT:
+						hud.show_banner(""))
 		Phase.FIGHT:
 			if autopilot:
 				_run_ai(player, delta, 0.9)
@@ -113,13 +132,22 @@ func _physics_process(delta: float) -> void:
 				player.move_input = _player_move()
 			_run_ai(enemy, delta, 1.0)
 			_check_parry()
+			round_left -= delta
+			hud.set_timer(round_left)
+			if round_left <= 0.0:
+				_time_up()
 		Phase.ROUND_OVER:
 			player.move_input = Vector3.ZERO
 			enemy.move_input = Vector3.ZERO
 			if phase_time > 2.6:
 				if p_wins >= WINS_NEEDED or e_wins >= WINS_NEEDED:
 					phase = Phase.MATCH_OVER
-					hud.show_banner("KAZANDIN!" if p_wins >= WINS_NEEDED else "KAYBETTİN")
+					var won := p_wins >= WINS_NEEDED
+					hud.show_banner("KAZANDIN!" if won else "KAYBETTİN", HUD.ACCENT)
+					if won:
+						Profile.add_diamonds(50)
+						hud.refresh_shop()
+						hud.show_hint("+50 elmas")
 					hud.show_end(true)
 				else:
 					round_no += 1
@@ -196,23 +224,55 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3) -> 
 	if phase != Phase.FIGHT:
 		return
 	victim.take_hit(attacker.face_dir, head)
+	if attacker == player:
+		Profile.add_diamonds(5)
+		hud.refresh_shop()
 	_burst(point, victim.look.color, 22)
 	_burst(point, Color(0.97, 0.96, 0.92), 12)
 	hud.set_hp(player.hp, enemy.hp)
 	if victim.alive:
 		return
-	if attacker == player:
-		p_wins += 1
-	else:
-		e_wins += 1
-	hud.set_score(p_wins, e_wins)
+	_win_round(attacker == player)
 	_burst(victim.center(), victim.look.color, 40)
-	phase = Phase.ROUND_OVER
-	phase_time = 0.0
-	hud.show_banner("NAKAVT!")
+	hud.show_banner("NAKAVT!", HUD.ACCENT)
+	if attacker == enemy:
+		attacker.show_emote("haha")
 	# Ağır çekim
 	Engine.time_scale = 0.35
 	get_tree().create_timer(0.7, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+
+func _win_round(player_won: bool) -> void:
+	if player_won:
+		p_wins += 1
+		Profile.add_diamonds(20)
+		hud.refresh_shop()
+	else:
+		e_wins += 1
+	hud.set_score(p_wins, e_wins)
+	phase = Phase.ROUND_OVER
+	phase_time = 0.0
+
+
+## Süre bitince canı çok olan raundu alır; eşitse raunt tekrar oynanır.
+func _time_up() -> void:
+	if player.hp == enemy.hp:
+		phase = Phase.ROUND_OVER
+		phase_time = 0.0
+		round_no -= 1
+		hud.show_banner("BERABERE", HUD.ACCENT)
+		return
+	_win_round(player.hp > enemy.hp)
+	hud.show_banner("SÜRE BİTTİ!", HUD.ACCENT)
+
+
+func _on_buy() -> void:
+	if Profile.buy_emote_pack():
+		hud.refresh_shop()
+		hud.toast("Piksel emote paketi açıldı!")
+		player.show_emote("havali")
+	else:
+		hud.toast("Yeterli elmas yok (%d / %d)" % [Profile.diamonds, Profile.EMOTE_PACK_PRICE])
 
 
 ## Yün parçacığı patlaması.

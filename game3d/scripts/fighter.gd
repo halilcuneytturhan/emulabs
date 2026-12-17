@@ -177,6 +177,35 @@ func knock_out(dir: Vector3) -> void:
 	_ko_eyes.visible = true
 
 
+## Başın üstünde piksel emote balonu.
+func show_emote(name: String) -> void:
+	var old := get_node_or_null("Emote")
+	if old:
+		old.free()
+	var s := Sprite3D.new()
+	s.name = "Emote"
+	s.texture = Pixel.emote(name)
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.pixel_size = 0.055
+	s.no_depth_test = true
+	s.render_priority = 10
+	add_child(s)
+	s.global_position = torso.global_position + Vector3.UP * 1.9
+	s.scale = Vector3.ONE * 0.2
+	var tw := s.create_tween()
+	tw.tween_property(s, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.6)
+	tw.tween_property(s, "scale", Vector3.ZERO, 0.2)
+	tw.tween_callback(s.queue_free)
+
+
+func _process(_delta: float) -> void:
+	var s := get_node_or_null("Emote") as Sprite3D
+	if s:
+		s.global_position = torso.global_position + Vector3.UP * 1.9
+
+
 func center() -> Vector3:
 	return torso.global_position
 
