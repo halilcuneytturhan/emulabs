@@ -85,6 +85,14 @@ static func label(text: String, size: int, color := Color.WHITE, outline := true
 	return l
 
 
+## Metin verilen genişliğe sığana kadar küçültülmüş yazı boyu.
+static func fit_size(text: String, size: int, width: float) -> int:
+	var f := font_bold() if size >= 40 else font()
+	while size > 12 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
+
+
 ## Yuvarlak kutu; bottom = alt "dudak" kalınlığı (3B basılabilir his).
 static func box(color: Color, radius := 28, bottom := 8, border_color := Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -204,6 +212,9 @@ static func button(title: String, color: Color, text_color := Color.WHITE, sub :
 		Sfx.play("click")
 		Sfx.buzz(10))
 	var f := font_bold() if title_size >= 40 else font()
+	# Genişlik çevrilmiş metne göre (etiketler kendiliğinden çevrilir)
+	title = Tr.t(title)
+	sub = Tr.t(sub)
 	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
 	var h := f.get_height(title_size)
 	if sub != "":

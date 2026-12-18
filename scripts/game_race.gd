@@ -291,7 +291,7 @@ func _rank(k: Dictionary) -> int:
 func _update_hud() -> void:
 	var me: Dictionary = karts[0]
 	var lap := clampi(int(floor(me.progress / _total)) + 1, 1, LAPS)
-	hud.set_info("TUR %d/%d   ·   SIRA %d/3" % [lap, LAPS, _rank(me)])
+	hud.set_info(Tr.t("TUR %d/%d   ·   SIRA %d/3") % [lap, LAPS, _rank(me)])
 	hud.set_score(lap, _rank(me))
 
 
@@ -300,9 +300,9 @@ func _on_finish(k: Dictionary) -> void:
 	if k == karts[0]:
 		var r := _rank(k)
 		_my_rank = r
-		end_game(r == 1, "1. OLDUN!" if r == 1 else "%d. OLDUN" % r)
+		end_game(r == 1, "1. OLDUN!" if r == 1 else Tr.t("%d. OLDUN") % r)
 	elif phase == Phase.PLAY:
-		hud.toast("%s bitirdi!" % k.look.name)
+		hud.toast(Tr.t("%s bitirdi!") % k.look.name)
 
 
 func _time_up() -> void:

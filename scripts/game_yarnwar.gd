@@ -180,7 +180,7 @@ func _totals() -> Array:
 func _update_hud() -> void:
 	var t := _totals()
 	hud.set_score(t[0], t[1])
-	hud.set_info("CANIN %d   ·   TAKIM %d  -  %d" % [hp[fighters[0]], t[0], t[1]])
+	hud.set_info(Tr.t("CANIN %d   ·   TAKIM %d  -  %d") % [hp[fighters[0]], t[0], t[1]])
 
 
 func _tick(delta: float) -> void:
@@ -272,7 +272,7 @@ func _hit(f: Fighter, b: RigidBody3D) -> void:
 		f.pop()
 		burst(f.center(), f.look.color, 36, 7.0)
 		shake(0.3)
-		hud.toast("Sen patladın!" if f == fighters[0] else "%s patladı!" % f.look.name)
+		hud.toast("Sen patladın!" if f == fighters[0] else Tr.t("%s patladı!") % f.look.name)
 	else:
 		f.stun = 0.5
 		f.torso.apply_central_impulse(dir * 9.0 + Vector3.UP * 4.0)
@@ -300,7 +300,7 @@ func _team_alive(tm: int) -> int:
 
 func _time_up() -> void:
 	var t := _totals()
-	end_game(t[0] > t[1], "SÜRE BİTTİ - %d : %d" % [t[0], t[1]] if t[0] > t[1] else "")
+	end_game(t[0] > t[1], Tr.t("SÜRE BİTTİ - %d : %d") % [t[0], t[1]] if t[0] > t[1] else "")
 
 
 ## Madalya koşulları (minigames.gd INTRO).

@@ -93,7 +93,7 @@ func _connect() -> void:
 	if _left:
 		return
 	if not r.ok:
-		_status.text = "Olmadı: %s" % r.error
+		_status.text = Tr.t("Olmadı: %s") % Tr.t(r.error)
 		_status.add_theme_color_override("font_color", UI.RED)
 		return
 	_set_room(r.data)
@@ -108,7 +108,7 @@ func _set_room(d: Dictionary) -> void:
 	room = d
 	var is_friends: bool = room.get("mode", "") == "friends"
 	_code_box.visible = is_friends
-	_code_label.text = "KOD: " + str(room.get("code", ""))
+	_code_label.text = Tr.t("KOD: %s") % str(room.get("code", ""))
 	for c in _list.get_children():
 		c.queue_free()
 	var players: Array = room.get("players", [])
@@ -122,7 +122,7 @@ func _set_room(d: Dictionary) -> void:
 		if is_friends:
 			_status.text = "Arkadaşların kodu girince burada görünür. Hazır olunca BAŞLAT!"
 		else:
-			_status.text = "Rakipler bekleniyor... (%d/%d)" % [players.size(), MAX_PLAYERS]
+			_status.text = Tr.t("Rakipler bekleniyor... (%d/%d)") % [players.size(), MAX_PLAYERS]
 	else:
 		_start_btn.visible = false
 		_status.text = "Oda sahibi başlatınca oyun başlar..."
@@ -204,7 +204,7 @@ func _host_start() -> void:
 	if r.ok and r.data is Dictionary:
 		_set_room(r.data)
 	else:
-		_status.text = "Başlatılamadı: %s" % r.error
+		_status.text = Tr.t("Başlatılamadı: %s") % Tr.t(r.error)
 
 
 func _begin() -> void:

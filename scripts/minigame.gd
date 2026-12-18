@@ -47,7 +47,7 @@ func _ready() -> void:
 			hud.refresh_shop()
 			hud.toast("Piksel emote paketi açıldı!")
 		else:
-			hud.toast("Yeterli elmas yok (%d / %d)" % [Profile.diamonds, Profile.EMOTE_PACK_PRICE]))
+			hud.toast(Tr.t("Yeterli elmas yok (%d / %d)") % [Profile.diamonds, Profile.EMOTE_PACK_PRICE]))
 	hud.jump_pressed.connect(func(): if phase == Phase.PLAY: _on_jump())
 	hud.attack_pressed.connect(func(): if phase == Phase.PLAY: _on_action())
 	hud.restart_pressed.connect(func(): replay.emit())
@@ -61,7 +61,7 @@ func _ready() -> void:
 	hud.set_timer(time_left)
 	hud.set_score(0, 0)
 	_start()
-	hud.show_banner(title.to_upper(), HUD.ACCENT)
+	hud.show_banner(Tr.up(title), HUD.ACCENT)
 	hud.show_hint(hint)
 	_update_camera(1.0, true)
 
@@ -134,7 +134,7 @@ func end_game(won: bool, text := "") -> void:
 	hud.show_hint(Medals.grant(game_id, medal))
 	hud.refresh_shop()
 	if party:
-		hud.show_hint(hud._hint.text + "   ·   Sıradaki oyun geliyor...")
+		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Sıradaki oyun geliyor..."))
 		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
 	else:
 		hud.show_end(true)

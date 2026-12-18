@@ -53,6 +53,9 @@ func _ready() -> void:
 			shot_dir = a.substr(7)
 		if a.begins_with("--mode="):
 			shot_mode = a.substr(7)
+		if a.begins_with("--lang="):
+			Profile.lang = a.substr(7)
+	Tr.apply()
 	if shot_dir != "":
 		Profile.diamonds = 265
 		Profile.emote_pack = false
@@ -173,7 +176,7 @@ func _next_party_game() -> void:
 		r.history.append({"id": _party[i], "won": _party_results[i] if i < _party_results.size() else false})
 	r.autopilot = false
 	if not _room.is_empty():
-		r.note = "%d oyuncu aynı 3 oyunu oynuyor · sonuçlar sonda karşılaştırılır" % (_room.get("players", []) as Array).size()
+		r.note = Tr.t("%d oyuncu aynı 3 oyunu oynuyor · sonuçlar sonda karşılaştırılır") % (_room.get("players", []) as Array).size()
 	var games: Array = _room.get("games", [])
 	if not games.is_empty() and _party_i < games.size():
 		r.forced = games[_party_i]
@@ -190,7 +193,7 @@ const INTRO_SCREEN := preload("res://scripts/game_intro.gd")
 func _show_intro(gid: String) -> void:
 	var it := INTRO_SCREEN.new()
 	it.game_id = gid
-	it.round_text = "TUR %d / 3" % (_party_i + 1)
+	it.round_text = Tr.t("TUR %d / 3") % (_party_i + 1)
 	it.wait_time = 6.0
 	it.done.connect(func(): start_game(_look, gid, shot_dir != "", true))
 	_swap(it)
@@ -224,7 +227,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.replay.connect(func(): start_game(look_index, id, autopilot))
 	_swap(g)
 	if party:
-		g.hud.toast("TUR %d / 3" % (_party_i + 1))
+		g.hud.toast(Tr.t("TUR %d / 3") % (_party_i + 1))
 
 
 ## Rakip: yalnızca oyuncunun açtığı karakterlerden, kendisi hariç.

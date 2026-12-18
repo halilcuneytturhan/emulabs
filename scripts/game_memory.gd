@@ -141,7 +141,7 @@ func _new_round() -> void:
 	_mode = "show"
 	_mt = 0.0
 	_show_i = -1
-	hud.show_hint("İZLE!  (%d düğme)" % _seq.size())
+	hud.show_hint(Tr.t("İZLE!  (%d düğme)") % _seq.size())
 	_update_hud()
 
 
@@ -156,7 +156,7 @@ func _next_pad() -> int:
 func _update_hud() -> void:
 	var left := _alive().size()
 	hud.set_score(0 if _out.has(fighters[0]) else _round, left)
-	hud.set_info("TUR %d  ·  KALAN %d" % [_round, left])
+	hud.set_info(Tr.t("TUR %d  ·  KALAN %d") % [_round, left])
 
 
 func _tick(delta: float) -> void:
@@ -232,7 +232,7 @@ func _input_tick(delta: float) -> void:
 			return
 		_mode = "gap"
 		_mt = 0.0
-		hud.show_hint("Aferin! Tur %d bitti" % _round)
+		hud.show_hint(Tr.t("Aferin! Tur %d bitti") % _round)
 
 
 func _press(f: Fighter, pi: int) -> void:
@@ -256,7 +256,7 @@ func _eliminate(f: Fighter, why: String) -> void:
 		Sfx.play("lose", -6.0)
 		hud.show_hint(why)
 	else:
-		hud.toast("%s elendi!" % f.look.name)
+		hud.toast(Tr.t("%s elendi!") % f.look.name)
 	_update_hud()
 	if _out.has(fighters[0]) or _alive().size() <= 1:
 		get_tree().create_timer(0.9).timeout.connect(func():
@@ -289,7 +289,7 @@ func _finish_game() -> void:
 	if phase == Phase.OVER:
 		return
 	var win: bool = not _out.has(fighters[0])
-	end_game(win, "HAFIZA USTASI! %d TUR" % _round if win else "ELENDİN  (tur %d)" % _round)
+	end_game(win, Tr.t("HAFIZA USTASI! %d TUR") % _round if win else Tr.t("ELENDİN  (tur %d)") % _round)
 
 
 func _time_up() -> void:

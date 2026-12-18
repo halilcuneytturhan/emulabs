@@ -230,7 +230,7 @@ func _finish_throw() -> void:
 	scores[_cur()] += pts
 	state = "result"
 	_st_t = 0.0
-	_result_label.text = "STRIKE!" if down >= 10 else ("%d LOBUT" % down if down > 0 else "OLUK!")
+	_result_label.text = "STRIKE!" if down >= 10 else (Tr.t("%d LOBUT") % down if down > 0 else "OLUK!")
 	_result_label.modulate = UI.GOLD if down >= 7 else Color.WHITE
 	_result_label.visible = true
 	Sfx.play("win" if down >= 10 else ("coin" if down > 0 else "lose"), -6.0)
@@ -248,7 +248,7 @@ func _update_hud() -> void:
 		top = maxi(top, scores[i])
 	hud.set_score(scores[0], top)
 	var t: int = mini(turn / PLAYERS + 1, TURNS)
-	hud.set_info("ATIŞ %d/%d  ·  SIRA: %s" % [t, TURNS, str(looks[_cur()].name).to_upper() if turn < TURNS * PLAYERS else "-"])
+	hud.set_info(Tr.t("ATIŞ %d/%d  ·  SIRA: %s") % [t, TURNS, Tr.up(str(looks[_cur()].name)) if turn < TURNS * PLAYERS else "-"])
 
 
 func _tick(delta: float) -> void:
@@ -270,7 +270,7 @@ func _tick(delta: float) -> void:
 				_st_t = 0.0
 		"power":
 			_power = absf(sin(_st_t * 2.6))
-			hud.set_info("GÜÇ %%%d" % int(_power * 100))
+			hud.set_info(Tr.t("GÜÇ %%%d") % int(_power * 100))
 			if bot and _st_t > _plan.t2:
 				_power = _plan.power
 				_launch()
@@ -302,7 +302,7 @@ func _finish_game() -> void:
 	for i in range(1, PLAYERS):
 		if scores[i] > me:
 			win = false
-	end_game(win, "TOPLAM %d PUAN" % me if win else "KAYBETTİN  (%d puan)" % me)
+	end_game(win, Tr.t("TOPLAM %d PUAN") % me if win else Tr.t("KAYBETTİN  (%d puan)") % me)
 
 
 func _time_up() -> void:

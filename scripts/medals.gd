@@ -22,4 +22,4 @@ static func grant(game_id: String, t: int) -> String:
 	var reward: int = MiniGames.MEDAL_REWARD[t]
 	Profile.add_diamonds(reward)
 	var rec := Profile.record_medal(game_id, t)
-	return "%s MADALYA  +%d elmas%s" % [NAMES[t], reward, "  ·  YENİ REKOR" if rec else ""]
+	return Tr.t("%s MADALYA  +%d elmas%s") % [Tr.t(NAMES[t]), reward, "  ·  " + Tr.t("YENİ REKOR") if rec else ""]

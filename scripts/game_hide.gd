@@ -231,7 +231,7 @@ func _update_hud() -> void:
 		if not _caught.has(f):
 			left += 1
 	hud.set_score(left, _caught.size())
-	hud.set_info("SAKLANAN %d   ·   AVCI %s" % [left, "SAYIYOR" if _t < COUNT_SECS else "AVDA"])
+	hud.set_info(Tr.t("SAKLANAN %d   ·   AVCI %s") % [left, Tr.t("SAYIYOR") if _t < COUNT_SECS else Tr.t("AVDA")])
 
 
 func _tick(delta: float) -> void:
@@ -241,7 +241,7 @@ func _tick(delta: float) -> void:
 		return
 	_t += delta
 	if _t < COUNT_SECS:
-		_count_label.text = "AVCI SAYIYOR  %d" % int(ceil(COUNT_SECS - _t))
+		_count_label.text = Tr.t("AVCI SAYIYOR  %d") % int(ceil(COUNT_SECS - _t))
 		_count_label.global_position = seeker.center() + Vector3(0, 2.4, 0)
 		seeker.move_input = Vector3.ZERO
 	else:
@@ -373,7 +373,7 @@ func _catch(f: Fighter) -> void:
 		hud.set_action("")
 		end_game(false, "YAKALANDIN!")
 	else:
-		hud.toast("%s yakalandı!" % f.look.name)
+		hud.toast(Tr.t("%s yakalandı!") % f.look.name)
 
 
 func _time_up() -> void:

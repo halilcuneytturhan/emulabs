@@ -179,7 +179,7 @@ func _update_hud() -> void:
 		if f != p and not _out.has(f):
 			best = maxi(best, _height_step(f))
 	hud.set_score(my, best)
-	hud.set_info("BASAMAK %d/%d   ·   KALAN %d" % [my, STEPS, fighters.size() - _out.size()])
+	hud.set_info(Tr.t("BASAMAK %d/%d   ·   KALAN %d") % [my, STEPS, fighters.size() - _out.size()])
 
 
 func _tick(delta: float) -> void:
@@ -210,7 +210,7 @@ func _tick(delta: float) -> void:
 		if c.y < cocoa_y + 0.3:
 			_out.append(f)
 			burst(c, Color(0.48, 0.28, 0.18), 30, 6.0)
-			hud.toast("Kakaoya düştün!" if i == 0 else "%s kakaoya düştü!" % f.look.name)
+			hud.toast("Kakaoya düştün!" if i == 0 else Tr.t("%s kakaoya düştü!") % f.look.name)
 			if i == 0:
 				end_game(false, "KAKAOYA DÜŞTÜN!")
 				return
@@ -221,7 +221,7 @@ func _tick(delta: float) -> void:
 			continue
 		if c.distance_to(_plats[STEPS] + Vector3.UP * Fighter.STAND_HEIGHT) < 2.4:
 			burst(c + Vector3.UP, Color(1, 0.85, 0.3), 50, 8.0)
-			end_game(i == 0, "TACI KAPTIN!" if i == 0 else "%s TACI KAPTI" % f.look.name.to_upper())
+			end_game(i == 0, "TACI KAPTIN!" if i == 0 else Tr.t("%s TACI KAPTI") % Tr.up(f.look.name))
 			return
 	_update_hud()
 

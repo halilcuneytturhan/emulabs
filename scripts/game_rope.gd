@@ -114,7 +114,7 @@ func _alive() -> Array:
 func _update_score() -> void:
 	var left := _alive().size()
 	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info("KALAN %d   ·   İP HIZI %.1f" % [left, 1.0 / _period() * 2.0])
+	hud.set_info(Tr.t("KALAN %d   ·   İP HIZI %.1f") % [left, 1.0 / _period() * 2.0])
 
 
 func _period() -> float:
@@ -187,7 +187,7 @@ func _ground_pass() -> void:
 		var side := signf(f.center().z) if absf(f.center().z) > 0.05 else 1.0
 		f.knock_out(Vector3(0.2, 0.3, side).normalized())
 		burst(f.center(), f.look.color, 18, 5.0)
-		hud.toast("İpe takıldın!" if f == fighters[0] else "%s ipe takıldı!" % f.look.name)
+		hud.toast("İpe takıldın!" if f == fighters[0] else Tr.t("%s ipe takıldı!") % f.look.name)
 		shake(0.25 if f == fighters[0] else 0.1)
 	if not hit.is_empty():
 		_update_score()

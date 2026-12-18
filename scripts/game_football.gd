@@ -261,7 +261,7 @@ func _check_goal() -> void:
 		var scorer := 0 if b.x > 0.0 else 1
 		score[scorer] += 1
 		hud.set_score(score[0], score[1])
-		hud.set_info("GOL %d - %d" % [score[0], score[1]])
+		hud.set_info(Tr.t("GOL %d - %d") % [score[0], score[1]])
 		hud.show_banner("GOOOL!", HUD.ACCENT)
 		Sfx.play("win", -4.0)
 		burst(b, Color(1, 0.85, 0.3), 50, 9.0)
@@ -316,7 +316,7 @@ func _time_up() -> void:
 	if score[0] == score[1]:
 		end_game(false, "BERABERE")
 	else:
-		end_game(score[0] > score[1], "MAÇ BİTTİ: %d - %d" % [score[0], score[1]])
+		end_game(score[0] > score[1], Tr.t("MAÇ BİTTİ: %d - %d") % [score[0], score[1]])
 
 
 ## Madalya koşulları (minigames.gd INTRO).

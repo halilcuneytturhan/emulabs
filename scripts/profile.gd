@@ -26,6 +26,7 @@ static var trophies := 0
 static var clan := {}             ## {name, tag, icon, color, code}
 static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
+static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
 static var _loaded := false
 
 
@@ -56,6 +57,7 @@ static func load_data() -> void:
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
+	lang = cfg.get_value("p", "lang", lang)
 
 
 static func save() -> void:
@@ -79,6 +81,7 @@ static func save() -> void:
 	cfg.set_value("p", "owned_looks", owned_looks)
 	cfg.set_value("p", "medals", medals)
 	cfg.set_value("p", "blocked", blocked)
+	cfg.set_value("p", "lang", lang)
 	cfg.save(PATH)
 
 

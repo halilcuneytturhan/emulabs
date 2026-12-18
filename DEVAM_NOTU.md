@@ -39,6 +39,16 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   (kaynak: `halilcuneytturhan.github.io` reposunda `emulabs/`). Veri sorumlusu Emrullah Memduhoğlu, m.oglu34@icloud.com.
 - `backend/dev/mock_server.py` izin listesine yeni RPC'ler eklendi; `backend/README.md`'ye moderasyon bölümü.
 
+### 2026-12-19 — Çoklu dil: Türkçe, İngilizce, İspanyolca
+- `scripts/tr.gd`: kaynak metin Türkçe (anahtar), `TEXTS` içinde [İngilizce, İspanyolca]. Ayarlar → Dil; ilk açılışta
+  cihaz dili, desteklenmiyorsa İngilizce. Seçim `Profile.lang` içinde.
+- **Yeni metin eklerken:** düz yazı kendiliğinden çevrilir, değişkenli yazı `Tr.t("TUR %d") % n` olmalı ve karşılığı
+  `TEXTS`'e yazılmalı. `tests/run.sh` eksik çeviriyi yakalar.
+- Ekran görüntüsü: `--lang=en` / `--lang=es`. Almanca ve Fransızca kullanıcı isteğiyle yapılmadı.
+- Çevrilmeyenler: karakter adları (Pamuk, Bal...), marka adları, EmuLabs.
+- Kalan: gizlilik/koşullar sayfalarının İngilizce ve İspanyolcası, sunucudaki ad filtresine (`_clean_name`) bu dillerin
+  kelimeleri, App Store açıklamasının iki dili.
+
 ## Açık işler (sırayla)
 
 1. **Yeni `backend/schema.sql` Supabase'de çalıştırılmadı.** 2026-12-18 kontrolünde canlıda hâlâ eski şema vardı

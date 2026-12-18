@@ -76,8 +76,8 @@ func _draw() -> void:
 				draw_line(bc + Vector2(-5, -5), bc + Vector2(5, 5), Color.WHITE, 3.5, true)
 				draw_line(bc + Vector2(5, -5), bc + Vector2(-5, 5), Color.WHITE, 3.5, true)
 		# Alt yazı
-		var cap: String = ("TUR %d" % (i + 1)) if not has_game else g.name
-		var fs2 := 20
+		var cap: String = (Tr.t("TUR %d") % (i + 1)) if not has_game else Tr.t(g.name)
+		var fs2 := UI.fit_size(cap, 20, gap - 8)
 		var w2 := f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 		var cp := Vector2(c.x - w2 / 2.0, cy + R + 34)
 		draw_string_outline(f, cp, cap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 6, Color(UI.NAVY, 0.9))

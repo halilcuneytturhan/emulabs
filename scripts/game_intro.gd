@@ -65,7 +65,7 @@ func _ready() -> void:
 	badge.custom_minimum_size = Vector2(76, 76)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(badge)
-	var title := UI.label(g.name.to_upper(), 54, UI.NAVY, false)
+	var title := UI.label(Tr.up(g.name), UI.fit_size(Tr.up(g.name), 54, 600), UI.NAVY, false)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ph.add_child(title)
 	plate.scale = Vector2(0.6, 0.6)

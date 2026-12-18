@@ -107,15 +107,15 @@ func _reset_round() -> void:
 		hud.time_total = ROUND_TIME
 		hud.set_score(p_wins, e_wins)
 		hud.set_round(round_no, 3)
-		hud.show_banner("RAUNT %d" % round_no, HUD.ACCENT)
+		hud.show_banner(Tr.t("RAUNT %d") % round_no, HUD.ACCENT)
 	else:
 		round_left = MODE_INFO[mode].time
 		hud.time_total = round_left
 		p_pts = 0.0
 		e_pts = 0.0
 		hud.set_score(0, 0)
-		hud.set_info("HEDEF %d" % MODE_INFO[mode].goal)
-		hud.show_banner(MODE_INFO[mode].name.to_upper(), HUD.ACCENT)
+		hud.set_info(Tr.t("HEDEF %d") % MODE_INFO[mode].goal)
+		hud.show_banner(Tr.up(MODE_INFO[mode].name), HUD.ACCENT)
 		if mode == "minder":
 			_place_zone(0)
 		elif mode == "dugme":
@@ -371,7 +371,7 @@ func _on_buy() -> void:
 		hud.toast("Piksel emote paketi açıldı!")
 		player.show_emote("havali")
 	else:
-		hud.toast("Yeterli elmas yok (%d / %d)" % [Profile.diamonds, Profile.EMOTE_PACK_PRICE])
+		hud.toast(Tr.t("Yeterli elmas yok (%d / %d)") % [Profile.diamonds, Profile.EMOTE_PACK_PRICE])
 
 
 # ---------------------------------------------------------------- Puanlı modlar
@@ -550,7 +550,7 @@ func _drop_buttons(victim: Fighter) -> void:
 		var b := _spawn_button(Vector3(c.x + sin(a) * d, c.y - Fighter.STAND_HEIGHT, c.z + cos(a) * d))
 		b.scale = Vector3.ONE * 0.1
 		b.create_tween().tween_property(b, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK)
-	hud.toast("%s %d düğme düşürdü!" % ["Sen" if victim == player else victim.look.name, n])
+	hud.toast(Tr.t("%s %d düğme düşürdü!") % [Tr.t("Sen") if victim == player else victim.look.name, n])
 
 
 ## Yapay zekânın moddaki hedefi (yoksa null).
@@ -696,7 +696,7 @@ func _finish(won: bool) -> void:
 	hud.show_hint(Medals.grant(mode, medal))
 	hud.refresh_shop()
 	if party:
-		hud.show_hint(hud._hint.text + "   ·   Sıradaki oyun geliyor...")
+		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Sıradaki oyun geliyor..."))
 		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
 	else:
 		hud.show_end(true)

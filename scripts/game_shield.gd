@@ -20,7 +20,7 @@ var _ai := {}
 
 func _init() -> void:
 	title = "Kalkan Kapmaca"
-	hint = "Kalkanı kap ve kaç! Kovalarken ATIL. 30 saniye tutan kazanır."
+	hint = "Kalkanı kap ve kaç! Kovalarken ATIL. 20 saniye tutan kazanır."
 	time_limit = 75.0
 
 
@@ -153,8 +153,8 @@ func _update_hud() -> void:
 		if f != fighters[0]:
 			top = maxf(top, held[f.look.name])
 	hud.set_score(int(me), int(top))
-	var who: String = "SENDE!" if holder == fighters[0] else (holder.look.name.to_upper() + "'DA" if holder else "ORTADA")
-	hud.set_info("KALKAN %s   ·   HEDEF %d sn" % [who, int(GOAL)])
+	var who: String = Tr.t("SENDE!") if holder == fighters[0] else (Tr.t("%s'DA") % Tr.up(holder.look.name) if holder else Tr.t("ORTADA"))
+	hud.set_info(Tr.t("KALKAN %s   ·   HEDEF %d sn") % [who, int(GOAL)])
 
 
 func _camera_target() -> Vector3:
@@ -180,7 +180,7 @@ func _give(f: Fighter) -> void:
 		hud.toast("Kalkan sende! Kaç!")
 		shake(0.2)
 	elif prev == fighters[0]:
-		hud.toast("%s kalkanı kaptı!" % f.look.name)
+		hud.toast(Tr.t("%s kalkanı kaptı!") % f.look.name)
 		f.show_emote("haha")
 
 
@@ -278,7 +278,7 @@ func _finish() -> void:
 	for f in fighters:
 		if f != fighters[0] and held[f.look.name] >= me:
 			win = false
-	end_game(win, "KALKAN SENİN! %d sn" % int(me) if win else "KAYBETTİN")
+	end_game(win, Tr.t("KALKAN SENİN! %d sn") % int(me) if win else "KAYBETTİN")
 
 
 func _time_up() -> void:

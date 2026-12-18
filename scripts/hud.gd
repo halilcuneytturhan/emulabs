@@ -312,7 +312,7 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	av.custom_minimum_size = Vector2(38, 38)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", -2)
-	var name := UI.label(look.name + ("" if align_end else " (Sen)"), 16, Color.WHITE, false)
+	var name := UI.label(look.name + ("" if align_end else " (%s)" % Tr.t("Sen")), 16, Color.WHITE, false)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(name)
 	var h := Hearts.new()
@@ -371,12 +371,12 @@ func _toggle_pause() -> void:
 		menu_pressed.emit())
 	v.add_child(menu)
 	# Ses aç/kapa kısayolu
-	var snd := UI.button("Ses: " + ("Açık" if Profile.sound else "Kapalı"), Color("efe6d6"), UI.NAVY, "", "sound", 24)
+	var snd := UI.button("Ses: Açık" if Profile.sound else "Ses: Kapalı", Color("efe6d6"), UI.NAVY, "", "sound", 24)
 	snd.pressed.connect(func():
 		Profile.sound = not Profile.sound
 		Sfx.refresh_music()
 		Profile.save()
-		(snd.get_meta("title") as Label).text = "Ses: " + ("Açık" if Profile.sound else "Kapalı"))
+		(snd.get_meta("title") as Label).text = "Ses: Açık" if Profile.sound else "Ses: Kapalı")
 	v.add_child(snd)
 
 
@@ -403,7 +403,7 @@ func refresh_shop() -> void:
 			b.pressed.connect(func(): emote_pressed.emit(e))
 			_shop_box.add_child(b)
 	else:
-		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, "%d elmas" % Profile.EMOTE_PACK_PRICE, "bag", 16)
+		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, Tr.t("%d elmas") % Profile.EMOTE_PACK_PRICE, "bag", 16)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func(): buy_pressed.emit())
 		_shop_box.add_child(b)
@@ -415,7 +415,7 @@ func set_score(p: int, e: int) -> void:
 
 
 func set_round(n: int, total: int) -> void:
-	_round.text = "● RAUNT %d/%d" % [n, total] if UI.font().has_char(0x25CF) else "RAUNT %d/%d" % [n, total]
+	_round.text = Tr.t("● RAUNT %d/%d") % [n, total] if UI.font().has_char(0x25CF) else Tr.t("RAUNT %d/%d") % [n, total]
 
 
 func set_info(text: String) -> void:
@@ -452,7 +452,7 @@ func show_banner(text: String, color := Color.WHITE) -> void:
 		kind = "count"
 	elif text == "BAŞLA!":
 		kind = "go"
-	elif text == "KAZANDIN!" or text == "GOOOL!" or text.begins_with("MAÇ BİTTİ"):
+	elif text == "KAZANDIN!" or text == "GOOOL!" or text.begins_with(Tr.t("MAÇ BİTTİ: %d - %d").get_slice("%", 0)):
 		kind = "win"
 	elif text == "KAYBETTİN" or text == "BERABERE":
 		kind = "lose"
@@ -853,5 +853,6 @@ class TouchBtn extends Control:
 		if icon_name == "":
 			var f := UI.font_bold()
 			var fs := int(clampf(radius * 0.3, 14, 22))
-			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			draw_string(f, c + Vector2(-w / 2.0, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+			var txt := Tr.t(text)
+			var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(f, c + Vector2(-w / 2.0, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)

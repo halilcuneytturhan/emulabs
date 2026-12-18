@@ -22,6 +22,9 @@ window/handheld/orientation=4
 [input_devices]
 pointing/emulate_touch_from_mouse=false
 
+[internationalization]
+locale/fallback="tr"
+
 [physics]
 common/physics_ticks_per_second=60
 

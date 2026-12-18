@@ -150,7 +150,7 @@ func _drop(t: Tower) -> void:
 	t.wait = 1.0
 	if t == towers[0]:
 		Sfx.play("pop", -6.0, 0.9)
-		hud.set_info("BLOK %d/%d" % [t.dropped, MAX_BLOCKS])
+		hud.set_info(Tr.t("BLOK %d/%d") % [t.dropped, MAX_BLOCKS])
 
 
 func _measure(t: Tower) -> void:
@@ -255,9 +255,9 @@ func _finish() -> void:
 	for i in range(1, 4):
 		if _blocks_of(towers[i].height) == me:
 			tie = true
-	var text := "KAYBETTİN  (%d kat)" % me
+	var text := Tr.t("KAYBETTİN  (%d kat)") % me
 	if win:
-		text = "%d KAT!  EN DÜZGÜN KULE" % me if tie else "%d KAT!" % me
+		text = Tr.t("%d KAT!  EN DÜZGÜN KULE") % me if tie else Tr.t("%d KAT!") % me
 	elif tie and me > 0:
 		text = "AYNI KAT: DAHA DÜZGÜN DİZEN KAZANDI"
 	end_game(win, text)

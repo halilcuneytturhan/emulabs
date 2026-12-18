@@ -164,7 +164,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
 	elif victim == fighters[0]:
-		hud.toast("%s seni patlattı!" % attacker.look.name)
+		hud.toast(Tr.t("%s seni patlattı!") % attacker.look.name)
 		attacker.show_emote("haha")
 	_update_hud()
 	if kills[attacker.look.name] >= GOAL:
@@ -201,7 +201,7 @@ func _update_hud() -> void:
 		if f != fighters[0]:
 			top = maxi(top, kills[f.look.name])
 	hud.set_score(me, top)
-	hud.set_info("HEDEF %d PATLATMA" % GOAL)
+	hud.set_info(Tr.t("HEDEF %d PATLATMA") % GOAL)
 	hud.set_hp(fighters[0].hp if fighters[0].alive else 0, Fighter.MAX_HP)
 
 
@@ -274,7 +274,7 @@ func _finish() -> void:
 	for f in fighters:
 		if f != fighters[0] and kills[f.look.name] >= me:
 			best = false
-	end_game(best, "KAZANDIN! %d PATLATMA" % me if best else "KAYBETTİN")
+	end_game(best, Tr.t("KAZANDIN! %d PATLATMA") % me if best else "KAYBETTİN")
 
 
 func _time_up() -> void:

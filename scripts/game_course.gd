@@ -159,7 +159,7 @@ func _rank(f: Fighter) -> int:
 func _update_hud() -> void:
 	var p := fighters[0]
 	var prog := clampf(-p.center().z / -FINISH_Z, 0.0, 1.0)
-	hud.set_info("SIRA %d/4   ·   %%%d" % [_rank(p), int(prog * 100)])
+	hud.set_info(Tr.t("SIRA %d/4   ·   %%%d") % [_rank(p), int(prog * 100)])
 	hud.set_score(_rank(p), 4)
 
 
@@ -197,9 +197,9 @@ func _tick(delta: float) -> void:
 			if i == 0:
 				var r := _finished.size()
 				_my_rank = r
-				end_game(r == 1, "1. OLDUN!" if r == 1 else "%d. OLDUN" % r)
+				end_game(r == 1, "1. OLDUN!" if r == 1 else Tr.t("%d. OLDUN") % r)
 				return
-			hud.toast("%s bitirdi!" % f.look.name)
+			hud.toast(Tr.t("%s bitirdi!") % f.look.name)
 	_update_hud()
 
 

@@ -110,7 +110,7 @@ func _start() -> void:
 func _update_score() -> void:
 	var left := fighters.size() - _out.size()
 	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info("KALAN %d" % left)
+	hud.set_info(Tr.t("KALAN %d") % left)
 
 
 func _on_jump() -> void:
@@ -156,7 +156,7 @@ func _tick(delta: float) -> void:
 		_check_bar(f, delta)
 		if f.center().y < KILL_Y:
 			_out.append(f)
-			hud.toast("Sen düştün!" if f == fighters[0] else "%s düştü!" % f.look.name)
+			hud.toast("Sen düştün!" if f == fighters[0] else Tr.t("%s düştü!") % f.look.name)
 			_update_score()
 			if f == fighters[0]:
 				end_game(false, "DÜŞTÜN!")

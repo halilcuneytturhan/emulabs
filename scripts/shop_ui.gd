@@ -101,7 +101,7 @@ func _ready() -> void:
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(_info)
 	_action = UI.button("AL", UI.GREEN, Color.WHITE, "", "gem", 28)
-	_action.custom_minimum_size = Vector2(250, 74)
+	_action.custom_minimum_size = Vector2(285, 74)
 	_action.pressed.connect(_on_action)
 	bottom.add_child(_action)
 	_set_tab(tab)
@@ -341,7 +341,7 @@ func _refresh_action() -> void:
 			txt = "SAHİPSİN"
 			_action.disabled = true
 		else:
-			txt = "AL  ·  %d" % Profile.EMOTE_PACK_PRICE
+			txt = Tr.t("AL  ·  %d") % Profile.EMOTE_PACK_PRICE
 	elif _sel_id.begins_with("look:"):
 		var i := int(_sel_id.substr(5))
 		_brand_l.text = Plush.LOOKS[i].name
@@ -350,18 +350,18 @@ func _refresh_action() -> void:
 			txt = "SEÇ"
 			col = UI.SKY
 		else:
-			txt = "AL  ·  %d" % Shop.LOOK_PRICE
+			txt = Tr.t("AL  ·  %d") % Shop.LOOK_PRICE
 	else:
 		var it := Shop.item(_sel_id)
 		var br: Dictionary = Shop.BRANDS[it.brand]
 		_brand_l.text = "%s · %s" % [br.name, br.city]
-		_info.text = "%s. Karakterin oyunda da giyer." % it.name
+		_info.text = Tr.t("%s. Karakterin oyunda da giyer.") % Tr.t(it.name)
 		if Profile.owns(_sel_id):
 			var worn: bool = Profile.outfit.get(it.slot, "") == _sel_id
 			txt = "ÇIKAR" if worn else "GİY"
 			col = UI.PINK if worn else UI.SKY
 		else:
-			txt = "AL  ·  %d" % int(it.price)
+			txt = Tr.t("AL  ·  %d") % int(it.price)
 	_action.add_theme_stylebox_override("normal", UI.box(col))
 	_action.add_theme_stylebox_override("hover", UI.box(col.lightened(0.06)))
 	var lab: Label = _action.get_meta("title")
@@ -380,10 +380,10 @@ func _on_action() -> void:
 		if Profile.look_unlocked(i):
 			Profile.look_index = i
 			Profile.save()
-			msg = "%s seçildi!" % Plush.LOOKS[i].name
+			msg = Tr.t("%s seçildi!") % Plush.LOOKS[i].name
 		else:
 			ok = Profile.buy_look(i)
-			msg = "%s artık senin!" % Plush.LOOKS[i].name
+			msg = Tr.t("%s artık senin!") % Plush.LOOKS[i].name
 	else:
 		if Profile.owns(_sel_id):
 			Profile.toggle_equip(_sel_id)

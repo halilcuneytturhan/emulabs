@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	var rb := Rank.Badge.new(Profile.trophies, 54)
 	rb.position = Vector2(8, 4)
 	rank_btn.add_child(rb)
-	var rl := UI.label("%d kupa" % Profile.trophies, 22, UI.NAVY, false)
+	var rl := UI.label(Tr.t("%d kupa") % Profile.trophies, 22, UI.NAVY, false)
 	rl.position = Vector2(66, 2)
 	rank_btn.add_child(rl)
 	var rn := UI.label(Rank.tier(Profile.trophies).name, 15, (Rank.tier(Profile.trophies).color as Color).darkened(0.3), false)
@@ -208,7 +208,7 @@ func _build_ui() -> void:
 	tag.add_child(UI.label("  PARTİ MODU", 24, UI.SKY, false))
 	col.add_child(tag)
 	col.add_child(UI.label("3 Rastgele Mini Oyun", 44, UI.NAVY, false))
-	var sub := UI.label("%d oyun arasından sırayla 3 tanesi. En çok kazanan şampiyon!" % MiniGames.LIST.size(), 22, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	var sub := UI.label(Tr.t("%d oyun arasından sırayla 3 tanesi. En çok kazanan şampiyon!") % MiniGames.LIST.size(), 22, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size = Vector2(480, 0)
 	col.add_child(sub)
@@ -330,7 +330,7 @@ func _open_leaderboard() -> void:
 		return
 	st.queue_free()
 	if not r.ok or not (r.data is Array):
-		v.add_child(UI.label("Yüklenemedi: %s" % r.error, 24, UI.RED, false))
+		v.add_child(UI.label(Tr.t("Yüklenemedi: %s") % Tr.t(r.error), 24, UI.RED, false))
 		return
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
@@ -347,7 +347,7 @@ func _open_leaderboard() -> void:
 		var nm := UI.label(Online.display_name(pid, str(p.name)), 28, UI.NAVY, false)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nm)
-		h.add_child(UI.label("%d kupa" % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
+		h.add_child(UI.label(Tr.t("%d kupa") % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
 		h.add_child(Online.player_menu_button(_ui, pid, str(p.name),
 			func(): nm.text = Online.display_name(pid, str(p.name))))
 		list.add_child(h)
@@ -478,7 +478,7 @@ func _open_profile() -> void:
 	stats.add_theme_constant_override("separation", 14)
 	var rate := 0 if Profile.played == 0 else int(100.0 * Profile.wins / Profile.played)
 	for s in [["Oynanan", str(Profile.played), UI.SKY], ["Kazanılan", str(Profile.wins), UI.GREEN],
-			["Başarı", "%%%d" % rate, UI.ORANGE], ["Elmas", str(Profile.diamonds), UI.PINK]]:
+			["Başarı", Tr.t("%%%d") % rate, UI.ORANGE], ["Elmas", str(Profile.diamonds), UI.PINK]]:
 		var p := PanelContainer.new()
 		var ps := UI.box(s[2], 24, 6)
 		ps.content_margin_left = 26
@@ -516,14 +516,14 @@ func _open_profile() -> void:
 		var tl := UI.label(t.name, 19, UI.NAVY, false)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(tl)
-		var ml := UI.label("%d kupa" % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+		var ml := UI.label(Tr.t("%d kupa") % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(ml)
 		cv.custom_minimum_size = Vector2(112, 0)
 		rh.add_child(cv)
 	rp.add_child(rh)
 	v.add_child(rp)
-	var note := UI.label("Kupalarım: %d  ·  Partide 1. olan +30, 2. olan +12, 3. olan -8 kupa alır." % Profile.trophies, 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	var note := UI.label(Tr.t("Kupalarım: %d  ·  Partide 1. olan +30, 2. olan +12, 3. olan -8 kupa alır.") % Profile.trophies, 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 
@@ -564,7 +564,7 @@ func _open_clan() -> void:
 			_clan_trophies = -1
 			_clan_create(v)
 			return
-		UI.toast(_ui, "Klan yüklenemedi: %s" % r.error)
+		UI.toast(_ui, Tr.t("Klan yüklenemedi: %s") % Tr.t(r.error))
 	_clan_members = []
 	_clan_trophies = -1
 	if Profile.clan.is_empty():
@@ -684,7 +684,7 @@ func _clan_view(v: VBoxContainer) -> void:
 	var kp := HBoxContainer.new()
 	kp.add_theme_constant_override("separation", 10)
 	kp.add_child(Rank.Badge.new(Profile.trophies, 44))
-	kp.add_child(UI.label("Klan kupası: %d" % (_clan_trophies if _clan_trophies >= 0 else Profile.trophies), 24, UI.NAVY, false))
+	kp.add_child(UI.label(Tr.t("Klan kupası: %d") % (_clan_trophies if _clan_trophies >= 0 else Profile.trophies), 24, UI.NAVY, false))
 	info.add_child(kp)
 	# Üyeler
 	var mem := PanelContainer.new()
@@ -716,7 +716,7 @@ func _clan_view(v: VBoxContainer) -> void:
 		if shown == 1 and members.size() == 1:
 			me.add_child(UI.label("LİDER", 20, UI.ORANGE, false))
 		mv.add_child(me)
-	var wait := UI.label("Üyeler: %d / 30  ·  %s" % [members.size(), "Davet kodunu arkadaşlarına ver." if Online.enabled() else "Online kurulunca kodla katılım açılır."], 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	var wait := UI.label(Tr.t("Üyeler: %d / 30  ·  %s") % [members.size(), Tr.t("Davet kodunu arkadaşlarına ver.") if Online.enabled() else Tr.t("Online kurulunca kodla katılım açılır.")], 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
 	mv.add_child(wait)
 	mem.custom_minimum_size = Vector2(520, 0)
 	info.add_child(mem)
@@ -896,11 +896,7 @@ func _open_settings() -> void:
 		links.add_child(lb)
 	pv.add_child(links)
 	v.add_child(priv)
-	if Online.enabled():
-		var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
-		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		del.pressed.connect(_confirm_delete_online)
-		v.add_child(del)
+	v.add_child(_lang_row())
 	var reset := UI.button("İlerlemeyi sıfırla", Color("e8dfcf"), UI.NAVY, "", "", 22)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(func():
@@ -912,15 +908,51 @@ func _open_settings() -> void:
 		_refresh_gems()
 		UI.toast(_ui, "İlerleme sıfırlandı"))
 	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 14)
 	foot.add_child(reset)
+	if Online.enabled():
+		var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
+		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		del.pressed.connect(_confirm_delete_online)
+		foot.add_child(del)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
-	var ver := UI.label("EmuLabs  ·  Sürüm %s" % ProjectSettings.get_setting("application/config/version", "1.0"), 18, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var ver := UI.label(Tr.t("EmuLabs  ·  Sürüm %s") % ProjectSettings.get_setting("application/config/version", "1.0"), 18, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	ver.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ver.size_flags_vertical = Control.SIZE_FILL
 	foot.add_child(ver)
 	v0.add_child(foot)
+
+
+## Dil seçimi: dokununca menü yeni dilde yeniden kurulur, Ayarlar açık kalır.
+func _lang_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var l := UI.label("Dil", 30, UI.NAVY, false)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	for code in Tr.LANGS:
+		var on: bool = code == Tr.current()
+		var b := UI.button(Tr.LANGS[code], UI.SKY if on else Color("e8dfcf"), Color.WHITE if on else UI.NAVY, "", "", 20)
+		var c: String = code
+		b.pressed.connect(func(): _set_lang(c))
+		row.add_child(b)
+	return row
+
+
+func _set_lang(code: String) -> void:
+	if code == Tr.current():
+		return
+	Profile.lang = code
+	Profile.save()
+	Tr.apply()
+	_ui.get_parent().queue_free()
+	_build_ui()
+	_show(index)
+	_open_settings()
 
 
 ## Sunucudaki anonim hesabı ve tüm online verileri kalıcı olarak siler.
@@ -936,7 +968,7 @@ func _confirm_delete_online() -> void:
 		if r.ok:
 			Profile.clan = {}
 			Profile.save()
-		UI.toast(_ui, "Online verilerin silindi" if r.ok else "Silinemedi: %s" % r.error)
+		UI.toast(_ui, "Online verilerin silindi" if r.ok else Tr.t("Silinemedi: %s") % Tr.t(r.error))
 		dim.queue_free())
 	v.add_child(ok)
 
@@ -1020,7 +1052,7 @@ func _show(i: int) -> void:
 		_species.text = SPECIES.get(look.species, "")
 		Profile.look_index = index
 	else:
-		_species.text = "Kilitli · Mağazada %d elmas" % Shop.LOOK_PRICE
+		_species.text = Tr.t("Kilitli · Mağazada %d elmas") % Shop.LOOK_PRICE
 
 
 func _process(delta: float) -> void:

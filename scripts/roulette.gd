@@ -51,7 +51,7 @@ func _ready() -> void:
 	mode.position = Vector2(-150, 50)
 	mode.custom_minimum_size.x = 300
 	root.add_child(mode)
-	var title := UI.label("TUR %d / %d" % [round_i + 1, round_n], 84, Color.WHITE)
+	var title := UI.label(Tr.t("TUR %d / %d") % [round_i + 1, round_n], 84, Color.WHITE)
 	title.add_theme_color_override("font_outline_color", UI.NAVY)
 	title.add_theme_constant_override("outline_size", 22)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -158,8 +158,8 @@ func _ready() -> void:
 	flash.create_tween().tween_property(flash, "modulate:a", 0.0, 0.45)
 	_burst(root, _frame.global_position + _frame.size / 2.0)
 	var g: Dictionary = MiniGames.info(_target)
-	title.text = g.name.to_upper()
-	title.add_theme_font_size_override("font_size", 76)
+	title.text = Tr.up(g.name)
+	title.label_settings.font_size = UI.fit_size(title.text, 84, 800)
 	track.ids.append(_target)
 	track.reveal()
 	await get_tree().create_timer(0.6 if autopilot else 1.8).timeout
@@ -255,7 +255,7 @@ func _card(g: Dictionary) -> Control:
 	iv.position = Vector2(11, 10)
 	iv.size = Vector2(30, 30)
 	badge.add_child(iv)
-	var l := UI.label(g.name, 28, UI.NAVY, false)
+	var l := UI.label(g.name, UI.fit_size(Tr.t(g.name), 28, CARD_W - 24), UI.NAVY, false)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -268,7 +268,7 @@ func _card(g: Dictionary) -> Control:
 func _round_chip(i: int, id := "") -> Control:
 	var p := PanelContainer.new()
 	var col := Color(1, 1, 1, 0.35)
-	var txt := "TUR %d" % (i + 1)
+	var txt := Tr.t("TUR %d") % (i + 1)
 	var icon := ""
 	if i < history.size():
 		var h: Dictionary = history[i]

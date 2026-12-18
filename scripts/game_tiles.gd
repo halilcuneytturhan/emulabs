@@ -78,7 +78,7 @@ func _update_score() -> void:
 		if not _out.has(f):
 			left += 1
 	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info("KALAN %d" % left)
+	hud.set_info(Tr.t("KALAN %d") % left)
 
 
 func _on_jump() -> void:
@@ -121,7 +121,7 @@ func _tick(delta: float) -> void:
 		if f.center().y < KILL_Y:
 			_out.append(f)
 			burst(f.center() + Vector3.UP * 4.0, f.look.color, 30)
-			hud.toast("Sen düştün!" if f == fighters[0] else "%s düştü!" % f.look.name)
+			hud.toast("Sen düştün!" if f == fighters[0] else Tr.t("%s düştü!") % f.look.name)
 			if f != fighters[0]:
 				f.queue_free.call_deferred()
 			_update_score()

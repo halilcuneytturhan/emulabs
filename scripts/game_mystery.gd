@@ -99,7 +99,7 @@ func _alive() -> Array:
 func _update_hud() -> void:
 	var suspects := _alive().size() - 1
 	hud.set_score(guesses, suspects)
-	hud.set_info("HAK %d   ·   ŞÜPHELİ %d" % [guesses, suspects])
+	hud.set_info(Tr.t("HAK %d   ·   ŞÜPHELİ %d") % [guesses, suspects])
 
 
 func _on_jump() -> void:
@@ -129,17 +129,17 @@ func _on_action() -> void:
 	best.show_emote("kizgin")
 	_update_hud()
 	if guesses <= 0:
-		end_game(false, "MAKASÇI %s'Dİ!" % killer.look.name.to_upper())
+		end_game(false, Tr.t("MAKASÇI %s'Dİ!") % Tr.up(killer.look.name))
 		_reveal()
 	else:
-		hud.toast("Yanlış! %s masumdu. 1 hakkın kaldı" % best.look.name)
+		hud.toast(Tr.t("Yanlış! %s masumdu. 1 hakkın kaldı") % best.look.name)
 
 
 func _reveal() -> void:
 	if killer.alive:
 		killer.show_emote("havali")
 		var l := name_tag(killer, Color(1, 0.35, 0.35))
-		l.text = "✂ " + killer.look.name if UI.font().has_char(0x2702) else "MAKASÇI " + killer.look.name
+		l.text = "✂ " + killer.look.name if UI.font().has_char(0x2702) else Tr.t("MAKASÇI") + " " + killer.look.name
 		l.position.y = 2.0
 
 
@@ -254,7 +254,7 @@ func _cut(k: Fighter, v: Fighter) -> void:
 		_reveal()
 		return
 	var d := v.center().distance_to(fighters[0].center())
-	hud.toast("%s söküldü! %s" % [v.look.name, "Çıt sesi yakından geldi!" if d < 12.0 else "İp izini ara!"])
+	hud.toast(Tr.t("%s söküldü! %s") % [v.look.name, Tr.t("Çıt sesi yakından geldi!") if d < 12.0 else Tr.t("İp izini ara!")])
 	if _alive().size() <= 2:
 		end_game(false, "MAKASÇI KAZANDI")
 		_reveal()

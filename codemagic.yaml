@@ -89,6 +89,12 @@ workflows:
           INFO=$(ls build/ios/*/*-Info.plist | head -1)
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$INFO" \
             || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$INFO"
+          # App Store'da dil listesi: Türkçe, İngilizce, İspanyolca.
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleLocalizations" "$INFO" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" \
+            -c "Add :CFBundleLocalizations:0 string tr" \
+            -c "Add :CFBundleLocalizations:1 string en" \
+            -c "Add :CFBundleLocalizations:2 string es" "$INFO"
       - name: İmzalama profillerini uygula
         script: xcode-project use-profiles --project build/ios/*.xcodeproj
       - name: IPA oluştur

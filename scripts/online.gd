@@ -13,7 +13,7 @@ extends Node
 const SESSION_PATH := "user://online_session.cfg"
 const PRIVACY_URL := "https://halilcuneytturhan.github.io/emulabs/privacy.html"
 const TERMS_URL := "https://halilcuneytturhan.github.io/emulabs/terms.html"
-const SUPPORT_MAIL := "mailto:m.oglu34@icloud.com?subject=EMU%20Mini%20Oyunlar"
+const SUPPORT_MAIL := "mailto:m.oglu34@icloud.com?subject=EmuLabs"
 
 static var inst: Online
 var url := ""
@@ -195,7 +195,7 @@ static func _open_player_menu(parent: Control, id: String, name: String, on_chan
 		rep.disabled = true
 		var r: Dictionary = await inst.call_rpc("report_player", {"p_player": id, "p_reason": "uygunsuz ad", "p_name": name})
 		block(id)
-		UI.toast(parent, "Şikayetin alındı, oyuncu engellendi" if r.ok else "Gönderilemedi: %s" % r.error)
+		UI.toast(parent, "Şikayetin alındı, oyuncu engellendi" if r.ok else Tr.t("Gönderilemedi: %s") % Tr.t(r.error))
 		if on_change.is_valid():
 			on_change.call()
 		dim.queue_free())

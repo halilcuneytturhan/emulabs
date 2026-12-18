@@ -14,6 +14,60 @@ func check(cond: bool, msg: String) -> void:
 		print("FAIL: ", msg)
 
 
+## Çeviri: koddaki her Türkçe metnin karşılığı var, %d / %s sırası aynı.
+func _test_lang() -> void:
+	var need := {}
+	for g in MiniGames.LIST:
+		need[g.name] = true
+		need[g.sub] = true
+		var intro: Array = MiniGames.INTRO[g.id]
+		for s in [intro[0], intro[1], intro[2]] + (intro[3] as Array):
+			need[s] = true
+	for it in Shop.ITEMS:
+		need[it.name] = true
+	for p in [0, 350, 600, 2000, 5000]:
+		need[Shop.rarity(p).name] = true
+	# Kod içi metinler: Türkçe harf içerenler ve Tr.t("...") çağrıları
+	var lit := RegEx.create_from_string('(Tr\\.t\\()?"((?:[^"\\\\]|\\\\.)*)"')
+	var turkish := RegEx.create_from_string("[çğıöşüÇĞİÖŞÜ]")
+	var skip := ["tr.gd", "shop.gd", "plush.gd", "minigames.gd"]
+	var ok := ["Yumak Kartalları", "uygunsuz ad"]
+	for f in DirAccess.get_files_at("res://scripts"):
+		if not f.ends_with(".gd") or skip.has(f):
+			continue
+		for line in FileAccess.get_file_as_string("res://scripts/" + f).split("\n"):
+			var l := line.strip_edges()
+			if l.begins_with("#") or l.begins_with("print("):
+				continue
+			for m in lit.search_all(l):
+				var s := m.get_string(2).c_unescape()
+				if m.get_string(1) != "" or (turkish.search(s) and not ok.has(s)):
+					need[s] = true
+	for s in need:
+		check(Tr.TEXTS.has(s), "çeviri yok: " + s)
+	var spec := RegEx.create_from_string("%[-+0-9.]*[dsf]")
+	var specs := func(q: String) -> Array:
+		return spec.search_all(q.replace("%%", "")).map(func(m): return m.get_string())
+	var font := UI.font()
+	for k in Tr.TEXTS:
+		var v: Array = Tr.TEXTS[k]
+		check(v.size() == 2 and v[0] != "" and v[1] != "", "eksik dil: " + k)
+		for x in v:
+			check(specs.call(k) == specs.call(x), "değişken sırası farklı: " + x)
+			for i in x.length():
+				check(x[i] == "\n" or k.contains(x[i]) or font.has_char(x.unicode_at(i)), "yazı tipinde yok: " + x)
+	var saved := Profile.lang
+	for p in [["tr", "BAŞLA!"], ["en", "GO!"], ["es", "¡YA!"]]:
+		Profile.lang = p[0]
+		Tr.apply()
+		check(Tr.t("BAŞLA!") == p[1], "dil geçişi çalışmıyor: " + p[0])
+	Profile.lang = "tr"
+	Tr.apply()
+	check(Tr.up("Minder Kralı") == "MİNDER KRALI", "Türkçe büyük harf")
+	Profile.lang = saved
+	Tr.apply()
+
+
 func _init() -> void:
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	for g in MiniGames.LIST:
@@ -75,6 +129,8 @@ func _init() -> void:
 			check(sc != null and sc.can_instantiate(), "betik yüklenmedi: " + f2)
 			if f2 != "game_intro.gd":
 				check(sc != null and sc.source_code.contains("func _medal_tier"), "madalya koşulu yazılmamış: " + f2)
+
+	_test_lang()
 
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")

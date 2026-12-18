@@ -345,7 +345,7 @@ func _ui() -> void:
 	var tw := _title.create_tween()
 	tw.tween_property(_title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# Kurdele: şampiyonun adı
-	var who: String = champion.name.to_upper() + ("  ·  SEN" if player_place == 1 else "")
+	var who: String = Tr.up(champion.name) + ("  ·  " + Tr.t("SEN") if player_place == 1 else "")
 	var rib := _Ribbon.new()
 	rib.text = who
 	rib.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -377,7 +377,7 @@ func _ui() -> void:
 	h.add_theme_constant_override("separation", 22)
 	bar.add_child(h)
 	var track := RoundTrack.new()
-	track.custom_minimum_size = Vector2(420, 128)
+	track.custom_minimum_size = Vector2(480, 128)
 	track.n = party_ids.size()
 	track.current = -1
 	track.ids = party_ids.duplicate()
@@ -394,7 +394,7 @@ func _ui() -> void:
 	rv.alignment = BoxContainer.ALIGNMENT_CENTER
 	rv.add_theme_constant_override("separation", 0)
 	var tier: Dictionary = Rank.tier(Profile.trophies)
-	rv.add_child(UI.label("%d. OLDUN" % player_place, 26, Color("ffd34d")))
+	rv.add_child(UI.label(Tr.t("%d. OLDUN") % player_place, 26, Color("ffd34d")))
 	rv.add_child(UI.label(tier.name, 22, tier.color.lightened(0.3), false))
 	var tl := UI.label("", 22, Color.WHITE, false)
 	rv.add_child(tl)
@@ -405,15 +405,15 @@ func _ui() -> void:
 	rk.add_child(rv)
 	h.add_child(rk)
 	var sign := "+" if trophy_delta >= 0 else ""
-	var extra := ("   +%d elmas" % bonus) if bonus > 0 else ""
+	var extra := (Tr.t("   +%d elmas") % bonus) if bonus > 0 else ""
 	var tw2 := create_tween()
 	var from := Profile.trophies - trophy_delta
 	tw2.tween_interval(0.8)
 	tw2.tween_method(func(x: float):
-		tl.text = "%d kupa  (%s%d)%s" % [int(x), sign, trophy_delta, extra]
+		tl.text = Tr.t("%d kupa  (%s%d)%s") % [int(x), sign, trophy_delta, extra]
 		pb.value = Rank.progress(int(x))
 		pb.queue_redraw(), float(from), float(Profile.trophies), 1.2)
-	tl.text = "%d kupa" % from
+	tl.text = Tr.t("%d kupa") % from
 	pb.value = Rank.progress(from)
 	h.add_child(_vsep())
 	var btns := VBoxContainer.new()
