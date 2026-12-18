@@ -412,6 +412,15 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 				add_mesh(face, box(Vector3(0.17, 0.068, 0.008)), flat(c3, 0.2), Vector3(0, 0.004, -0.07 + k * 0.028))
 			for sx in [-1.0, 1.0]:
 				add_mesh(face, box(Vector3(0.03, 0.05, 0.05)), shiny(c1), Vector3(sx * 0.13, 0, 0))
+			if it.get("gems", false):
+				var gm := shiny(Color("eaf6ff"))
+				gm.emission_enabled = true
+				gm.emission = Color(0.85, 0.93, 1.0)
+				gm.emission_energy_multiplier = 0.6
+				for k in 7:
+					var t := -0.09 + k * 0.03
+					for e in [Vector3(t, 0.04, -0.1), Vector3(t, 0.04, 0.1), Vector3(-0.105, 0.04, t), Vector3(0.105, 0.04, t)]:
+						add_mesh(face, box(Vector3(0.022, 0.016, 0.014)), gm, e)
 		else:
 			add_mesh(face, cylinder(0.12, 0.06), shiny(c1), Vector3.ZERO)
 			var bc: Color = it.get("bezel", c1)
@@ -455,6 +464,8 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	dial.emission = c2
 	dial.emission_energy_multiplier = 0.15
 	add_mesh(face, cylinder(0.075, 0.065), dial, Vector3(0, 0.005, 0))
+	if wk == "gunluk":
+		add_mesh(face, box(Vector3(0.05, 0.07, 0.022)), flat(Color.WHITE, 0.3), Vector3(0.035, 0.004, 0))
 	add_mesh(face, box(Vector3(0.012, 0.01, 0.06)), flat(Color(0.1, 0.1, 0.12)), Vector3(0, 0.04, -0.02))
 	add_mesh(face, box(Vector3(0.045, 0.01, 0.012)), flat(Color(0.1, 0.1, 0.12)), Vector3(0.015, 0.04, 0))
 

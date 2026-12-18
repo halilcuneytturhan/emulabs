@@ -485,6 +485,11 @@ class _ItemIcon extends Control:
 					draw_rect(Rect2(c - Vector2(25, 23), Vector2(50, 46)), c2)
 					for k in 6:
 						draw_line(c + Vector2(-23, -18 + k * 7), c + Vector2(23, -18 + k * 7), c3, 2)
+					if item.get("gems", false):
+						for k in 8:
+							var t := -26.0 + k * 7.4
+							for p2 in [Vector2(t, -28), Vector2(t, 28), Vector2(-30, t), Vector2(30, t)]:
+								draw_rect(Rect2(c + p2 - Vector2(2.5, 2), Vector2(5, 4)), Color("dff4ff"))
 				elif wk == "krono" or wk == "pirlanta":
 					draw_circle(c, 33, c1.darkened(0.1))
 					draw_circle(c, 29, item.get("bezel", c1) if wk == "krono" else c1)
@@ -509,6 +514,8 @@ class _ItemIcon extends Control:
 						draw_circle(c, 19, c2.darkened(0.6))
 					else:
 						draw_circle(c, 22, c2)
+						if wk == "gunluk":
+							draw_rect(Rect2(c + Vector2(6, -4), Vector2(13, 8)), Color.WHITE)
 				var hand := Color(0.1, 0.1, 0.12) if c2.get_luminance() > 0.45 else Color(0.95, 0.95, 0.92)
 				draw_line(c, c + Vector2(0, -15), hand, 3)
 				draw_line(c, c + Vector2(11, 0), hand, 3)

@@ -49,10 +49,12 @@ const ITEMS := [
 	{"id": "karealtin", "kind": "kare", "slot": "watch", "brand": "makara", "name": "Kare Altın", "price": 750, "c1": Color("ffc93c"), "c2": Color("fbf6ee")},
 	{"id": "karesiyah", "kind": "kare", "slot": "watch", "brand": "kece", "name": "Gece Kare", "price": 500, "c1": Color("2a2a30"), "c2": Color("1a1a1e")},
 	{"id": "platin", "kind": "gulaltin", "slot": "watch", "brand": "makara", "name": "Buzlu Platin", "price": 950, "c1": Color("e6ecf2"), "c2": Color("bfe3ff")},
-	{"id": "pistcelik", "kind": "krono", "slot": "watch", "brand": "makara", "name": "Pist Kronograf Çelik", "price": 1200, "c1": Color("dfe3e8"), "c2": Color("111114"), "c3": Color("eef0f3"), "bezel": Color("15151a")},
-	{"id": "pistturkuaz", "kind": "krono", "slot": "watch", "brand": "makara", "name": "Pist Kronograf Turkuaz", "price": 1500, "c1": Color("f2c75c"), "c2": Color("7fd9d6"), "c3": Color("15151a"), "bezel": Color("15151a"), "strap": Color("1c1c22")},
-	{"id": "pirlantagun", "kind": "pirlanta", "slot": "watch", "brand": "makara", "name": "Pırlanta Gün", "price": 1800, "c1": Color("e8ebef"), "c2": Color("101014"), "c3": Color("ffffff")},
-	{"id": "okyanus", "kind": "yastik", "slot": "watch", "brand": "makara", "name": "Okyanus Yastık", "price": 1400, "c1": Color("d5d9de"), "c2": Color("1f3f8f"), "c3": Color("2c55b8")},
+	{"id": "pistcelik", "kind": "krono", "slot": "watch", "brand": "makara", "name": "Pist Kronograf Çelik", "price": 2500, "c1": Color("dfe3e8"), "c2": Color("111114"), "c3": Color("eef0f3"), "bezel": Color("15151a")},
+	{"id": "pistturkuaz", "kind": "krono", "slot": "watch", "brand": "makara", "name": "Pist Kronograf Turkuaz", "price": 3200, "c1": Color("f2c75c"), "c2": Color("7fd9d6"), "c3": Color("15151a"), "bezel": Color("15151a"), "strap": Color("1c1c22")},
+	{"id": "pirlantagun", "kind": "pirlanta", "slot": "watch", "brand": "makara", "name": "Pırlanta Gün", "price": 4000, "c1": Color("e8ebef"), "c2": Color("101014"), "c3": Color("ffffff")},
+	{"id": "okyanus", "kind": "yastik", "slot": "watch", "brand": "makara", "name": "Okyanus Yastık", "price": 3000, "c1": Color("d5d9de"), "c2": Color("1f3f8f"), "c3": Color("2c55b8")},
+	{"id": "gulyastik", "kind": "yastik", "gems": true, "slot": "watch", "brand": "makara", "name": "Gül Altın Pırlanta Yastık", "price": 6000, "c1": Color("e7a98a"), "c2": Color("22262c"), "c3": Color("3a4048")},
+	{"id": "sampanya", "kind": "gunluk", "slot": "watch", "brand": "pamuk", "name": "Günlük Şampanya", "price": 250, "c1": Color("d5d9de"), "c2": Color("d9bf7a")},
 	{"id": "kecebot", "kind": "bot", "slot": "shoes", "brand": "kece", "name": "Keçe Bot", "price": 400, "c1": Color("8a5a3a"), "c2": Color("efe2c8")},
 	{"id": "siyahbot", "kind": "bot", "slot": "shoes", "brand": "yumak", "name": "Gece Bot", "price": 500, "c1": Color("23232b"), "c2": Color("e9c46a")},
 	{"id": "mintspor", "kind": "altinspor", "slot": "shoes", "brand": "pamuk", "name": "Mint Koşu", "price": 330, "c1": Color("fbfbf7"), "c2": Color("3ccfa0")},
@@ -64,7 +66,9 @@ const LOOK_PRICE := 500
 
 ## Nadirlik: fiyata göre (kart çerçevesi ve rozeti)
 static func rarity(price: int) -> Dictionary:
-	if price >= 1200:
+	if price >= 5000:
+		return {"name": "MİTİK", "color": Color("e0245e")}
+	if price >= 2000:
 		return {"name": "İKON", "color": Color("ff5c93")}
 	if price >= 600:
 		return {"name": "EFSANE", "color": Color("f7b733")}
