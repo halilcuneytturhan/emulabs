@@ -1,9 +1,9 @@
 class_name Splash
 extends Node
-## AÇILIŞ EKRANI: turuncu→erik gradyanı, yavaş dönen oyun ikonlu halka, yün
-## dikişli EMU logosu (harfler sırayla belirir, üstteki kıvrım çizilir),
-## alt yazı, ince ilerleme çubuğu ve tek tek beliren karakter kafaları.
-## Bitince yumuşakça kararır ve `done` yayınlanır.
+## AÇILIŞ EKRANI (EMU Labs markası): logodaki krem örgü zemin, yün dikişli
+## EMU Labs logosu (harfler sırayla zıplar, yeşil kıvrım çizilir, LABS oturur),
+## uçuşan renkli yumaklar, "Mini Oyunlar" etiketi, yün ipliği ilerleme çubuğu
+## ve sırayla zıplayan karakterler. Bitince krem perdeyle kapanır, `done` yayınlanır.
 
 signal done
 
@@ -26,6 +26,7 @@ var _finished := false
 func _ready() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	layer.add_child(UI.background())
 	_canvas = _Canvas.new()
 	_canvas.splash = self
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -74,58 +75,37 @@ class _Canvas extends Control:
 		var vs := size
 		var t: float = splash._t
 		var u := minf(vs.x, vs.y)
-		var center := Vector2(vs.x / 2.0, vs.y * 0.44)
-		_gradient(vs)
-		_stars(vs, t)
-		_ring(center, u, t)
+		var center := Vector2(vs.x / 2.0, vs.y * 0.37)
+		_yarn_balls(vs, u, t)
 		_logo(center, u, t)
 		_subtitle(center, u, t)
 		_heads(center, u, t)
 		_bar(vs, u, t)
-		# Çıkış kararması
+		# Giriş / çıkış: krem perde
 		var out := clampf((t - (Splash.DURATION - Splash.FADE)) / Splash.FADE, 0.0, 1.0)
-		if out > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.1, 0.05, 0.12, out))
-		# Giriş
 		var inn := 1.0 - clampf(t / 0.35, 0.0, 1.0)
-		if inn > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.1, 0.05, 0.12, inn))
+		var veil := maxf(out, inn)
+		if veil > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.96, 0.93, 0.85, veil))
 
-	func _gradient(vs: Vector2) -> void:
-		var top := Color("d9602f")
-		var mid := Color("b2403c")
-		var bot := Color("56203f")
-		var steps := 48
-		for i in steps:
-			var k := i / float(steps - 1)
-			var c := top.lerp(mid, k * 2.0) if k < 0.5 else mid.lerp(bot, (k - 0.5) * 2.0)
-			draw_rect(Rect2(0, vs.y * i / steps, vs.x, vs.y / steps + 1.0), c)
-
-	func _stars(vs: Vector2, t: float) -> void:
-		for s in splash._stars:
-			var a := 0.25 + 0.35 * (0.5 + 0.5 * sin(t * s.sp + s.ph))
-			draw_circle(s.p * vs, s.r, Color(1.0, 0.9, 0.7, a))
-
-	func _ring(c: Vector2, u: float, t: float) -> void:
-		var appear: float = Splash._ease(t / 0.9)
-		var r := u * 0.37 * (0.88 + 0.12 * appear)
-		var a := 0.22 * appear
-		var col := Color(1.0, 0.8, 0.5, a)
-		draw_arc(c, r, 0, TAU, 96, col, 2.0, true)
-		draw_arc(c, r * 0.8, 0, TAU, 96, Color(col, a * 0.8), 1.5, true)
-		var rot := t * 0.18
-		for i in 36:
-			var ang := rot + i * TAU / 36.0
-			var d := Vector2(cos(ang), sin(ang))
-			draw_line(c + d * r * 0.8, c + d * r, Color(col, a * (1.0 if i % 3 == 0 else 0.5)), 1.5, true)
-		var n := 12
-		for i in n:
-			var g: Dictionary = MiniGames.LIST[i % MiniGames.LIST.size()]
-			var ang := rot + i * TAU / n
-			var p := c + Vector2(cos(ang), sin(ang)) * r * 0.9
-			var tw := Splash._ease((t - 0.3 - i * 0.04) / 0.5)
-			draw_circle(p, u * 0.036 * tw, Color(0.25, 0.08, 0.2, 0.25 * tw))
-			Icons.draw(self, g.icon, p, u * 0.056 * tw, Color(g.color.lightened(0.3), 0.85 * tw))
+	## Marka renkli yumaklar yavaşça süzülür (üstlerinde ilmek çizgileri).
+	func _yarn_balls(vs: Vector2, u: float, t: float) -> void:
+		var cols := [Splash.PINK, Splash.BLUE, Splash.ORANGE, Splash.GREEN]
+		for i in 10:
+			var ph := i * 1.7
+			var col: Color = cols[i % 4]
+			var xr := fposmod(i * 0.173 + 0.08, 1.0) * 0.18
+			var base := Vector2((0.04 + xr if i % 2 == 0 else 0.78 + xr) * vs.x, (0.1 + fposmod(i * 0.377, 0.65)) * vs.y)
+			var p := base + Vector2(sin(t * 0.6 + ph) * 12.0, cos(t * 0.5 + ph) * 16.0)
+			var k := Splash._ease((t - 0.2 - i * 0.07) / 0.6)
+			var r := u * (0.022 + 0.012 * (i % 3)) * k
+			if r < 1.0:
+				continue
+			draw_circle(p + Vector2(0, r * 0.35), r, Color(0.35, 0.25, 0.2, 0.12))
+			draw_circle(p, r, col.darkened(0.2))
+			draw_circle(p, r * 0.92, col)
+			for j in 3:
+				draw_arc(p, r * (0.35 + j * 0.2), t * 0.3 + j + ph, t * 0.3 + j + ph + 2.2, 12, col.lightened(0.35), 1.6, true)
 
 	## EMU: pembe E, mavi M, turuncu U, yeşil kıvrım. Yün dikişi: koyu çerçeve,
 	## taban renk, parlak şerit ve kısa çapraz dikiş çizgileri.
@@ -134,8 +114,11 @@ class _Canvas extends Control:
 			return
 		var n := maxi(2, int(ceil(pts.size() * k)))
 		var seg := pts.slice(0, mini(n, pts.size()))
-		draw_polyline(seg, Color(0.2, 0.08, 0.15, 0.55), w + 8.0, true)
-		draw_polyline(seg, col.darkened(0.25), w + 3.0, true)
+		var sh := PackedVector2Array()
+		for q in seg:
+			sh.append(q + Vector2(0, w * 0.16))
+		draw_polyline(sh, Color(0.3, 0.2, 0.15, 0.2), w + 8.0, true)
+		draw_polyline(seg, col.darkened(0.3), w + 3.0, true)
 		draw_polyline(seg, col, w, true)
 		draw_polyline(seg, col.lightened(0.3), w * 0.28, true)
 		# Dikişler
@@ -175,6 +158,16 @@ class _Canvas extends Control:
 				elif pts.size() > 2:
 					pts = Splash._sample(Array(path).map(func(p): return origin + (Vector2(290, 290) + (p - Vector2(290, 290)) * k * bounce) * sc))
 				_stroke(pts, pr.col, 40.0 * sc * k)
+		# LABS: lacivert yün harfler, en son yerine oturur
+		var lk := Splash._ease((t - 1.9) / 0.45)
+		if lk > 0.0:
+			var f := UI.font_bold()
+			var fs := int(u * 0.1)
+			var lt := "LABS"
+			var lsz := f.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var lp := Vector2(c.x - lsz.x / 2.0, c.y + 165.0 * sc + u * 0.085 + (1.0 - lk) * 18.0)
+			draw_string_outline(f, lp + Vector2(0, 3), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0.3, 0.2, 0.15, 0.18 * lk))
+			draw_string(f, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UI.NAVY, lk))
 		# Kıvrım: sonradan çizilir
 		var ck: float = clampf((t - 1.15) / 0.9, 0.0, 1.0)
 		if ck > 0.0:
@@ -197,22 +190,30 @@ class _Canvas extends Control:
 					draw_arc(tip, u * 0.03 + pulse * u * 0.07, 0, TAU, 32, Color(1, 0.95, 0.7, 0.8 * (1.0 - pulse)), 3.0, true)
 
 	func _subtitle(c: Vector2, u: float, t: float) -> void:
-		var k: float = Splash._ease((t - 1.0) / 0.5)
+		var k: float = Splash._ease((t - 2.2) / 0.45)
 		if k <= 0.0:
 			return
 		var f := UI.font_bold()
-		var fs := int(u * 0.056)
-		var text := "Mini Oyunlar"
+		var fs := int(u * 0.04)
+		var text := "MİNİ OYUNLAR"
 		var sz := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var pos := Vector2(c.x - sz.x / 2.0, c.y + u * 0.285 + (1.0 - k) * 14.0)
-		draw_string_outline(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.25, 0.08, 0.15, 0.8 * k))
-		draw_string(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(GOLD, k))
+		var pad := Vector2(u * 0.04, u * 0.014)
+		var rect := Rect2(Vector2(c.x - sz.x / 2.0 - pad.x, c.y + u * 0.35 + (1.0 - k) * 12.0), sz + pad * 2.0)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(Splash.PINK, k)
+		sb.set_corner_radius_all(int(rect.size.y / 2.0))
+		sb.shadow_color = Color(0.3, 0.15, 0.2, 0.22 * k)
+		sb.shadow_size = 6
+		sb.shadow_offset = Vector2(0, 4)
+		sb.anti_aliasing = true
+		draw_style_box(sb, rect)
+		draw_string(f, Vector2(rect.position.x + pad.x, rect.position.y + pad.y + f.get_ascent(fs)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, k))
 
 	func _heads(c: Vector2, u: float, t: float) -> void:
 		var looks: Array = Plush.LOOKS
 		var n := 5
 		var gap := u * 0.095
-		var y := size.y - u * 0.165
+		var y := size.y - u * 0.115
 		for i in n:
 			var k: float = Splash._ease((t - 1.7 - i * 0.22) / 0.35)
 			if k <= 0.0:
@@ -232,10 +233,38 @@ class _Canvas extends Control:
 		draw_circle(p + Vector2(r * 0.58, r * 0.3), r * 0.16, Color(1, 0.55, 0.6, 0.55))
 
 	func _bar(vs: Vector2, u: float, t: float) -> void:
-		var w := u * 0.36
-		var h := 5.0
-		var p := Vector2(vs.x / 2.0 - w / 2.0, vs.y - u * 0.085)
-		var k := clampf(t / (Splash.DURATION - 0.5), 0.0, 1.0)
+		var w := u * 0.5
+		var h := u * 0.016
+		var p := Vector2(vs.x / 2.0 - w / 2.0, vs.y - u * 0.05)
 		var a := Splash._ease(t / 0.6)
-		draw_rect(Rect2(p, Vector2(w, h)), Color(1, 0.85, 0.6, 0.2 * a))
-		draw_rect(Rect2(p, Vector2(w * k, h)), Color(GOLD, a))
+		var k := clampf(t / (Splash.DURATION - 0.5), 0.0, 1.0)
+		var tr := StyleBoxFlat.new()
+		tr.bg_color = Color(0.78, 0.7, 0.58, 0.45 * a)
+		tr.set_corner_radius_all(int(h / 2.0))
+		tr.anti_aliasing = true
+		draw_style_box(tr, Rect2(p, Vector2(w, h)))
+		# Dolu kısım: marka renkli ip parçaları
+		var cols := [Splash.PINK, Splash.BLUE, Splash.ORANGE, Splash.GREEN]
+		var fw := w * k
+		var seg := h * 2.4
+		var x := 0.0
+		var i := 0
+		while x < fw:
+			var sw := minf(seg, fw - x)
+			var st := StyleBoxFlat.new()
+			st.bg_color = cols[i % 4]
+			st.set_corner_radius_all(int(h / 2.0))
+			st.anti_aliasing = true
+			draw_style_box(st, Rect2(p + Vector2(x, 0), Vector2(sw + 1.0, h)))
+			x += seg
+			i += 1
+		# Ucundaki dönen yumak
+		if k > 0.0:
+			var tip := p + Vector2(fw, h / 2.0)
+			var r := h * 1.15
+			var col: Color = cols[(i - 1) % 4]
+			draw_circle(tip + Vector2(0, r * 0.3), r, Color(0.3, 0.2, 0.15, 0.2))
+			draw_circle(tip, r, col.darkened(0.2))
+			draw_circle(tip, r * 0.9, col)
+			for j in 3:
+				draw_arc(tip, r * (0.3 + j * 0.22), t * 5.0 + j * 2.0, t * 5.0 + j * 2.0 + 2.0, 10, col.lightened(0.4), 1.5, true)
