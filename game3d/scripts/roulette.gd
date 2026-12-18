@@ -161,16 +161,35 @@ func _card(g: Dictionary) -> Control:
 	top.position = Vector2.ZERO
 	top.size = Vector2(CARD_W, 160)
 	p.add_child(top)
-	var iv := Icons.View.new(g.icon, 96, Color.WHITE)
-	iv.position = Vector2((CARD_W - 96) / 2.0, 32)
-	iv.size = Vector2(96, 96)
-	p.add_child(iv)
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.position = Vector2(8, 8)
+	clip.size = Vector2(CARD_W - 16, 150)
+	p.add_child(clip)
+	var tex := TextureRect.new()
+	tex.texture = MiniGames.preview(g.id)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex.size = clip.size
+	clip.add_child(tex)
+	var badge := Panel.new()
+	var bs := UI.box(g.color, 26, 0)
+	bs.set_border_width_all(4)
+	bs.border_color = Color.WHITE
+	badge.add_theme_stylebox_override("panel", bs)
+	badge.position = Vector2(CARD_W - 66, 126)
+	badge.size = Vector2(52, 52)
+	p.add_child(badge)
+	var iv := Icons.View.new(g.icon, 30, Color.WHITE)
+	iv.position = Vector2(11, 10)
+	iv.size = Vector2(30, 30)
+	badge.add_child(iv)
 	var l := UI.label(g.name, 28, UI.NAVY, false)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = Vector2(10, 166)
-	l.size = Vector2(CARD_W - 20, 80)
+	l.position = Vector2(10, 172)
+	l.size = Vector2(CARD_W - 20, 76)
 	p.add_child(l)
 	return p
 

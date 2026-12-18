@@ -45,8 +45,21 @@ func _ready() -> void:
 		Profile.diamonds = 265
 		Profile.emote_pack = false
 	show_menu()
-	if shot_dir != "":
+	if shot_dir != "" and shot_mode == "previews":
+		_make_previews()
+	elif shot_dir != "":
 		_run_shots()
+
+
+## Geliştirici aracı: her oyundan HUD'suz bir önizleme karesi çeker.
+func _make_previews() -> void:
+	for g in MiniGames.LIST:
+		start_game(0, g.id, true)
+		await _wait(7.0)
+		current.hud.visible = false
+		await _wait(0.1)
+		await _capture(g.id)
+	get_tree().quit()
 
 
 func _swap(n: Node) -> void:
@@ -91,11 +104,25 @@ func _next_party_game() -> void:
 	r.autopilot = false
 	r.done.connect(func(gid: String):
 		_party.append(gid)
-		start_game(_look, gid, shot_dir != "", true))
+		_show_intro(gid))
 	_swap(r)
 
 
+const INTRO_SCREEN := preload("res://scripts/game_intro.gd")
+
+
+## Ruletten sonra oyunun tanıtım ekranı, ardından oyun.
+func _show_intro(gid: String) -> void:
+	var it := INTRO_SCREEN.new()
+	it.game_id = gid
+	it.round_text = "TUR %d / 3" % (_party_i + 1)
+	it.wait_time = 6.0
+	it.done.connect(func(): start_game(_look, gid, shot_dir != "", true))
+	_swap(it)
+
+
 func _on_finished(won: bool) -> void:
+	Profile.add_diamonds(MiniGames.MEDAL_REWARD[0 if won else 2])
 	_party_results.append(won)
 	_party_i += 1
 	_next_party_game()
@@ -222,6 +249,12 @@ func _run_shots() -> void:
 		await _capture("3_spin")
 		await _wait(3.8)
 		await _capture("4_landed")
+		await _wait(2.5)
+		await _capture("5_intro")
+		await _wait(3.0)
+		await _capture("6_intro_ready")
+		await _wait(3.0)
+		await _capture("7_game")
 		get_tree().quit()
 		return
 	if GAMES.has(shot_mode):

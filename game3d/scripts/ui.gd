@@ -41,11 +41,11 @@ static func font_bold() -> FontVariation:
 	return _font_bold
 
 
+## Fredoka'nın sabit kalınlık kopyaları; orijinalinde olmayan Ş, ş, Ğ, ğ, İ
+## harfleri bileşik glif olarak eklendi.
 static func _variation(weight: int) -> FontVariation:
 	var f := FontVariation.new()
-	f.base_font = load("res://fonts/Fredoka.ttf")
-	var ts := TextServerManager.get_primary_interface()
-	f.variation_opentype = {ts.name_to_tag("wght"): weight}
+	f.base_font = load("res://fonts/Fredoka-Bold.ttf" if weight >= 700 else "res://fonts/Fredoka-SemiBold.ttf")
 	return f
 
 
