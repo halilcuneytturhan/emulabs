@@ -1,0 +1,104 @@
+# ====================================================================
+# EMU MINI OYUNLAR (emulabs) — iOS App Store build (Codemagic, Mac gerekmez)
+# Diğer EMU uygulamalarıyla aynı düzen; fark: proje Flutter değil Godot.
+# Godot Xcode projesini üretir, Codemagic imzalayıp IPA'yı TestFlight'a yükler.
+#
+# Codemagic'te bir kez yapılacaklar:
+#   1. Uygulamayı ekle: GitHub → halilcuneytturhan/emulabs (codemagic.yaml).
+#      Dal: claude/wonderful-cerf-89j3go (repo varsayılanı).
+#   2. App Store Connect anahtarı: mevcut "EmuFit ASC" (yeni anahtar gerekmez).
+#   3. App Store Connect'te com.emulabs.minioyunlar için uygulama kaydı aç.
+#   4. Team settings → codemagic.yaml settings → Code signing identities:
+#      com.emulabs.minioyunlar App Store profilini getir (Fetch profiles).
+#   5. Uygulama → Environment variables → grup "emulabs_yayin":
+#        SUPABASE_URL      = https://algslhztwofywqsminqp.supabase.co
+#        SUPABASE_ANON_KEY = anon (public) anahtar — service_role DEĞİL
+#      Bunlarla online_config.cfg derlemede oluşturulur (repoda yok).
+#   6. Workflow'u başlat.
+#
+# Takım Kimliği (Team ID) export_presets.cfg'de boş; derlemede imzalama
+# profilinden okunur. Build numarası Codemagic sayacı ($BUILD_NUMBER).
+# ====================================================================
+
+workflows:
+  ios-app-store:
+    name: iOS App Store (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: EmuFit ASC
+    environment:
+      xcode: latest
+      groups:
+        - emulabs_yayin
+      vars:
+        GODOT_VERSION: "4.5.1"
+        BUNDLE_ID: com.emulabs.minioyunlar
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.emulabs.minioyunlar
+    scripts:
+      - name: Online ayarı
+        script: |
+          export LC_ALL=C
+          URL=$(printf '%s' "${SUPABASE_URL:-}" | tr -d '[:space:]"')
+          KEY=$(printf '%s' "${SUPABASE_ANON_KEY:-}" | tr -cd 'A-Za-z0-9._-')
+          case "$URL" in https://*.supabase.co) ;; *) echo "SUPABASE_URL eksik/hatalı" >&2; exit 1 ;; esac
+          case "$KEY" in eyJ*|sb_publishable_*) ;; *) echo "SUPABASE_ANON_KEY eksik/hatalı" >&2; exit 1 ;; esac
+          printf '[server]\nurl = "%s"\nanon_key = "%s"\n' "$URL" "$KEY" > online_config.cfg
+          echo "online_config.cfg yazıldı (anahtar uzunluğu ${#KEY})"
+      - name: Godot ve dışa aktarma şablonları
+        script: |
+          set -e
+          V="$GODOT_VERSION-stable"
+          cd "$HOME"
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_macos.universal.zip"
+          unzip -q godot.zip
+          curl -sSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz"
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$T"
+          unzip -q tpl.tpz -d tpl
+          mv tpl/templates/* "$T/"
+          echo "GODOT=$HOME/Godot.app/Contents/MacOS/Godot" >> "$CM_ENV"
+      - name: Takım kimliği ve sürüm
+        script: |
+          set -e
+          TEAM=""
+          for p in "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision; do
+            plist=$(security cms -D -i "$p")
+            app=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" /dev/stdin <<< "$plist")
+            case "$app" in *".$BUNDLE_ID")
+              TEAM=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /dev/stdin <<< "$plist") ;;
+            esac
+          done
+          [ -n "$TEAM" ] || { echo "$BUNDLE_ID için imzalama profili yok (Fetch profiles)" >&2; exit 1; }
+          echo "Takım: $TEAM, build: $BUILD_NUMBER"
+          sed -i '' \
+            -e "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$TEAM\"|" \
+            -e "s|^application/version=.*|application/version=\"$BUILD_NUMBER\"|" \
+            -e "s|^application/export_project_only=.*|application/export_project_only=true|" \
+            export_presets.cfg
+      - name: Godot → Xcode projesi
+        script: |
+          set -e
+          mkdir -p build/ios
+          "$GODOT" --headless --import || true
+          "$GODOT" --headless --export-release "iOS" build/ios/EMUMiniOyunlar.ipa
+          ls build/ios
+          # Yalnız HTTPS kullanılıyor: şifreleme beyanı gerekmez.
+          INFO=$(ls build/ios/*/*-Info.plist | head -1)
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$INFO" \
+            || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$INFO"
+      - name: İmzalama profillerini uygula
+        script: xcode-project use-profiles --project build/ios/*.xcodeproj
+      - name: IPA oluştur
+        script: |
+          PROJ=$(ls -d build/ios/*.xcodeproj | head -1)
+          xcode-project build-ipa --project "$PROJ" --scheme "$(basename "$PROJ" .xcodeproj)"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
