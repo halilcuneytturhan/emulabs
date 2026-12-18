@@ -13,7 +13,9 @@ const LIST := [
 	{"id": "futbol", "name": "Yumak Futbolu", "sub": "2'ye 2 yumakla maç", "icon": "coin", "color": Color("5fcf8a"), "ready": true},
 	{"id": "parkur", "name": "Yün Parkuru", "sub": "Engelleri aş, ilk bitir", "icon": "jump", "color": Color("ff9ec4"), "ready": true},
 	{"id": "ponpon", "name": "Ponpon Savaşı", "sub": "Ponpon tabancası, 4 kişi", "icon": "swords", "color": Color("ff6b6b"), "ready": true},
-	{"id": "soku", "name": "Örgü Söküm", "sub": "Yakında", "icon": "gem", "color": Color("9aa0a8"), "ready": false},
+	{"id": "makasci", "name": "Makasçı Kim?", "sub": "Gizli makasçıyı bul", "icon": "swords", "color": Color("8a6bd6"), "ready": true},
+	{"id": "kule", "name": "Yumak Kulesi", "sub": "Kakao yükseliyor, tırman", "icon": "house", "color": Color("d98a5c"), "ready": true},
+	{"id": "kalkan", "name": "Kalkan Kapmaca", "sub": "Kalkanı kap, 30 sn tut", "icon": "star", "color": Color("4fb3d9"), "ready": true},
 ]
 
 const DUEL_MODES := ["mizrak", "minder", "dugme"]

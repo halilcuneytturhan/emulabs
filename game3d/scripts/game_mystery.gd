@@ -1,0 +1,274 @@
+extends MiniGame
+## MAKASÇI KİM?: Oyuncak evinde 6 peluş. İçlerinden biri gizli makasçı;
+## kimse görmüyorken birini sessizce söker. İpucu: makasçı birini söktükten
+## sonra bir süre arkasında ip izi bırakır. Yanına gidip SUÇLA: doğruysa
+## kazanırsın, 2 yanlışta kaybedersin. Makasçı seni de sökebilir!
+
+const HALF_X := 18.0
+const HALF_Z := 14.0
+const CUT_RANGE := 1.9
+const ACCUSE_RANGE := 3.2
+
+var fighters: Array[Fighter] = []
+var killer: Fighter
+var guesses := 2
+var _ai := {}
+var _kill_cd := 10.0
+var _trail_t := 0.0
+var _trail_tick := 0.0
+var _spots: Array = []
+
+
+func _init() -> void:
+	title = "Makasçı Kim?"
+	hint = "Aranızda gizli bir makasçı var! İp izini takip et, yanına git, SUÇLA."
+	time_limit = 120.0
+
+
+func _build_world() -> void:
+	# Halı zemin
+	var rug := [Color(0.96, 0.85, 0.65), Color(0.75, 0.85, 1.0), Color(1.0, 0.78, 0.82), Color(0.78, 0.92, 0.72)]
+	solid(Vector3(0, -0.5, 0), Vector3(HALF_X * 2 + 2, 1, HALF_Z * 2 + 2), Plush.wool(Color(0.85, 0.7, 0.55), 3.0, 0.1, 0.3))
+	var i := 0
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Plush.add_mesh(self, Plush.box(Vector3(HALF_X - 2, 0.05, HALF_Z - 2)), Plush.wool(rug[i], 4.0, 0.3, 0.4),
+				Vector3(sx * HALF_X / 2.0, 0.03, sz * HALF_Z / 2.0))
+			_spots.append(Vector3(sx * HALF_X / 2.0, 0, sz * HALF_Z / 2.0))
+			i += 1
+	# Dış duvarlar (alçak, kamera görsün diye)
+	var wall := Plush.wool(Color(0.98, 0.93, 0.85), 5.0, 0.3)
+	for s in [-1.0, 1.0]:
+		solid(Vector3(0, 1.2, s * (HALF_Z + 0.5)), Vector3(HALF_X * 2 + 2, 2.4, 1), wall)
+		solid(Vector3(s * (HALF_X + 0.5), 1.2, 0), Vector3(1, 2.4, HALF_Z * 2 + 2), wall)
+	# Odaları ayıran iç duvarlar (kapı boşluklu)
+	var inner := Plush.wool(Color(0.9, 0.75, 0.95), 6.0, 0.3)
+	for s in [-1.0, 1.0]:
+		solid(Vector3(0, 1.0, s * (HALF_Z / 2.0 + 2.5)), Vector3(0.8, 2.0, HALF_Z - 5.0), inner)
+		solid(Vector3(s * (HALF_X / 2.0 + 2.5), 1.0, 0), Vector3(HALF_X - 5.0, 2.0, 0.8), inner)
+	# Mobilyalar: yatak, masa, oyuncak sandığı, kitaplık
+	var furn := [
+		[Vector3(-13, 0.6, -10), Vector3(4, 1.2, 2.6), Color(0.6, 0.75, 1.0)],
+		[Vector3(13, 0.5, -9), Vector3(3, 1.0, 3), Color(0.85, 0.62, 0.38)],
+		[Vector3(-12, 0.7, 9), Vector3(2.4, 1.4, 2.4), Color(1.0, 0.6, 0.6)],
+		[Vector3(12, 1.0, 10.5), Vector3(5, 2.0, 1.2), Color(0.7, 0.55, 0.9)],
+		[Vector3(-5, 0.5, -4), Vector3(1.6, 1.0, 1.6), Color(1.0, 0.85, 0.35)],
+		[Vector3(6, 0.5, 5), Vector3(1.6, 1.0, 1.6), Color(0.6, 0.9, 0.6)],
+	]
+	for f in furn:
+		solid(f[0], f[1], Plush.wool(f[2], 6.0, 0.4))
+	# Tavanda dönen oyuncak tavan pervanesi (dekor)
+	var fan := Node3D.new()
+	add_child(fan)
+	fan.position = Vector3(0, 6.5, 0)
+	for k in 4:
+		var blade := Node3D.new()
+		blade.rotation.y = k * PI / 2.0
+		fan.add_child(blade)
+		Plush.add_mesh(blade, Plush.box(Vector3(0.6, 0.12, 5.0)), Plush.wool(Color(1, 0.8, 0.5), 6.0), Vector3(0, 0, 2.6))
+	Plush.add_mesh(fan, Plush.sphere(0.6), Plush.wool(Color(1, 0.6, 0.6), 6.0))
+	fan.set_meta("spin", 1.5)
+
+
+func _start() -> void:
+	var looks := other_looks(6)
+	var starts := [Vector3(0, 0, 3), Vector3(-9, 0, -7), Vector3(9, 0, -7), Vector3(-9, 0, 7), Vector3(9, 0, 7), Vector3(3, 0, -3)]
+	for i in 6:
+		var f := spawn_fighter(looks[i], starts[i], Vector3(0, 0, -1))
+		fighters.append(f)
+		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		_ai[f] = {"goal": _random_point(), "think": 0.0, "target": null}
+	killer = fighters[1 + _rng.randi() % 5]
+	hud.set_action("SUÇLA", "swords")
+	_update_hud()
+
+
+func _random_point() -> Vector3:
+	var s: Vector3 = _spots[_rng.randi() % _spots.size()]
+	return s + Vector3(_rng.randf_range(-5, 5), 0, _rng.randf_range(-4, 4))
+
+
+func _alive() -> Array:
+	var a: Array = []
+	for f in fighters:
+		if f.alive:
+			a.append(f)
+	return a
+
+
+func _update_hud() -> void:
+	var suspects := _alive().size() - 1
+	hud.set_score(guesses, suspects)
+	hud.set_info("HAK %d   ·   ŞÜPHELİ %d" % [guesses, suspects])
+
+
+func _on_jump() -> void:
+	fighters[0].jump_requested = true
+
+
+func _emote(e: String) -> void:
+	fighters[0].show_emote(e)
+
+
+func _on_action() -> void:
+	var me := fighters[0]
+	var best: Fighter = null
+	for f in fighters:
+		if f != me and f.alive and f.center().distance_to(me.center()) < ACCUSE_RANGE:
+			if best == null or f.center().distance_to(me.center()) < best.center().distance_to(me.center()):
+				best = f
+	if best == null:
+		hud.toast("Suçlamak için birinin yanına git!")
+		return
+	if best == killer:
+		best.show_emote("agla")
+		burst(best.center(), Color(1, 0.85, 0.3), 40, 8.0)
+		end_game(true, "MAKASÇI YAKALANDI!")
+		return
+	guesses -= 1
+	best.show_emote("kizgin")
+	_update_hud()
+	if guesses <= 0:
+		end_game(false, "MAKASÇI %s'Dİ!" % killer.look.name.to_upper())
+		_reveal()
+	else:
+		hud.toast("Yanlış! %s masumdu. 1 hakkın kaldı" % best.look.name)
+
+
+func _reveal() -> void:
+	if killer.alive:
+		killer.show_emote("havali")
+		var l := name_tag(killer, Color(1, 0.35, 0.35))
+		l.text = "✂ " + killer.look.name if UI.font().has_char(0x2702) else "MAKASÇI " + killer.look.name
+		l.position.y = 2.0
+
+
+func _camera_target() -> Vector3:
+	return fighters[0].center()
+
+
+func _camera_offset() -> Vector3:
+	return Vector3(0, 11, 9)
+
+
+func _tick(delta: float) -> void:
+	spin_decor(delta)
+	if phase != Phase.PLAY:
+		for f in fighters:
+			f.move_input = Vector3.ZERO
+		return
+	_kill_cd -= delta
+	for i in fighters.size():
+		var f := fighters[i]
+		if not f.alive:
+			continue
+		if i == 0 and not autopilot:
+			f.move_input = player_move()
+		elif f == killer:
+			_run_killer(f, delta)
+		else:
+			_wander(f, delta)
+	# İp izi (ipucu)
+	if _trail_t > 0.0:
+		_trail_t -= delta
+		_trail_tick -= delta
+		if _trail_tick <= 0.0 and killer.alive:
+			_trail_tick = 0.25
+			_thread_bit(killer.center() - Vector3.UP * 1.2, killer.look.color)
+
+
+func _wander(f: Fighter, delta: float) -> void:
+	var st: Dictionary = _ai[f]
+	st.think -= delta
+	var to: Vector3 = st.goal - f.center()
+	to.y = 0
+	if to.length() < 1.0 or st.think <= 0.0:
+		st.goal = _random_point()
+		st.think = _rng.randf_range(4.0, 9.0)
+	f.move_input = to.normalized() * (0.75 if to.length() > 1.0 else 0.0)
+	if _rng.randf() < 0.003:
+		f.jump_requested = true
+
+
+## Gizli makasçı: tek başına kalmış birini kollar, kimse görmezken söker.
+func _run_killer(f: Fighter, delta: float) -> void:
+	var st: Dictionary = _ai[f]
+	var victim: Fighter = st.target
+	if _kill_cd <= 0.0 and (victim == null or not victim.alive):
+		var best: Fighter = null
+		for v in fighters:
+			if v == f or not v.alive:
+				continue
+			if v == fighters[0] and _rng.randf() < 0.6:
+				continue   # oyuncuyu daha az hedefler
+			if _isolated(v, f) and v.center().distance_to(f.center()) < 14.0:
+				best = v
+				break
+		st.target = best
+		victim = best
+	if victim != null and victim.alive and _kill_cd <= 0.0:
+		var to := victim.center() - f.center()
+		to.y = 0
+		f.move_input = to.normalized()
+		if to.length() < CUT_RANGE:
+			if _isolated(victim, f):
+				_cut(f, victim)
+			st.target = null
+		elif not _isolated(victim, f):
+			st.target = null   # tanık çıktı, vazgeç
+			_kill_cd = 2.0
+		return
+	_wander(f, delta)
+
+
+## Kurbanın yakınında (7 m) makasçı dışında kimse yoksa yalnızdır.
+func _isolated(v: Fighter, k: Fighter) -> bool:
+	for o in fighters:
+		if o != v and o != k and o.alive and o.center().distance_to(v.center()) < 7.0:
+			return false
+	return true
+
+
+func _cut(k: Fighter, v: Fighter) -> void:
+	var at := v.center()
+	v.pop()
+	burst(at, v.look.color, 50, 7.0)
+	burst(at, Color(0.98, 0.97, 0.94), 30, 5.0)
+	# Yerde kalan yün yığını
+	var pile := Node3D.new()
+	add_child(pile)
+	pile.position = Vector3(at.x, 0.15, at.z)
+	for j in 6:
+		Plush.add_mesh(pile, Plush.sphere(_rng.randf_range(0.25, 0.45)), Plush.wool(v.look.color, 14.0),
+			Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)))
+	_kill_cd = _rng.randf_range(12.0, 18.0)
+	_trail_t = 6.0
+	_update_hud()
+	if v == fighters[0]:
+		shake(0.8)
+		end_game(false, "SÖKÜLDÜN!")
+		_reveal()
+		return
+	var d := v.center().distance_to(fighters[0].center())
+	hud.toast("%s söküldü! %s" % [v.look.name, "Çıt sesi yakından geldi!" if d < 12.0 else "İp izini ara!"])
+	if _alive().size() <= 2:
+		end_game(false, "MAKASÇI KAZANDI")
+		_reveal()
+
+
+func _thread_bit(at: Vector3, col: Color) -> void:
+	var m := MeshInstance3D.new()
+	m.mesh = Plush.capsule(0.06, 0.5)
+	m.material_override = Plush.wool(col, 30.0)
+	add_child(m)
+	m.position = Vector3(at.x, 0.1, at.z)
+	m.rotation = Vector3(PI / 2, _rng.randf() * TAU, 0)
+	var tw := m.create_tween()
+	tw.tween_interval(6.0)
+	tw.tween_property(m, "scale", Vector3.ONE * 0.01, 1.0)
+	tw.tween_callback(m.queue_free)
+
+
+func _time_up() -> void:
+	end_game(false, "SÜRE BİTTİ")
+	_reveal()

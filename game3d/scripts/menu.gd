@@ -240,12 +240,12 @@ func _open_picker() -> void:
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	for g in MiniGames.LIST:
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(212, 176)
+		card.custom_minimum_size = Vector2(186, 150)
 		var col: Color = g.color
 		for st in ["normal", "hover", "pressed", "focus"]:
 			var bx := UI.box(col if st != "pressed" else col.darkened(0.15), 24, 8, col.darkened(0.45))
@@ -257,13 +257,13 @@ func _open_picker() -> void:
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.add_theme_constant_override("separation", 2)
-		var ic := Pixel.rect(Pixel.icon(g.icon), 64)
+		var ic := Pixel.rect(Pixel.icon(g.icon), 52)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not g.ready:
 			ic.modulate = Color(1, 1, 1, 0.45)
 		cv.add_child(ic)
-		var nl := UI.label(g.name.to_upper(), 20)
+		var nl := UI.label(g.name.to_upper(), 18)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(nl)
 		var sl := UI.label(g.sub if g.ready else "YAKINDA", 15, Color(1, 1, 1, 0.9) if g.ready else UI.DARK, g.ready)

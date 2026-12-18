@@ -11,6 +11,9 @@ const GAMES := {
 	"futbol": preload("res://scripts/game_football.gd"),
 	"parkur": preload("res://scripts/game_course.gd"),
 	"ponpon": preload("res://scripts/game_blaster.gd"),
+	"makasci": preload("res://scripts/game_mystery.gd"),
+	"kule": preload("res://scripts/game_tower.gd"),
+	"kalkan": preload("res://scripts/game_shield.gd"),
 }
 
 var current: Node

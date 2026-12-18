@@ -269,3 +269,34 @@ func other_looks(n: int) -> Array:
 		if not looks.has(l):
 			looks.append(l)
 	return looks.slice(0, n)
+
+
+## Çarpışmalı kutu (zemin, duvar, mobilya).
+func solid(pos: Vector3, size: Vector3, mat: Material) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = Fighter.LAYER_WORLD
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	b.add_child(cs)
+	Plush.add_mesh(b, Plush.box(size), mat)
+	add_child(b)
+	b.position = pos
+	return b
+
+
+## Başın üstünde isim etiketi.
+func name_tag(f: Fighter, color := Color.WHITE) -> Label3D:
+	var l := Label3D.new()
+	l.text = f.look.name
+	l.font = UI.font()
+	l.font_size = 64
+	l.outline_size = 14
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.009
+	l.position = Vector3(0, 1.55, 0)
+	f.torso.add_child(l)
+	return l
