@@ -30,6 +30,9 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 - **Mağaza**: `shop.gd` (katalog, kendi markalarımız), `shop_ui.gd`. Nadirlik: NADİR, EPİK, EFSANE, İKON, MİTİK.
 - **Profil / rütbe / klan**: `profile.gd` (user://profile.cfg), `rank.gd`; klan ve liderlik online (Supabase) ya da, kurulu değilse, yerel.
 - **Arayüz**: `ui.gd` (marka renkleri), `hud.gd` (oyun içi skor, joystick, butonlar).
+- **Madalyalar**: her oyunun üç koşulu (`minigames.gd` INTRO) oyun sonunda o oyunun `_medal_tier()` işleviyle kontrol edilir (`medals.gd`). Altın 60, gümüş 40, bronz 25 elmas; her oyunun en iyi madalyası profilde saklanır ve tanıtım kartında yeşil onayla gösterilir.
+- **Açılış**: `splash.gd`. Logo `assets/logo_mark.png` değiştirilmeden üç katmana ayrılmıştır (`assets/splash/`): EMU, yeşil yay, LABS. Etrafında oyun nesneleriyle dönen çark, altında karakterler ve yükleme çubuğu var (EMU uygulamalarının ortak düzeni).
+- **Ses**: efektler kodla üretilir (`sfx.gd`). Menü müziği `assets/audio/menu_loop.wav`, `python3 tool/make_music.py` ile üretilir (dış ses dosyası/lisans yok).
 
 ## Kurallar
 
@@ -48,12 +51,17 @@ tests/run.sh          # birim testleri (ekran gerekmez)
 tests/run.sh smoke    # 18 oyunu başlatıp bitiş akışını dener (xvfb gerekir)
 ```
 
-`GODOT=/yol/godot` ile Godot yolu verilebilir. `--mode=smoke`, `--mode=online`, `--mode=polish` ekran görüntüsü modlarıdır.
+`GODOT=/yol/godot` ile Godot yolu verilebilir. `--mode=smoke`, `--mode=online`, `--mode=polish`, `--mode=splash`, `--mode=layout` ekran görüntüsü modlarıdır (`layout`, `--resolution 1560x720` / `1280x960` ile uzun telefon ve tablet oranlarını dener).
+
+Denge ölçümü (oyuncu da bot oynar; kazanma ve madalya dağılımı):
+
+```
+BAL_ONLY=pasta,ip BAL_RUNS=8 godot --headless --fixed-fps 60 -- --shot=/tmp/x --mode=balance
+```
 
 ## Sıradaki işler
 
 - Online: maç içi canlı çok oyunculu (fizik/durum eşitleme) için sunucu katmanı.
-- Madalyalar (altın/gümüş/bronz) her oyunda ayrı koşula bağlanacak.
 - Gerçek iPhone'da deneme ve App Store gönderimi (Mac + Xcode + Apple geliştirici hesabı gerekir).
 
 `assets/referans/`: mağazadaki orijinal karakter tabloları (referans görseller).

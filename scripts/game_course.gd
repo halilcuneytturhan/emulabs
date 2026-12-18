@@ -17,6 +17,7 @@ var _cps := [0.0, -17.0, -44.0, -70.0, -92.0]
 var _gaps := [Vector2(-14.0, -17.0), Vector2(-66.0, -70.0)]   ## (başlangıç z, bitiş z)
 var _finished: Array = []
 var _t := 0.0
+var _my_rank := 0   ## bitirince sıra (madalya)
 
 
 func _init() -> void:
@@ -193,6 +194,7 @@ func _tick(delta: float) -> void:
 			Sfx.play("coin", -6.0)
 			if i == 0:
 				var r := _finished.size()
+				_my_rank = r
 				end_game(r == 1, "1. OLDUN!" if r == 1 else "%d. OLDUN" % r)
 				return
 			hud.toast("%s bitirdi!" % f.look.name)
@@ -296,3 +298,8 @@ func _run_ai(f: Fighter, delta: float) -> void:
 
 func _time_up() -> void:
 	end_game(false, "SÜRE BİTTİ")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([_my_rank == 1, _my_rank in [1, 2], _my_rank > 0])

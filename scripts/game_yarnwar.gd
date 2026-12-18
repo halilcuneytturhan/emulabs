@@ -16,6 +16,7 @@ var _cd := {}
 var _ai := {}
 var _covers: Array = []
 var _t := 0.0
+var my_hits := 0   ## oyuncunun isabetleri (madalya)
 
 
 func _init() -> void:
@@ -110,7 +111,7 @@ func _throw(f: Fighter) -> void:
 	var tgt := _enemy_of(f)
 	if tgt == null:
 		return
-	_cd[f] = 0.9 if f == fighters[0] else _rng.randf_range(1.1, 1.8)
+	_cd[f] = 1.05 if f == fighters[0] else _rng.randf_range(1.1, 1.7)
 	var origin := f.center() + Vector3(0, 0.7, 0) + (tgt.center() - f.center()).normalized() * Vector3(1, 0, 1) * 0.9
 	var d := tgt.center() - origin
 	d.y = 0
@@ -118,9 +119,9 @@ func _throw(f: Fighter) -> void:
 	var lead := tgt.torso.linear_velocity * T * 0.8
 	lead.y = 0
 	var aim := tgt.center() + lead
-	if f != fighters[0]:
-		var err := _rng.randfn(0.0, 0.95)
-		aim += Vector3(_rng.randfn(0.0, 0.8), 0, err)
+	# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli.
+	var spread := 0.55 if f == fighters[0] else 0.9
+	aim += Vector3(_rng.randfn(0.0, spread * 0.85), 0, _rng.randfn(0.0, spread))
 	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	var delta := aim - origin
 	var v := Vector3(delta.x / T, delta.y / T + 0.5 * g * T, delta.z / T)
@@ -146,7 +147,7 @@ func _throw(f: Fighter) -> void:
 	b.global_position = origin
 	b.linear_velocity = v
 	b.angular_velocity = Vector3(_rng.randf_range(-8, 8), _rng.randf_range(-8, 8), _rng.randf_range(-8, 8))
-	_balls.append({"node": b, "life": 0.0, "team": team[f]})
+	_balls.append({"node": b, "life": 0.0, "team": team[f], "by": f})
 	# Atış hareketi: ileri hafif atılım + yön
 	f.face_dir = (Vector3(d.x, 0, d.z)).normalized()
 	f.torso.apply_central_impulse(f.face_dir * 1.6 + Vector3.UP * 1.2)
@@ -246,6 +247,8 @@ func _update_balls(delta: float) -> void:
 				continue
 			var p := b.global_position - f.center()
 			if Vector2(p.x, p.z).length() < 0.85 and p.y > -1.3 and p.y < 1.5:
+				if bd.get("by") == fighters[0]:
+					my_hits += 1
 				_hit(f, b)
 				hit = true
 				break
@@ -297,3 +300,8 @@ func _team_alive(tm: int) -> int:
 func _time_up() -> void:
 	var t := _totals()
 	end_game(t[0] > t[1], "SÜRE BİTTİ - %d : %d" % [t[0], t[1]] if t[0] > t[1] else "")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([won, my_hits >= 2, my_hits >= 1])

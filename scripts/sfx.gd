@@ -7,6 +7,8 @@ const RATE := 22050
 static var _cache := {}
 static var _players: Array[AudioStreamPlayer] = []
 static var _next := 0
+static var _music: AudioStreamPlayer
+static var _music_on := false
 
 
 static func init(host: Node) -> void:
@@ -16,6 +18,42 @@ static func init(host: Node) -> void:
 		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		host.add_child(p)
 		_players.append(p)
+	_music = AudioStreamPlayer.new()
+	_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	_music.volume_db = -14.0
+	host.add_child(_music)
+
+
+## Menü fon müziği (tool/make_music.py ile üretilen döngü). Ses kapalıysa susar.
+static func music(on: bool) -> void:
+	_music_on = on
+	if not is_instance_valid(_music):
+		return
+	if not on or not Profile.sound:
+		if _music.playing:
+			var tw := _music.create_tween()
+			tw.tween_property(_music, "volume_db", -40.0, 0.5)
+			tw.tween_callback(_music.stop)
+		return
+	if _music.playing and _music.volume_db > -20.0:
+		return
+	if _music.stream == null:
+		var st = load("res://assets/audio/menu_loop.wav")
+		if st is AudioStreamWAV:
+			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			st.loop_begin = 0
+			st.loop_end = int(st.get_length() * st.mix_rate)
+		_music.stream = st
+	if not _music.playing:
+		_music.play()
+	_music.volume_db = -40.0
+	var tw := _music.create_tween()
+	tw.tween_property(_music, "volume_db", -14.0, 0.8)
+
+
+## Ses ayarı değişince müziği ona uydur.
+static func refresh_music() -> void:
+	music(_music_on)
 
 
 static func play(name: String, volume_db := -6.0, pitch := 1.0) -> void:
@@ -64,6 +102,14 @@ static func _make(name: String) -> AudioStreamWAV:
 			for f in [392.0, 349.23, 311.13]:
 				s.append_array(_tone(f, 0.16, 0.0, 6.0))
 			s.append_array(_tone(261.63, 0.4, -40.0, 4.0))
+		"jingle":   # açılış: yumuşak çan arpeji
+			for fr in [523.25, 659.25, 783.99]:
+				s.append_array(_tone(fr, 0.11, 0.0, 9.0))
+			var tail := _tone(1046.5, 0.7, 0.0, 3.5)
+			var tail2 := _tone(1318.5, 0.7, 0.0, 4.5)
+			for i in tail.size():
+				tail[i] = tail[i] * 0.8 + tail2[i] * 0.3
+			s.append_array(tail)
 		"whoosh":
 			s = _noise(0.3, 5.0, 0.3, true)
 		_:

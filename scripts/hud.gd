@@ -374,6 +374,7 @@ func _toggle_pause() -> void:
 	var snd := UI.button("Ses: " + ("Açık" if Profile.sound else "Kapalı"), Color("efe6d6"), UI.NAVY, "", "sound", 24)
 	snd.pressed.connect(func():
 		Profile.sound = not Profile.sound
+		Sfx.refresh_music()
 		Profile.save()
 		(snd.get_meta("title") as Label).text = "Ses: " + ("Açık" if Profile.sound else "Kapalı"))
 	v.add_child(snd)

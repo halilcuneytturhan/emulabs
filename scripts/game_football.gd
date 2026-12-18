@@ -317,3 +317,8 @@ func _time_up() -> void:
 		end_game(false, "BERABERE")
 	else:
 		end_game(score[0] > score[1], "MAÇ BİTTİ: %d - %d" % [score[0], score[1]])
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([score[0] > score[1], score[0] == score[1], score[0] >= 1])

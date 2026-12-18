@@ -22,7 +22,8 @@ static var stick_size := 1.0     ## 0.8 .. 1.3
 static var stick_dead := 0.12    ## ölü bölge
 static var stick_float := false  ## dokunduğun yerde beliren joystick
 static var trophies := 0
-static var clan := {}             ## {name, tag, icon, color, code}
+static var clan := {}
+static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)             ## {name, tag, icon, color, code}
 static var _loaded := false
 
 
@@ -51,6 +52,7 @@ static func load_data() -> void:
 	stick_float = cfg.get_value("p", "stick_float", stick_float)
 	owned = cfg.get_value("p", "owned", owned)
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
+	medals = cfg.get_value("p", "medals", medals)
 
 
 static func save() -> void:
@@ -72,12 +74,29 @@ static func save() -> void:
 	cfg.set_value("p", "stick_float", stick_float)
 	cfg.set_value("p", "owned", owned)
 	cfg.set_value("p", "owned_looks", owned_looks)
+	cfg.set_value("p", "medals", medals)
 	cfg.save(PATH)
 
 
 static func add_diamonds(n: int) -> void:
 	diamonds += n
 	save()
+
+
+## Madalyayı kaydeder (daha iyisi varsa korunur). Yeni rekorsa true.
+static func record_medal(game_id: String, tier: int) -> bool:
+	if tier < 0 or game_id == "":
+		return false
+	var best: int = medals.get(game_id, 3)
+	if tier < best:
+		medals[game_id] = tier
+		save()
+		return true
+	return false
+
+
+static func best_medal(game_id: String) -> int:
+	return medals.get(game_id, -1)
 
 
 static func record_game(won: bool) -> void:

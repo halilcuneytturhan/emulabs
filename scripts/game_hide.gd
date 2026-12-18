@@ -315,6 +315,8 @@ func _seeker_ai(delta: float) -> void:
 			var w := 1.0 / (flat.distance_to(q.pos) + 5.0)
 			if q.has("prop") and _checked.has(q.prop):
 				w *= 0.15
+			elif q.has("hider"):
+				w *= 2.4   # yeni beliren eşya dikkat çeker
 			weights.append(w)
 		var sum := 0.0
 		for w in weights:
@@ -334,12 +336,12 @@ func _seeker_ai(delta: float) -> void:
 	var to := tp - c
 	to.y = 0
 	if to.length() > 1.5:
-		seeker.move_input = to.normalized() * 0.82
+		seeker.move_input = to.normalized() * 0.9
 	else:
 		seeker.move_input = Vector3.ZERO
 		_s_inspect += delta
 		seeker.face_dir = to.normalized() if to.length() > 0.1 else seeker.face_dir
-		if _s_inspect > 0.8:
+		if _s_inspect > 0.65:
 			if _s_target.has("hider") and not _caught.has(_s_target.hider):
 				_catch(_s_target.hider)
 			elif _s_target.has("prop"):
@@ -376,3 +378,9 @@ func _catch(f: Fighter) -> void:
 
 func _time_up() -> void:
 	end_game(not _caught.has(hiders[0]), "AVCIYI ATLATTIN!")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	var p := hiders[0]
+	return Medals.tier([won, elapsed() - COUNT_SECS >= 30.0, _hider_state.has(p) or _disguise.has(p)])

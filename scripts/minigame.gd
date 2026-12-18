@@ -14,6 +14,8 @@ var player_look: Dictionary
 var rival_look: Dictionary
 var autopilot := false
 var party := false
+var game_id := ""
+var medal := -1
 var title := "Mini Oyun"
 var hint := ""
 var time_limit := 60.0
@@ -128,15 +130,32 @@ func end_game(won: bool, text := "") -> void:
 	Sfx.play("win" if won else "lose")
 	Sfx.buzz(60)
 	hud.show_banner(text if text != "" else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
-	if won:
-		Profile.add_diamonds(50)
-		hud.refresh_shop()
-		hud.show_hint("+50 elmas")
+	medal = _medal_tier(won)
+	hud.show_hint(Medals.grant(game_id, medal))
+	hud.refresh_shop()
 	if party:
-		hud.show_hint(hud._hint.text + ("   ·   " if won else "") + "Sıradaki oyun geliyor...")
+		hud.show_hint(hud._hint.text + "   ·   Sıradaki oyun geliyor...")
 		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
 	else:
 		hud.show_end(true)
+
+
+## Oyunun madalyası: alt sınıflar kendi koşullarıyla ezer (Medals.tier).
+func _medal_tier(won: bool) -> int:
+	return 0 if won else -1
+
+
+## Oyunun başından beri geçen süre (oyuncu elendiği anda oyun biter).
+func elapsed() -> float:
+	return time_limit - time_left
+
+
+## Elenmeli oyunlarda oyuncunun sırası (1 = son kalan).
+func survival_rank(all: Array, out: Array) -> int:
+	var p = all[0]
+	if out.has(p):
+		return all.size() - out.find(p)
+	return 1
 
 
 ## Joystick + WASD, kameraya göre dünya yönü.

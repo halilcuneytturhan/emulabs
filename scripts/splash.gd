@@ -25,6 +25,7 @@ var _arc: Texture2D
 var _labs: Texture2D
 var _arc_y: PackedFloat32Array  # yayın her sütundaki orta yüksekliği (kalem ucu için)
 var _finished := false
+var _sounds := 0   ## çalınan ses adımı (logo çanı, karakter popları)
 
 
 func _ready() -> void:
@@ -52,12 +53,20 @@ func _ready() -> void:
 	_canvas.splash = self
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_canvas)
-	Sfx.play("whoosh", -8.0, 0.8)
+	Sfx.play("whoosh", -12.0, 0.8)
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	_canvas.queue_redraw()
+	# Logo yerine oturunca çan, karakterler zıplarken küçük pop
+	var p := _t / ANIM
+	if _sounds == 0 and p > 0.3:
+		_sounds = 1
+		Sfx.play("jingle", -9.0)
+	elif _sounds >= 1 and _sounds <= 5 and p > 0.52 + (_sounds - 1) * 0.1:
+		Sfx.play("pop", -18.0, 1.5 + _sounds * 0.08)
+		_sounds += 1
 	if _t >= DURATION and not _finished:
 		_finished = true
 		done.emit()

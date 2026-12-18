@@ -233,3 +233,9 @@ func _check_end() -> void:
 
 func _time_up() -> void:
 	end_game(not _out.has(fighters[0]), "SÜRE BİTTİ - HAYATTASIN!" if not _out.has(fighters[0]) else "")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	var r := survival_rank(fighters, _out)
+	return Medals.tier([won and r == 1, r <= 2, elapsed() >= 30.0])

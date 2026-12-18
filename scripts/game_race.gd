@@ -11,6 +11,7 @@ const TURBO_SPEED := 29.0
 
 var karts: Array[Dictionary] = []
 var _total := 0.0
+var _my_rank := 0   ## bitirince sıra (madalya), 0 = bitiremedi
 
 
 func _init() -> void:
@@ -168,7 +169,7 @@ func _start() -> void:
 		var heading := (_point(s0 + 1.0) - _point(s0)).normalized()
 		karts.append({"node": n, "look": looks[i], "pos": pos, "dir": heading, "speed": 0.0,
 			"last_s": s0, "progress": -(_total - s0), "turbo": 0.0, "turbo_cd": 0.0,
-			"lane": lane, "skill": [1.0, 0.95, 0.9][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
+			"lane": lane, "skill": [1.0, 1.0, 0.95][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
 	hud.set_action("TURBO", "bolt")
 	hud.set_jump_visible(false)
@@ -296,6 +297,7 @@ func _on_finish(k: Dictionary) -> void:
 	burst(k.pos + Vector3.UP * 2.0, k.look.color, 30)
 	if k == karts[0]:
 		var r := _rank(k)
+		_my_rank = r
 		end_game(r == 1, "1. OLDUN!" if r == 1 else "%d. OLDUN" % r)
 	elif phase == Phase.PLAY:
 		hud.toast("%s bitirdi!" % k.look.name)
@@ -303,3 +305,8 @@ func _on_finish(k: Dictionary) -> void:
 
 func _time_up() -> void:
 	end_game(false, "SÜRE BİTTİ")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([_my_rank == 1, _my_rank == 2, _my_rank > 0])

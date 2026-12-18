@@ -186,8 +186,10 @@ func _build_ui() -> void:
 	cardp.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	cardp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cardp.offset_left = -560
-	cardp.offset_top = 112
-	cardp.offset_bottom = -6
+	# Uzun ekranlarda (tablet) kart uzayıp ortası boş kalmasın: en fazla 720'deki boy.
+	var extra := maxf(0.0, (get_viewport().get_visible_rect().size.y - 720.0) / 2.0)
+	cardp.offset_top = 112 + extra
+	cardp.offset_bottom = -6 - extra
 	root.add_child(cardp)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
@@ -858,6 +860,7 @@ func _open_settings() -> void:
 	jv.add_child(hint)
 	v.add_child(_toggle_row("sound", "Ses efektleri", Profile.sound, func(on: bool):
 		Profile.sound = on
+		Sfx.refresh_music()
 		Profile.save()
 		Sfx.play("click")))
 	v.add_child(_toggle_row("vibrate", "Titreşim", Profile.vibrate, func(on: bool):

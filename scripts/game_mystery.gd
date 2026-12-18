@@ -273,3 +273,8 @@ func _thread_bit(at: Vector3, col: Color) -> void:
 func _time_up() -> void:
 	end_game(false, "SÜRE BİTTİ")
 	_reveal()
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([won and guesses == 2, won, fighters[0].alive])

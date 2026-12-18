@@ -52,6 +52,30 @@ func _init() -> void:
 	check(MiniGames.MEDAL_REWARD.size() == 3, "madalya ödülleri 3 tane olmalı")
 	check(Rank.tier(0).name != "", "rütbe adı boş")
 
+	# Madalya: ilk sağlanan koşul, en iyi kayıt korunur
+	check(Medals.tier([false, true, true]) == 1, "madalya: gümüş beklendi")
+	check(Medals.tier([false, false, false]) == -1, "madalya: koşulsuz madalya verildi")
+	var saved_m: Dictionary = Profile.medals.duplicate()
+	var saved_d := Profile.diamonds
+	Profile.medals = {}
+	check(Profile.record_medal("test", 2), "bronz ilk kayıt değil")
+	check(Profile.record_medal("test", 0), "altın rekor sayılmadı")
+	check(not Profile.record_medal("test", 1), "gümüş altının üstüne yazıldı")
+	check(Profile.best_medal("test") == 0, "en iyi madalya yanlış")
+	check(Profile.best_medal("yok") == -1, "madalyasız oyun -1 değil")
+	Profile.medals = saved_m
+	Profile.diamonds = saved_d
+	Profile.save()
+	# Her oyun betiği yüklenebilmeli ve madalya koşulu olmalı
+	for g in MiniGames.LIST:
+		check(MiniGames.INTRO.has(g.id) and MiniGames.INTRO[g.id][3].size() == 3, "madalya koşulları eksik: " + g.id)
+	for f2 in DirAccess.get_files_at("res://scripts"):
+		if f2.begins_with("game_") and f2.ends_with(".gd"):
+			var sc: GDScript = load("res://scripts/" + f2)
+			check(sc != null and sc.can_instantiate(), "betik yüklenmedi: " + f2)
+			if f2 != "game_intro.gd":
+				check(sc != null and sc.source_code.contains("func _medal_tier"), "madalya koşulu yazılmamış: " + f2)
+
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")
 

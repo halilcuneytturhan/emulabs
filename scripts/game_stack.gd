@@ -22,6 +22,7 @@ class Tower:
 	var skill := 0.4
 	var label: Label3D
 	var color_i := 0
+	var err := 0.0   ## bırakışlardaki toplam kayma (eşit katta beraberlik bozucu)
 
 var towers: Array[Tower] = []
 var _t := 0.0
@@ -44,7 +45,8 @@ func _build_world() -> void:
 
 func _start() -> void:
 	var looks := other_looks(4)
-	var skills := [0.0, 0.3, 0.5, 0.75]
+	# 0 = oyuncu (yalnız otomatik oynarken kullanılır: orta seviye bot)
+	var skills := [0.4, 0.38, 0.55, 0.75]
 	for i in 4:
 		var t := Tower.new()
 		t.x = (i - 1.5) * SPACING
@@ -141,6 +143,7 @@ func _drop(t: Tower) -> void:
 	Plush.add_mesh(b, Plush.box(BLOCK + Vector3(0.05, -0.34, 0.05)), Plush.wool(Color(1.0, 0.82, 0.55), 12.0))
 	add_child(b)
 	b.global_position = t.crane.global_position
+	t.err += absf(t.crane.global_position.x - t.x)
 	t.blocks.append(b)
 	t.dropped += 1
 	t.crane.visible = false
@@ -244,10 +247,27 @@ func _finish() -> void:
 	var me := _blocks_of(towers[0].height)
 	var win := me > 0
 	for i in range(1, 4):
-		if _blocks_of(towers[i].height) > me:
+		var o := _blocks_of(towers[i].height)
+		# Eşit katta daha düzgün (daha az kaydırarak) dizen kazanır
+		if o > me or (o == me and towers[i].err < towers[0].err):
 			win = false
-	end_game(win, "%d KAT!" % me if win else "KAYBETTİN  (%d kat)" % me)
+	var tie := false
+	for i in range(1, 4):
+		if _blocks_of(towers[i].height) == me:
+			tie = true
+	var text := "KAYBETTİN  (%d kat)" % me
+	if win:
+		text = "%d KAT!  EN DÜZGÜN KULE" % me if tie else "%d KAT!" % me
+	elif tie and me > 0:
+		text = "AYNI KAT: DAHA DÜZGÜN DİZEN KAZANDI"
+	end_game(win, text)
 
 
 func _time_up() -> void:
 	_finish()
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	var me := _blocks_of(towers[0].height)
+	return Medals.tier([won, me >= 6, me >= 3])

@@ -45,6 +45,8 @@ var phase := Phase.INTRO
 var phase_time := 0.0
 var round_no := 1
 var p_wins := 0
+var p_hits := 0   ## oyuncunun isabet sayısı (madalya)
+var medal := -1
 var e_wins := 0
 var round_left := ROUND_TIME
 var _count_shown := -1
@@ -200,10 +202,6 @@ func _physics_process(delta: float) -> void:
 					phase = Phase.MATCH_OVER
 					var won := p_wins >= WINS_NEEDED
 					hud.show_banner("KAZANDIN!" if won else "KAYBETTİN", HUD.ACCENT)
-					if won:
-						Profile.add_diamonds(50)
-						hud.refresh_shop()
-						hud.show_hint("+50 elmas")
 					_finish(won)
 				else:
 					round_no += 1
@@ -314,6 +312,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 	Sfx.buzz(25)
 	_shake(0.35)
 	if attacker == player:
+		p_hits += 1
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
 	_burst(point, victim.look.color, 22)
@@ -397,9 +396,6 @@ func _end_points_match() -> void:
 	var draw := int(p_pts) == int(e_pts)
 	hud.show_banner("BERABERE" if draw else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
 	if won and not draw:
-		Profile.add_diamonds(50)
-		hud.refresh_shop()
-		hud.show_hint("+50 elmas")
 		player.show_emote("havali")
 	elif not draw:
 		enemy.show_emote("gg")
@@ -695,8 +691,23 @@ func _shake(amount: float) -> void:
 func _finish(won: bool) -> void:
 	Profile.record_game(won)
 	Sfx.play("win" if won else "lose")
+	medal = _medal_tier(won)
+	hud.show_hint(Medals.grant(mode, medal))
+	hud.refresh_shop()
 	if party:
-		hud.show_hint("Sıradaki oyun geliyor...")
+		hud.show_hint(hud._hint.text + "   ·   Sıradaki oyun geliyor...")
 		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
 	else:
 		hud.show_end(true)
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	match mode:
+		"mizrak":
+			return Medals.tier([won, p_wins >= 1, p_hits >= 1])
+		"minder":
+			return Medals.tier([p_pts >= 30, p_pts >= 15, p_pts >= 5])
+		"dugme":
+			return Medals.tier([p_pts >= 25, p_pts >= 15, p_pts >= 5])
+	return 0 if won else -1

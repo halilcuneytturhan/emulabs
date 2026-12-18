@@ -307,3 +307,8 @@ func _finish_game() -> void:
 
 func _time_up() -> void:
 	_finish_game()
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	return Medals.tier([won, scores[0] >= 15, scores[0] >= 1])

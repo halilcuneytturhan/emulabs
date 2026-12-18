@@ -248,3 +248,9 @@ func _bar_near(f: Fighter, look_ahead_rad: float) -> bool:
 
 func _time_up() -> void:
 	end_game(not _out.has(fighters[0]), "HAYATTA KALDIN!")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	var r := survival_rank(fighters, _out)
+	return Medals.tier([won and r == 1, r <= 2, elapsed() >= 20.0])

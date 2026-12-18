@@ -62,6 +62,10 @@ func _ready() -> void:
 		show_menu()
 	if shot_dir != "" and shot_mode == "splash":
 		_splash_shots()
+	elif shot_dir != "" and shot_mode == "layout":
+		_layout_shots()
+	elif shot_dir != "" and shot_mode == "balance":
+		_balance()
 	elif shot_dir != "" and shot_mode == "previews":
 		_make_previews()
 	elif shot_dir != "":
@@ -108,6 +112,7 @@ func _splash_shots() -> void:
 
 
 func show_menu() -> void:
+	Sfx.music(true)
 	var m := MENU.new()
 	m.play_requested.connect(_on_play)
 	_swap(m)
@@ -132,6 +137,7 @@ func _on_play(look_index: int, id: String) -> void:
 
 
 func _show_lobby(kind: String, code := "") -> void:
+	Sfx.music(true)
 	_room = {}
 	var l := LOBBY.new()
 	l.kind = kind
@@ -152,6 +158,7 @@ func _on_room_start(room: Dictionary) -> void:
 
 
 func _next_party_game() -> void:
+	Sfx.music(true)
 	if _party_i >= 3:
 		_show_results()
 		return
@@ -191,13 +198,13 @@ func _show_intro(gid: String) -> void:
 
 func _on_finished(won: bool) -> void:
 	_party_time += (Time.get_ticks_msec() - _game_t0) / 1000.0
-	Profile.add_diamonds(MiniGames.MEDAL_REWARD[0 if won else 2])
 	_party_results.append(won)
 	_party_i += 1
 	_next_party_game()
 
 
 func start_game(look_index: int, id: String, autopilot := false, party := false) -> void:
+	Sfx.music(false)
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	_game_t0 = Time.get_ticks_msec()
@@ -210,6 +217,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.player_look = Plush.player_look(look_index)
 	g.rival_look = _rival(look_index)
 	g.autopilot = autopilot
+	g.game_id = id
 	g.party = party
 	g.exit_to_menu.connect(show_menu)
 	g.finished.connect(_on_finished)
@@ -633,6 +641,70 @@ func _smoke() -> void:
 			print("SMOKE OK ", g.id)
 	print("SMOKE DONE fails=", fails)
 	get_tree().quit(fails)
+
+
+## Geliştirici aracı: farklı ekran oranlarında ana ekranlar (--resolution ile).
+func _layout_shots() -> void:
+	await _wait(1.5)
+	await _capture("l1_menu")
+	current.call("_open_shop")
+	await _wait(0.8)
+	await _capture("l2_shop")
+	show_menu()
+	await _wait(0.5)
+	var it := INTRO_SCREEN.new()
+	it.game_id = "boling"
+	it.round_text = "TUR 1 / 3"
+	it.wait_time = 60.0
+	_swap(it)
+	await _wait(2.0)
+	await _capture("l3_intro")
+	start_game(0, "yumaksavasi", true, false)
+	await _wait(6.0)
+	await _capture("l4_hud")
+	get_tree().quit()
+
+
+func _is_over(node: Node) -> bool:
+	if node is MiniGame:
+		return node.phase == MiniGame.Phase.OVER
+	return node.get("phase") == 3   # düello: MATCH_OVER
+
+
+## Geliştirici aracı: denge ölçümü. Oyuncu da bot (autopilot) oynar; her oyun
+## BAL_RUNS kez sonuna kadar oynatılır, kazanma ve madalya dağılımı yazılır.
+## Çalıştır: godot --headless --fixed-fps 60 -- --shot=<klasör> --mode=balance
+## (BAL_ONLY=boling,ip ile oyun seçilir)
+func _balance() -> void:
+	var only := OS.get_environment("BAL_ONLY")
+	var runs := int(OS.get_environment("BAL_RUNS")) if OS.get_environment("BAL_RUNS") != "" else 4
+	var saved_m: Dictionary = Profile.medals.duplicate()
+	var saved_d := Profile.diamonds
+	for g in MiniGames.LIST:
+		if only != "" and not only.split(",").has(g.id):
+			continue
+		var wins := 0
+		var tiers := [0, 0, 0, 0]
+		var lens := 0.0
+		for r in runs:
+			var w0 := Profile.wins
+			start_game(0, g.id, true, false)
+			var node = current
+			var fr := 0
+			while is_instance_valid(node) and not _is_over(node) and fr < 60 * 200:
+				await get_tree().process_frame
+				fr += 1
+			if not is_instance_valid(node):
+				continue
+			wins += Profile.wins - w0
+			var m: int = node.get("medal") if node.get("medal") != null else -1
+			tiers[m if m >= 0 else 3] += 1
+			lens += fr / 60.0
+		print("BALANCE %s kazan=%d/%d altın=%d gümüş=%d bronz=%d yok=%d ort_süre=%.0fs" % [g.id, wins, runs, tiers[0], tiers[1], tiers[2], tiers[3], lens / maxf(runs, 1)])
+	Profile.medals = saved_m
+	Profile.diamonds = saved_d
+	Profile.save()
+	get_tree().quit(0)
 
 
 ## Geliştirici aracı: yerel sahte sunucuya karşı lobi -> parti -> sonuç akışı.

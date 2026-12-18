@@ -31,6 +31,10 @@ func _ready() -> void:
 	cl.add_child(tint)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Tablet gibi uzun ekranlarda içerik 720 yükseklikte kalır, dikeyde ortalanır.
+	var extra := maxf(0.0, (get_viewport().get_visible_rect().size.y - 720.0) / 2.0)
+	root.offset_top = extra
+	root.offset_bottom = -extra
 	cl.add_child(root)
 	var ins := UI.safe_insets(get_viewport())
 	var L: float = 64.0 + ins.x
@@ -256,6 +260,8 @@ func _medal_slot(col: Color, cond: String, reward: int, g: Dictionary, i: int) -
 	var m := _Medal.new()
 	m.color = col
 	m.icon = g.icon
+	var best := Profile.best_medal(g.id)
+	m.earned = best >= 0 and i >= best
 	m.custom_minimum_size = Vector2(78, 78)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(m)
@@ -385,6 +391,7 @@ class _Track extends Control:
 class _Medal extends Control:
 	var color := Color.WHITE
 	var icon := "star"
+	var earned := false   ## daha önce kazanıldıysa köşede yeşil onay
 
 	func _draw() -> void:
 		var c := size / 2.0
@@ -401,3 +408,9 @@ class _Medal extends Control:
 		draw_colored_polygon(o2, color)
 		draw_colored_polygon(inner, UI.PAPER)
 		Icons.draw(self, icon, c, size.x * 0.38, color.darkened(0.3))
+		if earned:
+			var q := c + Vector2(size.x * 0.32, size.y * 0.3)
+			var r := size.x * 0.15
+			draw_circle(q, r * 1.15, Color.WHITE)
+			draw_circle(q, r, UI.GREEN)
+			draw_polyline(PackedVector2Array([q + Vector2(-r * 0.45, 0), q + Vector2(-r * 0.1, r * 0.38), q + Vector2(r * 0.5, -r * 0.35)]), Color.WHITE, r * 0.3, true)

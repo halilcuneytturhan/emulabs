@@ -19,6 +19,7 @@ var cocoa_y := -6.0
 var _ai := {}
 var _t := 0.0
 var _top_y := 0.0
+var _peak := 0   ## oyuncunun çıktığı en yüksek basamak (madalya)
 
 
 func _init() -> void:
@@ -203,6 +204,8 @@ func _tick(delta: float) -> void:
 		else:
 			_run_ai(f, delta)
 		_bar_check(f)
+		if i == 0:
+			_peak = maxi(_peak, _height_step(f))
 		var c := f.center()
 		if c.y < cocoa_y + 0.3:
 			_out.append(f)
@@ -298,3 +301,9 @@ func _time_up() -> void:
 		if f != p and not _out.has(f) and _height_step(f) > my:
 			win = false
 	end_game(win and not _out.has(p), "EN YÜKSEKTEKİ SENSİN!" if win else "SÜRE BİTTİ")
+
+
+## Madalya koşulları (minigames.gd INTRO).
+func _medal_tier(won: bool) -> int:
+	var r := survival_rank(fighters, _out)
+	return Medals.tier([won, r <= 2 and not _out.has(fighters[0]), _peak >= STEPS / 2])
