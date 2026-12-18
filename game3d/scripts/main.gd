@@ -137,7 +137,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 		current.finished.connect(_on_finished)
 		return
 	var g = GAMES[id].new()
-	g.player_look = Plush.LOOKS[look_index]
+	g.player_look = Plush.player_look(look_index)
 	g.rival_look = _rival(look_index)
 	g.autopilot = autopilot
 	g.party = party
@@ -162,10 +162,10 @@ const WINNER := preload("res://scripts/winner.gd")
 func _show_results() -> void:
 	var wins := _party_results.count(true)
 	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
-	var me: Dictionary = Plush.LOOKS[_look]
+	var me: Dictionary = Plush.player_look(_look)
 	var others: Array = []
 	for l in Plush.LOOKS:
-		if l != me:
+		if l.name != me.name:
 			others.append(l)
 	others.shuffle()
 	var podium: Array = [others[0], others[1]]
@@ -245,7 +245,7 @@ func _show_results_list() -> void:
 func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> void:
 	var d := DUEL.new()
 	d.mode = mode_id
-	d.player_look = Plush.LOOKS[look_index]
+	d.player_look = Plush.player_look(look_index)
 	var others := range(Plush.LOOKS.size())
 	others.erase(look_index)
 	d.enemy_look = Plush.LOOKS[others.pick_random()]
@@ -264,6 +264,34 @@ func _run_shots() -> void:
 		await _capture("1b_" + pop.substr(6))
 		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
 		await _wait(0.2)
+	if shot_mode == "shop":
+		Profile.diamonds = 5000
+		Profile.owned = []
+		Profile.outfit = {}
+		Profile.owned_looks = []
+		current._open_shop("hat")
+		await _wait(0.8)
+		await _capture("s1_hat")
+		var sh = current._ui.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("_set_tab"))[0]
+		for t in ["glasses", "watch", "shoes", "look"]:
+			sh._set_tab(t)
+			await _wait(0.6)
+			await _capture("s_" + t)
+		for id in ["fotr", "riviera", "zincir", "kronograf", "altinspor"]:
+			Profile.buy_item(id)
+		sh._set_tab("necklace")
+		sh._select("inci")
+		await _wait(0.6)
+		await _capture("s_tryon")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._show(0)
+		await _wait(1.0)
+		await _capture("s_menu")
+		current._show(9)
+		await _wait(0.8)
+		await _capture("s_locked")
+		get_tree().quit()
+		return
 	if shot_mode == "walk":
 		var dw = load("res://scripts/dev_walk.gd").new()
 		_swap(dw)

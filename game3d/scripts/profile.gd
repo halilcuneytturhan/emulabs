@@ -14,6 +14,9 @@ static var sound := true
 static var vibrate := true
 static var played := 0
 static var wins := 0
+static var outfit := {}          ## slot -> ürün id
+static var owned: Array = []       ## alınan ürünler
+static var owned_looks: Array = [] ## satın alınan karakter adları
 static var _loaded := false
 
 
@@ -33,6 +36,9 @@ static func load_data() -> void:
 	vibrate = cfg.get_value("p", "vibrate", vibrate)
 	played = cfg.get_value("p", "played", played)
 	wins = cfg.get_value("p", "wins", wins)
+	outfit = cfg.get_value("p", "outfit", outfit)
+	owned = cfg.get_value("p", "owned", owned)
+	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 
 
 static func save() -> void:
@@ -45,6 +51,9 @@ static func save() -> void:
 	cfg.set_value("p", "vibrate", vibrate)
 	cfg.set_value("p", "played", played)
 	cfg.set_value("p", "wins", wins)
+	cfg.set_value("p", "outfit", outfit)
+	cfg.set_value("p", "owned", owned)
+	cfg.set_value("p", "owned_looks", owned_looks)
 	cfg.save(PATH)
 
 
@@ -66,5 +75,46 @@ static func buy_emote_pack() -> bool:
 		return false
 	diamonds -= EMOTE_PACK_PRICE
 	emote_pack = true
+	save()
+	return true
+
+
+static func owns(id: String) -> bool:
+	return owned.has(id)
+
+
+static func buy_item(id: String) -> bool:
+	var it := Shop.item(id)
+	if it.is_empty() or owned.has(id) or diamonds < int(it.price):
+		return false
+	diamonds -= int(it.price)
+	owned.append(id)
+	outfit[it.slot] = id
+	save()
+	return true
+
+
+## Kuşan / çıkar (aynı ürün kuşanılıysa çıkarır).
+static func toggle_equip(id: String) -> void:
+	var it := Shop.item(id)
+	if it.is_empty() or not owned.has(id):
+		return
+	if outfit.get(it.slot, "") == id:
+		outfit.erase(it.slot)
+	else:
+		outfit[it.slot] = id
+	save()
+
+
+static func look_unlocked(i: int) -> bool:
+	var l: Dictionary = Plush.LOOKS[i]
+	return not l.get("locked", false) or owned_looks.has(l.name)
+
+
+static func buy_look(i: int) -> bool:
+	if look_unlocked(i) or diamonds < Shop.LOOK_PRICE:
+		return false
+	diamonds -= Shop.LOOK_PRICE
+	owned_looks.append(Plush.LOOKS[i].name)
 	save()
 	return true

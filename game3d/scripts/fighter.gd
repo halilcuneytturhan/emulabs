@@ -91,9 +91,12 @@ func _ready() -> void:
 	var limb_mat := Plush.wool(look.color, 12.0)
 	for side in [-1.0, 1.0]:
 		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
-		Plush.shoe(leg, Vector3(0, -0.33, -0.06))
+		Plush.shoe(leg, Vector3(0, -0.33, -0.06), look.get("outfit", {}).get("shoes", ""))
 	# Boştaki (sol) kol
-	_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
+	var larm := _make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
+	var wid: String = look.get("outfit", {}).get("watch", "")
+	if wid != "":
+		Plush.watch(larm, Vector3(0, -0.12, 0), wid, -1.0)
 	if armed:
 		_build_spear(limb_mat)
 	else:

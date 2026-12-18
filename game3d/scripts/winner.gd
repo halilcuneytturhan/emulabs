@@ -137,12 +137,15 @@ func _make_plush(look: Dictionary, pos: Vector3, champ: bool) -> Dictionary:
 		Plush.add_mesh(sh, Plush.capsule(0.11, 0.55), mat, Vector3(0, -0.21, 0))
 		Plush.add_mesh(sh, Plush.sphere(0.14), mat, Vector3(0, -0.5, 0))
 		sh.rotation.z = side * 0.5
+		var wid: String = look.get("outfit", {}).get("watch", "")
+		if side < 0.0 and wid != "":
+			Plush.watch(sh, Vector3(0, -0.36, 0), wid, side)
 		arms.append(sh)
 		var hip := Node3D.new()
 		hip.position = Vector3(side * 0.26, -0.75, 0)
 		root.add_child(hip)
 		Plush.add_mesh(hip, Plush.capsule(0.13, 0.6), mat, Vector3(0, -0.25, 0))
-		Plush.shoe(hip, Vector3(0, -0.55, -0.06))
+		Plush.shoe(hip, Vector3(0, -0.55, -0.06), look.get("outfit", {}).get("shoes", ""))
 		legs.append(hip)
 	var crown: Node3D = null
 	if champ:

@@ -1,0 +1,455 @@
+extends HBoxContainer
+## MAĞAZA İÇERİĞİ: solda karakterin canlı 3D önizlemesi (dene-gör),
+## sağda sekmeler (Karakter, Şapka, Gözlük, Kolye, Saat, Ayakkabı, Emote)
+## ve marka kartları. Seçili ürün önizlemede karakterin üstünde görünür.
+
+signal changed   ## elmas/kıyafet değişti (menü yenilensin)
+
+var look_index := 0
+var tab := "hat"
+
+var _vp: SubViewport
+var _pivot: Node3D
+var _grid: GridContainer
+var _tabs: HBoxContainer
+var _action: Button
+var _info: Label
+var _brand_l: Label
+var _sel_id := ""         ## seçili ürün id (karakter sekmesinde "look:<i>")
+var _t := 0.0
+var _host: Control
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 22)
+	# Sol: önizleme
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	add_child(left)
+	var pv := PanelContainer.new()
+	var ps := UI.box(Color("f3ead8"), 30, 0, Color("e2d6c0"))
+	ps.set_border_width_all(3)
+	ps.set_content_margin_all(0)
+	pv.add_theme_stylebox_override("panel", ps)
+	left.add_child(pv)
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.custom_minimum_size = Vector2(340, 400)
+	pv.add_child(svc)
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(_vp)
+	_build_preview_scene()
+	_brand_l = UI.label("", 22, UI.NAVY, false)
+	_brand_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_child(_brand_l)
+	# Sağ: sekmeler + ızgara + işlem
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 14)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(right)
+	_tabs = HBoxContainer.new()
+	_tabs.add_theme_constant_override("separation", 8)
+	right.add_child(_tabs)
+	for t in [["look", "Karakter"], ["hat", "Şapka"], ["glasses", "Gözlük"], ["necklace", "Kolye"],
+			["watch", "Saat"], ["shoes", "Ayakkabı"], ["emote", "Emote"]]:
+		var b := Button.new()
+		b.text = t[1]
+		b.add_theme_font_override("font", UI.font_bold())
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size = Vector2(0, 46)
+		b.set_meta("tab", t[0])
+		var tid: String = t[0]
+		b.pressed.connect(func(): _set_tab(tid))
+		_tabs.add_child(b)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(640, 330)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(sc)
+	_grid = GridContainer.new()
+	_grid.columns = 3
+	_grid.add_theme_constant_override("h_separation", 14)
+	_grid.add_theme_constant_override("v_separation", 14)
+	sc.add_child(_grid)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 14)
+	right.add_child(bottom)
+	_info = UI.label("", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bottom.add_child(_info)
+	_action = UI.button("AL", UI.GREEN, Color.WHITE, "", "gem", 28)
+	_action.custom_minimum_size = Vector2(250, 74)
+	_action.pressed.connect(_on_action)
+	bottom.add_child(_action)
+	_set_tab(tab)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _pivot:
+		_pivot.rotation.y = PI + sin(_t * 0.7) * 0.6
+		_pivot.position.y = sin(_t * 2.0) * 0.03
+
+
+func _build_preview_scene() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1, 0.96, 0.92)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-35, -30, 0)
+	sun.light_energy = 1.1
+	_vp.add_child(sun)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(2, 2, -2)
+	rim.light_color = Color(1, 0.8, 0.9)
+	rim.light_energy = 1.5
+	_vp.add_child(rim)
+	var ped := Node3D.new()
+	ped.position = Vector3(0, -1.65, 0)
+	_vp.add_child(ped)
+	Plush.add_mesh(ped, Plush.cylinder(1.2, 0.22), Plush.wool(UI.PAPER, 6.0, 0.4, 0.45))
+	var ring := TorusMesh.new()
+	ring.inner_radius = 1.12
+	ring.outer_radius = 1.3
+	Plush.add_mesh(ped, ring, Plush.wool(UI.PINK, 12.0, 0.4), Vector3(0, 0.1, 0))
+	var cam := Camera3D.new()
+	cam.fov = 30
+	cam.position = Vector3(0, 0.45, 5.4)
+	_vp.add_child(cam)
+	cam.look_at(Vector3(0, 0.0, 0))
+	_rebuild_plush()
+
+
+## Önizlemedeki peluşu, seçili ürünle denenmiş halde yeniden kur.
+func _rebuild_plush() -> void:
+	if _pivot:
+		_pivot.queue_free()
+	_pivot = Node3D.new()
+	_vp.add_child(_pivot)
+	var li := look_index
+	var outfit: Dictionary = Profile.outfit.duplicate()
+	if _sel_id.begins_with("look:"):
+		li = int(_sel_id.substr(5))
+	elif _sel_id != "":
+		var it := Shop.item(_sel_id)
+		if not it.is_empty():
+			outfit[it.slot] = _sel_id
+	var look: Dictionary = (Plush.LOOKS[li] as Dictionary).duplicate()
+	look["outfit"] = outfit
+	Plush.build_body(_pivot, look)
+	Plush.build_display_limbs(_pivot, look)
+	_pivot.scale = Vector3.ONE * 0.9
+
+
+func _set_tab(t: String) -> void:
+	tab = t
+	_sel_id = ""
+	for b in _tabs.get_children():
+		var on: bool = b.get_meta("tab") == t
+		var st := UI.box(UI.NAVY if on else Color("efe6d6"), 22, 0)
+		st.content_margin_left = 16
+		st.content_margin_right = 16
+		for k in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(k, st)
+		b.add_theme_color_override("font_color", Color.WHITE if on else UI.NAVY)
+		b.add_theme_color_override("font_hover_color", Color.WHITE if on else UI.NAVY)
+	for c in _grid.get_children():
+		c.queue_free()
+	if t == "emote":
+		_grid.columns = 4
+		for e in Pixel.EMOTES:
+			var tile := PanelContainer.new()
+			var cs := UI.box(Color("f6efe2"), 22, 4, Color("e2d6c0"))
+			cs.set_content_margin_all(14)
+			tile.add_theme_stylebox_override("panel", cs)
+			tile.add_child(Pixel.rect(Pixel.emote(e), 92))
+			_grid.add_child(tile)
+		_select("emote")
+		return
+	_grid.columns = 3
+	if t == "look":
+		for i in Plush.LOOKS.size():
+			if Plush.LOOKS[i].get("locked", false):
+				_grid.add_child(_look_card(i))
+		_select("look:%d" % _first_locked())
+		return
+	var items := Shop.of_slot(t)
+	for it in items:
+		_grid.add_child(_item_card(it))
+	_select(items[0].id)
+
+
+func _first_locked() -> int:
+	for i in Plush.LOOKS.size():
+		if Plush.LOOKS[i].get("locked", false):
+			return i
+	return 0
+
+
+func _card_shell(brand_name: String, city: String, col: Color, accent: Color, sel: bool) -> Array:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(200, 196)
+	var st := UI.box(Color("fffaf0"), 24, 5, Color("e2d6c0"))
+	st.set_border_width_all(3)
+	st.border_color = UI.ORANGE if sel else Color("e8dcc6")
+	for k in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(k, st)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 6
+	v.offset_bottom = -8
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 2)
+	b.add_child(v)
+	var bar := PanelContainer.new()
+	var bs := UI.box(col, 18, 0)
+	bs.content_margin_top = 4
+	bs.content_margin_bottom = 4
+	bar.add_theme_stylebox_override("panel", bs)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bl := UI.label(brand_name, 16, accent, false)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bl.add_theme_constant_override("line_spacing", -4)
+	if city != "":
+		bl.text = "%s\n%s" % [brand_name, city.to_upper()]
+		bl.add_theme_font_size_override("font_size", 14)
+	bar.add_child(bl)
+	v.add_child(bar)
+	return [b, v]
+
+
+func _item_card(it: Dictionary) -> Button:
+	var br: Dictionary = Shop.BRANDS[it.brand]
+	var r := _card_shell(br.name, br.city, br.color, br.accent, _sel_id == it.id)
+	var b: Button = r[0]
+	var v: VBoxContainer = r[1]
+	var icon := _ItemIcon.new()
+	icon.item = it
+	icon.custom_minimum_size = Vector2(0, 86)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon)
+	var nl := UI.label(it.name, 19, UI.NAVY, false)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nl)
+	v.add_child(_price_row(int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
+	b.set_meta("id", it.id)
+	var iid: String = it.id
+	b.pressed.connect(func(): _select(iid))
+	return b
+
+
+func _look_card(i: int) -> Button:
+	var l: Dictionary = Plush.LOOKS[i]
+	var r := _card_shell("YENİ KARAKTER", "", UI.PINK, Color.WHITE, _sel_id == "look:%d" % i)
+	var b: Button = r[0]
+	var v: VBoxContainer = r[1]
+	var face := _LookIcon.new()
+	face.col = l.color
+	face.custom_minimum_size = Vector2(0, 86)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(face)
+	var nl := UI.label(l.name, 21, UI.NAVY, false)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nl)
+	v.add_child(_price_row(Shop.LOOK_PRICE, Profile.look_unlocked(i), false))
+	b.set_meta("id", "look:%d" % i)
+	b.pressed.connect(func(): _select("look:%d" % i))
+	return b
+
+
+func _price_row(price: int, owned: bool, worn: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if owned:
+		h.add_child(UI.label("ÜSTÜNDE" if worn else "SENİN", 18, UI.GREEN, false))
+		return h
+	var gem := Icons.View.new("gem", 22, UI.SKY)
+	gem.custom_minimum_size = Vector2(22, 22)
+	h.add_child(gem)
+	h.add_child(UI.label(str(price), 20, UI.NAVY, false))
+	return h
+
+
+func _select(id: String) -> void:
+	_sel_id = id
+	for c in _grid.get_children():
+		if c.has_meta("id"):
+			var st: StyleBoxFlat = (c as Button).get_theme_stylebox("normal").duplicate()
+			st.border_color = UI.ORANGE if c.get_meta("id") == id else Color("e8dcc6")
+			for k in ["normal", "hover", "pressed", "focus"]:
+				c.add_theme_stylebox_override(k, st)
+	_rebuild_plush()
+	_refresh_action()
+
+
+func _refresh_action() -> void:
+	var col := UI.GREEN
+	var txt := ""
+	_action.disabled = false
+	if _sel_id == "emote":
+		_brand_l.text = "Piksel Emote Paketi"
+		_info.text = "Maçta bas, karakterinin başında patlasın!"
+		if Profile.emote_pack:
+			txt = "SAHİPSİN"
+			_action.disabled = true
+		else:
+			txt = "AL  ·  %d" % Profile.EMOTE_PACK_PRICE
+	elif _sel_id.begins_with("look:"):
+		var i := int(_sel_id.substr(5))
+		_brand_l.text = Plush.LOOKS[i].name
+		_info.text = "Yeni karakter. Aldıktan sonra ana menüden seçebilirsin."
+		if Profile.look_unlocked(i):
+			txt = "SEÇ"
+			col = UI.SKY
+		else:
+			txt = "AL  ·  %d" % Shop.LOOK_PRICE
+	else:
+		var it := Shop.item(_sel_id)
+		var br: Dictionary = Shop.BRANDS[it.brand]
+		_brand_l.text = "%s · %s" % [br.name, br.city]
+		_info.text = "%s. Karakterin oyunda da giyer." % it.name
+		if Profile.owns(_sel_id):
+			var worn: bool = Profile.outfit.get(it.slot, "") == _sel_id
+			txt = "ÇIKAR" if worn else "GİY"
+			col = UI.PINK if worn else UI.SKY
+		else:
+			txt = "AL  ·  %d" % int(it.price)
+	_action.add_theme_stylebox_override("normal", UI.box(col))
+	_action.add_theme_stylebox_override("hover", UI.box(col.lightened(0.06)))
+	var lab: Label = _action.get_meta("title")
+	lab.text = txt
+	lab.label_settings.outline_color = col.darkened(0.35)
+
+
+func _on_action() -> void:
+	var ok := true
+	var msg := ""
+	if _sel_id == "emote":
+		ok = Profile.buy_emote_pack()
+		msg = "Emote paketi açıldı!"
+	elif _sel_id.begins_with("look:"):
+		var i := int(_sel_id.substr(5))
+		if Profile.look_unlocked(i):
+			Profile.look_index = i
+			Profile.save()
+			msg = "%s seçildi!" % Plush.LOOKS[i].name
+		else:
+			ok = Profile.buy_look(i)
+			msg = "%s artık senin!" % Plush.LOOKS[i].name
+	else:
+		if Profile.owns(_sel_id):
+			Profile.toggle_equip(_sel_id)
+			Sfx.play("click")
+		else:
+			ok = Profile.buy_item(_sel_id)
+			msg = "Satın alındı ve giyildi!"
+	if not ok:
+		UI.toast(get_parent().get_parent(), "Yeterli elmas yok. Oyun kazanarak elmas topla!")
+		Sfx.play("lose", -8.0)
+		return
+	if msg != "":
+		Sfx.play("coin")
+		UI.toast(get_parent().get_parent(), msg)
+	var keep := _sel_id
+	_set_tab(tab)
+	_select(keep)
+	changed.emit()
+
+
+## Ürün ikonu: kategoriye göre çizilen vektör şekil.
+class _ItemIcon extends Control:
+	var item: Dictionary
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var c1: Color = item.c1
+		var c2: Color = item.c2
+		var dk := c1.darkened(0.35)
+		match item.slot:
+			"hat":
+				if item.id == "fotr":
+					draw_rect(Rect2(c + Vector2(-58, 14), Vector2(116, 12)), c1)
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-34, 16), c + Vector2(34, 16), c + Vector2(28, -30), c + Vector2(-28, -30)]), c1)
+					draw_rect(Rect2(c + Vector2(-33, 2), Vector2(66, 10)), c2)
+				else:
+					draw_circle(c + Vector2(0, 14), 40, c1)
+					draw_rect(Rect2(c + Vector2(-46, 14), Vector2(92, 22)), Color(0, 0, 0, 0))
+					draw_rect(Rect2(c + Vector2(-44, 12), Vector2(88, 14)), dk)
+					if item.id == "kasket":
+						draw_rect(Rect2(c + Vector2(-60, 20), Vector2(52, 8)), dk)
+					else:
+						draw_circle(c + Vector2(0, -30), 12, c2)
+			"glasses":
+				for s in [-1.0, 1.0]:
+					var p := c + Vector2(s * 28, 0)
+					if item.id == "kalp":
+						draw_circle(p + Vector2(-8, -6), 12, c1)
+						draw_circle(p + Vector2(8, -6), 12, c1)
+						draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(20, -2), p + Vector2(0, 20)]), c1)
+					elif item.id == "kalin":
+						draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 36)), c1)
+						draw_rect(Rect2(p - Vector2(17, 11), Vector2(34, 22)), Color(c2, 0.7))
+					else:
+						draw_circle(p, 22, c1)
+						draw_circle(p, 17, c2)
+				draw_line(c + Vector2(-8, -4), c + Vector2(8, -4), c1, 5)
+			"necklace":
+				var pts := PackedVector2Array()
+				for i in 25:
+					var a := PI * i / 24.0
+					pts.append(c + Vector2(cos(a) * 50, sin(a) * 30 - 18))
+				if item.id == "inci":
+					for p in pts:
+						draw_circle(p, 5.5, c1)
+						draw_arc(p, 5.5, 0, TAU, 12, Color(0, 0, 0, 0.15), 1.0)
+				else:
+					draw_polyline(pts, c1, 7.0, true)
+					draw_circle(c + Vector2(0, 22), 14, c1)
+					if item.id == "madalyon":
+						draw_circle(c + Vector2(0, 22), 8, c2)
+			"watch":
+				draw_rect(Rect2(c + Vector2(-14, -42), Vector2(28, 84)), c1)
+				draw_circle(c, 28, c1.darkened(0.15))
+				draw_circle(c, 22, c2)
+				draw_line(c, c + Vector2(0, -15), Color(0.1, 0.1, 0.12), 3)
+				draw_line(c, c + Vector2(11, 0), Color(0.1, 0.1, 0.12), 3)
+			"shoes":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
+					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6)]), c1)
+				draw_rect(Rect2(c + Vector2(-52, 14), Vector2(106, 12)), c2 if item.id != "loafer" else dk)
+				if item.id == "altinspor":
+					draw_line(c + Vector2(-30, -16), c + Vector2(-10, 4), c2, 4)
+					draw_line(c + Vector2(-10, -16), c + Vector2(-30, 4), c2, 4)
+				if item.id == "loafer":
+					draw_rect(Rect2(c + Vector2(4, -8), Vector2(18, 6)), c2)
+				draw_polyline(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
+					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6), c + Vector2(-50, 16)]), dk, 2.0, true)
+
+
+## Karakter ikonu: renkli yuvarlak yüz + düğme gözler.
+class _LookIcon extends Control:
+	var col := Color.WHITE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		draw_circle(c, 38, col)
+		draw_arc(c, 38, 0, TAU, 32, col.darkened(0.3), 3.0, true)
+		for s in [-1.0, 1.0]:
+			draw_circle(c + Vector2(s * 13, -4), 7, Color.WHITE)
+			draw_circle(c + Vector2(s * 13, -3), 4, Color(0.12, 0.1, 0.14))
+		draw_circle(c + Vector2(-22, 10), 5, Color(0.97, 0.55, 0.66, 0.8))
+		draw_circle(c + Vector2(22, 10), 5, Color(0.97, 0.55, 0.66, 0.8))

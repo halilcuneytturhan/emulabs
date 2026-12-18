@@ -18,6 +18,13 @@ const LOOKS := [
 	{"name": "Pembiş", "species": "tavsan", "color": Color(0.96, 0.65, 0.78), "hat": "tac", "hat_color": Color.WHITE},
 	{"name": "Bulut", "species": "ayi", "color": Color(0.56, 0.78, 0.95), "hat": "sapka", "hat_color": Color(0.82, 0.23, 0.23)},
 	{"name": "Kiraz", "species": "kedi", "color": Color(0.9, 0.28, 0.3), "hat": "bere", "hat_color": Color(0.18, 0.48, 0.33)},
+	# Mağazada satılan yeni karakterler
+	{"name": "Lokum", "species": "ayi", "color": Color(1.0, 0.78, 0.86), "hat": "tac", "hat_color": Color.WHITE, "locked": true},
+	{"name": "Gece", "species": "kedi", "color": Color(0.2, 0.22, 0.42), "hat": "bere", "hat_color": Color(0.95, 0.6, 0.2), "locked": true},
+	{"name": "Karamel", "species": "tilki", "color": Color(0.78, 0.5, 0.28), "hat": "bere", "hat_color": Color(0.96, 0.95, 0.9), "locked": true},
+	{"name": "Nane", "species": "kurbaga", "color": Color(0.55, 0.9, 0.78), "hat": "tac", "hat_color": Color.WHITE, "locked": true},
+	{"name": "Lavanta", "species": "tavsan", "color": Color(0.72, 0.6, 0.92), "hat": "sapka", "hat_color": Color(0.98, 0.85, 0.3), "locked": true},
+	{"name": "Zeytin", "species": "ayi", "color": Color(0.45, 0.5, 0.28), "hat": "sapka", "hat_color": Color(0.17, 0.17, 0.2), "locked": true},
 ]
 
 
@@ -104,7 +111,15 @@ static func build_body(root: Node3D, look: Dictionary) -> Dictionary:
 	_build_ears(root, look.species, base)
 	var faces := _build_face(root)
 	_build_stitches(root, base)
-	_build_hat(root, look)
+	var outfit: Dictionary = look.get("outfit", {})
+	if outfit.get("hat", "") != "":
+		fashion_hat(root, Shop.item(outfit.hat))
+	else:
+		_build_hat(root, look)
+	if outfit.get("glasses", "") != "":
+		glasses(root, Shop.item(outfit.glasses))
+	if outfit.get("necklace", "") != "":
+		necklace(root, Shop.item(outfit.necklace))
 	return {"mat": body_mat, "eyes": faces[0], "ko_eyes": faces[1]}
 
 
@@ -202,15 +217,185 @@ static func _build_hat(root: Node3D, look: Dictionary) -> void:
 				add_mesh(root, sphere(0.05), flat(gems[i], 0.2), Vector3(sin(a) * 0.36, 0.86, cos(a) * 0.36))
 
 
-static func shoe(parent: Node3D, pos: Vector3) -> void:
-	add_mesh(parent, sphere(0.17), wool(Color(0.97, 0.97, 0.95), 18.0), pos, Vector3.ZERO, Vector3(0.9, 0.6, 1.35))
-	add_mesh(parent, box(Vector3(0.3, 0.04, 0.44)), flat(Color(0.85, 0.22, 0.22), 0.6), pos + Vector3(0, -0.07, 0))
+static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
+	var it := Shop.item(style) if style != "" else {}
+	if it.is_empty():
+		add_mesh(parent, sphere(0.17), wool(Color(0.97, 0.97, 0.95), 18.0), pos, Vector3.ZERO, Vector3(0.9, 0.6, 1.35))
+		add_mesh(parent, box(Vector3(0.3, 0.04, 0.44)), flat(Color(0.85, 0.22, 0.22), 0.6), pos + Vector3(0, -0.07, 0))
+		return
+	var c1: Color = it.c1
+	var c2: Color = it.c2
+	match style:
+		"altinspor":
+			add_mesh(parent, sphere(0.18), wool(c1, 20.0), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
+			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(Color(0.96, 0.95, 0.9), 0.6), pos + Vector3(0, -0.08, 0))
+			var g := shiny(c2)
+			add_mesh(parent, box(Vector3(0.335, 0.03, 0.3)), g, pos + Vector3(0, -0.01, 0.02))
+			for z in [-0.12, 0.0]:
+				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, 0.6, 0))
+				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, -0.6, 0))
+		"loafer":
+			add_mesh(parent, sphere(0.17), flat(c1, 0.35), pos, Vector3.ZERO, Vector3(0.9, 0.55, 1.45))
+			add_mesh(parent, box(Vector3(0.3, 0.05, 0.46)), flat(c1.darkened(0.5), 0.6), pos + Vector3(0, -0.07, 0))
+			add_mesh(parent, box(Vector3(0.16, 0.05, 0.05)), shiny(c2), pos + Vector3(0, 0.07, -0.13))
+		_:
+			add_mesh(parent, sphere(0.17), wool(c1, 18.0), pos + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.9, 0.6, 1.35))
+			add_mesh(parent, box(Vector3(0.32, 0.16, 0.46)), flat(c2, 0.6), pos + Vector3(0, -0.07, 0))
+
+
+## Parlak metal malzeme (altın, çelik).
+static func shiny(c: Color) -> StandardMaterial3D:
+	var m := flat(c, 0.22)
+	m.metallic = 0.75
+	return m
+
+
+## Mağaza şapkaları (karakterin kendi şapkasının yerine geçer).
+static func fashion_hat(root: Node3D, it: Dictionary) -> void:
+	if it.is_empty():
+		return
+	var c1: Color = it.c1
+	var c2: Color = it.c2
+	match it.id:
+		"fotr":
+			add_mesh(root, cylinder(0.82, 0.05), wool(c1, 14.0), Vector3(0, 0.66, 0), Vector3(0.08, 0, 0))
+			add_mesh(root, cylinder(0.44, 0.44, 0.36), wool(c1, 14.0), Vector3(0, 0.9, 0))
+			add_mesh(root, cylinder(0.45, 0.1, 0.44), shiny(c2), Vector3(0, 0.74, 0))
+			add_mesh(root, box(Vector3(0.5, 0.04, 0.6)), wool(c1.darkened(0.15), 14.0), Vector3(0, 1.11, 0))
+		"kasket":
+			var dome := sphere(0.64)
+			dome.is_hemisphere = true
+			dome.height = 0.5
+			add_mesh(root, dome, wool(c1, 10.0, 0.3, 0.8), Vector3(0, 0.55, 0), Vector3(-0.08, 0, 0), Vector3(1.02, 0.85, 1.05))
+			add_mesh(root, cylinder(0.4, 0.05), wool(c1.darkened(0.1), 10.0), Vector3(0, 0.6, -0.62), Vector3(0.1, 0, 0), Vector3(1.1, 1, 0.8))
+			add_mesh(root, sphere(0.07), wool(c2, 12.0), Vector3(0, 1.0, 0))
+		"ponbere":
+			var dome := sphere(0.65)
+			dome.is_hemisphere = true
+			dome.height = 0.66
+			add_mesh(root, dome, wool(c1, 12.0), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(1, 1.08, 1))
+			add_mesh(root, cylinder(0.655, 0.18), wool(c1.darkened(0.12), 16.0), Vector3(0, 0.52, 0))
+			add_mesh(root, sphere(0.2), shiny(c2), Vector3(0, 1.22, 0))
+
+
+## Gözlükler: gözlerin önünde çerçeve + cam.
+static func glasses(root: Node3D, it: Dictionary) -> void:
+	if it.is_empty():
+		return
+	var c1: Color = it.c1
+	var c2: Color = it.c2
+	var frame := shiny(c1) if it.id == "riviera" else flat(c1, 0.3)
+	var lens := StandardMaterial3D.new()
+	lens.albedo_color = Color(c2, 0.82 if it.id != "kalin" else 0.35)
+	lens.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lens.roughness = 0.1
+	lens.metallic = 0.3
+	for side in [-1.0, 1.0]:
+		var p := Vector3(side * 0.22, 0.31, -0.66)
+		match it.id:
+			"kalin":
+				add_mesh(root, box(Vector3(0.32, 0.26, 0.05)), frame, p)
+				add_mesh(root, box(Vector3(0.24, 0.18, 0.02)), lens, p + Vector3(0, 0, -0.03))
+			"kalp":
+				for k in [-1.0, 1.0]:
+					add_mesh(root, sphere(0.1), lens, p + Vector3(k * 0.065, 0.04, -0.01), Vector3.ZERO, Vector3(1, 1, 0.3))
+				add_mesh(root, cone(0.13, 0.17), lens, p + Vector3(0, -0.08, -0.01), Vector3(PI, 0, 0), Vector3(1.05, 1, 0.3))
+				var t := TorusMesh.new()
+				t.inner_radius = 0.15
+				t.outer_radius = 0.18
+				add_mesh(root, t, frame, p, Vector3(PI / 2, 0, 0))
+			_:
+				var tor := TorusMesh.new()
+				tor.inner_radius = 0.14
+				tor.outer_radius = 0.175
+				add_mesh(root, tor, frame, p, Vector3(PI / 2, 0, 0))
+				add_mesh(root, cylinder(0.145, 0.02), lens, p, Vector3(PI / 2, 0, 0))
+		# Saplar
+		add_mesh(root, box(Vector3(0.03, 0.03, 0.4)), frame, Vector3(side * 0.42, 0.33, -0.48), Vector3(0, side * 0.35, 0))
+	add_mesh(root, box(Vector3(0.14, 0.03, 0.03)), frame, Vector3(0, 0.34, -0.68))
+
+
+## Kolyeler: boyun çevresinde, önde sarkan.
+static func necklace(root: Node3D, it: Dictionary) -> void:
+	if it.is_empty():
+		return
+	var c1: Color = it.c1
+	var c2: Color = it.c2
+	var n := Node3D.new()
+	n.position = Vector3(0, -0.02, 0)
+	n.rotation.x = 0.32
+	root.add_child(n)
+	match it.id:
+		"zincir":
+			var g := shiny(c1)
+			for i in 22:
+				var a := TAU * i / 22.0
+				add_mesh(n, sphere(0.06), g, Vector3(sin(a) * 0.62, 0, cos(a) * 0.62), Vector3.ZERO, Vector3(1.4, 0.8, 0.9))
+			add_mesh(n, cylinder(0.12, 0.04), g, Vector3(0, -0.16, -0.66), Vector3(PI / 2 - 0.3, 0, 0))
+		"inci":
+			var pm := flat(c1, 0.15)
+			pm.metallic = 0.2
+			pm.clearcoat_enabled = true
+			for i in 30:
+				var a := TAU * i / 30.0
+				add_mesh(n, sphere(0.055), pm, Vector3(sin(a) * 0.62, 0, cos(a) * 0.62))
+		"madalyon":
+			var g2 := shiny(c1)
+			var t := TorusMesh.new()
+			t.inner_radius = 0.6
+			t.outer_radius = 0.635
+			add_mesh(n, t, g2)
+			add_mesh(n, cylinder(0.16, 0.05), g2, Vector3(0, -0.2, -0.66), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.1, 0.055), flat(c2, 0.4), Vector3(0, -0.2, -0.665), Vector3(PI / 2 - 0.3, 0, 0))
+			for k in 4:
+				var a2 := TAU * k / 4.0 + PI / 4
+				add_mesh(n, cylinder(0.018, 0.06), g2, Vector3(cos(a2) * 0.04, -0.2 + sin(a2) * 0.04, -0.69), Vector3(PI / 2 - 0.3, 0, 0))
+
+
+## Kol saati: bileğe takılır. parent = kol düğümü, pos = bilek (kol yerel).
+static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> void:
+	var it := Shop.item(id)
+	if it.is_empty():
+		return
+	var c1: Color = it.c1
+	var c2: Color = it.c2
+	var band := TorusMesh.new()
+	band.inner_radius = 0.1
+	band.outer_radius = 0.15
+	add_mesh(parent, band, shiny(c1), pos)
+	var face := Node3D.new()
+	face.position = pos + Vector3(side * 0.14, 0, 0)
+	face.rotation.z = side * PI / 2
+	parent.add_child(face)
+	add_mesh(face, cylinder(0.1, 0.06), shiny(c1), Vector3.ZERO)
+	var dial := flat(c2, 0.3)
+	dial.emission_enabled = true
+	dial.emission = c2
+	dial.emission_energy_multiplier = 0.15
+	add_mesh(face, cylinder(0.075, 0.065), dial, Vector3(0, 0.005, 0))
+	add_mesh(face, box(Vector3(0.012, 0.01, 0.06)), flat(Color(0.1, 0.1, 0.12)), Vector3(0, 0.04, -0.02))
+	add_mesh(face, box(Vector3(0.045, 0.01, 0.012)), flat(Color(0.1, 0.1, 0.12)), Vector3(0.015, 0.04, 0))
+
+
+## Oyuncu kıyafeti eklenmiş görünüm.
+static func player_look(i: int) -> Dictionary:
+	var l: Dictionary = (LOOKS[i] as Dictionary).duplicate()
+	l["outfit"] = Profile.outfit.duplicate()
+	return l
 
 
 ## Menüde duran karakter için sabit kol/bacaklar.
 static func build_display_limbs(root: Node3D, look: Dictionary) -> void:
 	var mat := wool(look.color, 12.0)
+	var outfit: Dictionary = look.get("outfit", {})
 	for side in [-1.0, 1.0]:
 		add_mesh(root, capsule(0.13, 0.6), mat, Vector3(side * 0.26, -1.0, 0))
-		shoe(root, Vector3(side * 0.26, -1.3, -0.06))
-		add_mesh(root, capsule(0.11, 0.6), mat, Vector3(side * 0.68, -0.15, 0), Vector3(0, 0, side * 0.4))
+		shoe(root, Vector3(side * 0.26, -1.3, -0.06), outfit.get("shoes", ""))
+		var arm := Node3D.new()
+		arm.position = Vector3(side * 0.62, 0.1, 0)
+		arm.rotation.z = side * 0.45
+		root.add_child(arm)
+		add_mesh(arm, capsule(0.11, 0.55), mat, Vector3(0, -0.21, 0))
+		add_mesh(arm, sphere(0.14), mat, Vector3(0, -0.5, 0))
+		if side < 0.0 and outfit.get("watch", "") != "":
+			watch(arm, Vector3(0, -0.36, 0), outfit.watch, side)

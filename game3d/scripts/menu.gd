@@ -241,6 +241,9 @@ func _game_badge(g: Dictionary, size: float) -> Control:
 
 
 func _play() -> void:
+	if not Profile.look_unlocked(index):
+		_open_shop("look")
+		return
 	Profile.look_index = index
 	Profile.save()
 	_open_modes()
@@ -325,46 +328,19 @@ func _open_picker() -> void:
 
 
 ## Piksel emote paketi (oyun içi elmasla).
-func _open_shop() -> void:
+const SHOP_UI := preload("res://scripts/shop_ui.gd")
+
+
+func _open_shop(tab := "hat") -> void:
 	var v := UI.modal(_ui, "Mağaza", UI.PINK)
-	var info := UI.label("Piksel Emote Paketi  ·  Maçta bas, karakterinin başında patlasın!", 24, UI.NAVY.lerp(UI.KNIT, 0.3), false)
-	v.add_child(info)
-	var grid := HBoxContainer.new()
-	grid.alignment = BoxContainer.ALIGNMENT_CENTER
-	grid.add_theme_constant_override("separation", 16)
-	for e in Pixel.EMOTES:
-		var cell := VBoxContainer.new()
-		var tile := PanelContainer.new()
-		var cs := UI.box(Color("f6efe2"), 22, 4, Color("e2d6c0"))
-		cs.set_content_margin_all(14)
-		cs.content_margin_bottom = 18
-		tile.add_theme_stylebox_override("panel", cs)
-		tile.add_child(Pixel.rect(Pixel.emote(e), 92))
-		cell.add_child(tile)
-		var l := UI.label(Pixel.EMOTES[e].label, 20, UI.NAVY, false)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cell.add_child(l)
-		grid.add_child(cell)
-	v.add_child(grid)
-	var brow := HBoxContainer.new()
-	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	var buy: Button
-	if Profile.emote_pack:
-		buy = UI.button("SAHİPSİN", UI.GREEN, Color.WHITE, "", "star", 32)
-		buy.disabled = true
-	else:
-		buy = UI.button("AL  ·  %d" % Profile.EMOTE_PACK_PRICE, UI.SKY, Color.WHITE, "", "gem", 32)
-		buy.pressed.connect(func():
-			if Profile.buy_emote_pack():
-				Sfx.play("coin")
-				(v.get_meta("dim") as Node).queue_free()
-				_refresh_gems()
-				UI.toast(_ui, "Emote paketi açıldı!")
-			else:
-				UI.toast(v.get_meta("dim"), "Yeterli elmas yok. Oyun kazanarak elmas topla!"))
-	brow.add_child(buy)
-	v.add_child(brow)
-	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur.", 18, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var sh := SHOP_UI.new()
+	sh.look_index = index
+	sh.tab = tab
+	sh.changed.connect(func():
+		_refresh_gems()
+		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
+	v.add_child(sh)
+	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 17, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 
@@ -476,15 +452,18 @@ func _show(i: int) -> void:
 		_display.queue_free()
 	_display = Node3D.new()
 	add_child(_display)
-	var look: Dictionary = Plush.LOOKS[index]
+	var look: Dictionary = Plush.player_look(index)
 	Plush.build_body(_display, look)
 	Plush.build_display_limbs(_display, look)
 	_display.rotation.y = PI + 0.5
 	_display.scale = Vector3.ONE * 0.85
 	create_tween().tween_property(_display, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_name.text = look.name
-	_species.text = SPECIES.get(look.species, "")
-	Profile.look_index = index
+	if Profile.look_unlocked(index):
+		_species.text = SPECIES.get(look.species, "")
+		Profile.look_index = index
+	else:
+		_species.text = "Kilitli · Mağazada %d elmas" % Shop.LOOK_PRICE
 
 
 func _process(delta: float) -> void:
