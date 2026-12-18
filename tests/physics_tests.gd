@@ -127,6 +127,7 @@ func _yarnwar() -> void:
 		f.torso.freeze = true
 	g._cd[me] = 0.0
 	var before: int = g.hp[foe] + g.hp[foe2]
+	g.spread_scale = 0.0   # balistik doğruluk: sapmasız
 	g._throw(me)
 	check(g._balls.size() == 1, "yumak: yumak fırlatılmadı")
 	var n := 0

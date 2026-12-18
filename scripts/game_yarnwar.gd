@@ -17,6 +17,7 @@ var _ai := {}
 var _covers: Array = []
 var _t := 0.0
 var my_hits := 0   ## oyuncunun isabetleri (madalya)
+var spread_scale := 1.0   ## nişan sapması çarpanı (fizik testi 0 verir)
 
 
 func _init() -> void:
@@ -120,7 +121,7 @@ func _throw(f: Fighter) -> void:
 	lead.y = 0
 	var aim := tgt.center() + lead
 	# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli.
-	var spread := 0.55 if f == fighters[0] else 0.9
+	var spread := (0.55 if f == fighters[0] else 0.9) * spread_scale
 	aim += Vector3(_rng.randfn(0.0, spread * 0.85), 0, _rng.randfn(0.0, spread))
 	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	var delta := aim - origin
