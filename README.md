@@ -1,17 +1,46 @@
-# emo_minigames
+# EMU Mini Oyunlar
 
-A new Flutter project.
+EMU karakterleriyle (Emo) yün/peluş temalı 3D parti mini oyunları. Mobil uygulama; ilk hedef iOS (App Store).
 
-## Getting Started
+- Motor: **Godot 4.5.1** (GL Compatibility). Bütün sahneler `scripts/` içindeki GDScript ile çalışma anında kurulur; giriş `main.tscn` → `scripts/main.gd`.
+- iOS dışa aktarma ayarı: `export_presets.cfg` (paket `com.emulabs.minioyunlar`, iOS 15+). Takım Kimliği (Team ID) henüz girilmedi.
+- Yazı tipi: Baloo 2 (`fonts/`, OFL lisansı).
 
-This project is a starting point for a Flutter application.
+## Çalıştırma
 
-A few resources to get you started if this is your first Flutter project:
+```
+godot --headless --import          # ilk açılışta / yeni class_name sonrası
+godot                              # oyunu aç
+godot --headless --check-only -s scripts/X.gd   # derleme kontrolü
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Ekran görüntüsü testi (sanal ekranla):
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 -- --shot=<klasör> --mode=<mod>
+```
+
+`--mode`: oyun kimliği (ör. `mizrak`, `makasci`, `futbol`), `party`, `winner`, `walk`, `shop`, `ui2`, `previews`.
+
+## İçerik
+
+- **12 mini oyun** (`scripts/game_*.gd`, liste ve tanıtım metinleri `scripts/minigames.gd`): Mızrak Savaşı, Sökülen Karolar, Dönen Şiş, Makara Rallisi, Minder Kralı, Düğme Avı, Yumak Futbolu, Yün Parkuru, Ponpon Savaşı, Makasçı Kim?, Yumak Kulesi, Kalkan Kapmaca.
+- **Parti modu**: dönen oyun çarkı (`roulette.gd`) → tanıtım ekranı (`game_intro.gd`) → oyun; 3 tur; sonunda şampiyon ekranı (`winner.gd`).
+- **Karakter**: `fighter.gd` (gövde fizikli, uzuvlar animasyonlu, nakavtta bez bebek), görünüm `plush.gd`.
+- **Mağaza**: `shop.gd` (katalog, kendi markalarımız), `shop_ui.gd`. Nadirlik: NADİR, EPİK, EFSANE, İKON, MİTİK.
+- **Profil / rütbe / klan**: `profile.gd` (user://profile.cfg), `rank.gd`; klan şimdilik yalnız yerel.
+- **Arayüz**: `ui.gd` (marka renkleri), `hud.gd` (oyun içi skor, joystick, butonlar).
+
+## Kurallar
+
+- Telif: başka oyunların adı, karakterleri, haritaları, görselleri kopyalanmaz. Mağaza markaları bize özgüdür (MAISON YUMAK, CASA GOMITOLO, MAKARA, ILMEK ATELIER, DİKİŞ ROMA, PAMUK & CO, KEÇE TOKYO); gerçek marka adı/logosu kullanılmaz.
+- Gerçek parayla satış yok; elmaslar oyunla kazanılır.
+
+## Sıradaki işler
+
+- Online: Online ve Arkadaşlarla modlarında rakipler şimdilik bot. Sunucu altyapısı kurulacak (öneri: giriş/arkadaş/eşleşme Supabase, oyun kendi sunucumuzda).
+- Klan davet kodu ve üyelik sunucuya bağlanacak.
+- Madalyalar (altın/gümüş/bronz) her oyunda ayrı koşula bağlanacak.
+- Gerçek iPhone'da deneme ve App Store gönderimi (Mac + Xcode + Apple geliştirici hesabı gerekir).
+
+`assets/referans/`: mağazadaki orijinal karakter tabloları (referans görseller).
