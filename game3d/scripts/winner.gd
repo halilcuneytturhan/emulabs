@@ -131,9 +131,12 @@ func _make_plush(look: Dictionary, pos: Vector3, champ: bool) -> Dictionary:
 	var legs: Array = []
 	for side in [-1.0, 1.0]:
 		var sh := Node3D.new()
-		sh.position = Vector3(side * 0.5, 0.05, 0)
+		sh.position = Vector3(side * 0.62, 0.1, 0)
 		root.add_child(sh)
-		Plush.add_mesh(sh, Plush.capsule(0.11, 0.6), mat, Vector3(side * 0.12, -0.25, 0), Vector3(0, 0, side * 0.4))
+		# Omuzdan aşağı düz kol + yuvarlak el; poz omuz düğümünü döndürerek verilir
+		Plush.add_mesh(sh, Plush.capsule(0.11, 0.55), mat, Vector3(0, -0.21, 0))
+		Plush.add_mesh(sh, Plush.sphere(0.14), mat, Vector3(0, -0.5, 0))
+		sh.rotation.z = side * 0.5
 		arms.append(sh)
 		var hip := Node3D.new()
 		hip.position = Vector3(side * 0.26, -0.75, 0)

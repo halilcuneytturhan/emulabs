@@ -21,6 +21,10 @@ var _strip: Control
 var _reel_x := 0.0
 var _last_tick := -1
 var _cards: Array = []
+var _stage: Control
+var _mark: Control
+var _frame: Control
+var _kick := 0.0
 
 
 func _ready() -> void:
@@ -31,7 +35,10 @@ func _ready() -> void:
 	_target = pool.pick_random()
 	var cl := CanvasLayer.new()
 	add_child(cl)
-	cl.add_child(UI.background())
+	var stage := _Stage.new()
+	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(stage)
+	_stage = stage
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(root)
@@ -58,7 +65,11 @@ func _ready() -> void:
 		root.add_child(nb)
 	# Şerit çerçevesi
 	var frame := Panel.new()
-	var fs := UI.box(UI.NAVY, 40, 0)
+	var fs := UI.box(Color(1, 1, 1, 0.07), 40, 0)
+	fs.set_border_width_all(4)
+	fs.border_color = Color(1.0, 0.82, 0.35, 0.55)
+	fs.shadow_color = Color(1.0, 0.75, 0.3, 0.25)
+	fs.shadow_size = 24
 	frame.add_theme_stylebox_override("panel", fs)
 	frame.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
 	frame.anchor_top = 0.5
@@ -68,6 +79,7 @@ func _ready() -> void:
 	frame.offset_left = 60
 	frame.offset_right = -60
 	frame.clip_contents = true
+	_frame = frame
 	root.add_child(frame)
 	_strip = Control.new()
 	frame.add_child(_strip)
@@ -86,6 +98,7 @@ func _ready() -> void:
 	for i in seq.size():
 		var c := _card(MiniGames.info(seq[i]))
 		c.position = Vector2(i * (CARD_W + CARD_GAP), 30)
+		c.pivot_offset = Vector2(CARD_W, 260) / 2.0
 		_strip.add_child(c)
 		_cards.append(c)
 	# Orta işaretçi (üstte ve altta üçgen)
@@ -93,6 +106,7 @@ func _ready() -> void:
 	mark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(mark)
+	_mark = mark
 	# Önceki turlar
 	var hist := HBoxContainer.new()
 	hist.add_theme_constant_override("separation", 18)
@@ -119,13 +133,26 @@ func _ready() -> void:
 	Sfx.play("win", -4.0)
 	Sfx.buzz(60)
 	var won: Control = _cards[stop_i]
-	won.pivot_offset = Vector2(CARD_W, 260) / 2.0
+	# Kazanan kart: arkasında dönen altın ışık, beyaz flaş, konfeti
+	var halo := _Halo.new()
+	halo.size = Vector2(520, 520)
+	halo.position = won.position + Vector2(CARD_W, 260) / 2.0 - halo.size / 2.0
+	halo.color = MiniGames.info(_target).color
+	_strip.add_child(halo)
+	_strip.move_child(halo, 0)
 	var pop := won.create_tween()
-	pop.tween_property(won, "scale", Vector2.ONE * 1.12, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pop.tween_property(won, "scale", Vector2.ONE * 1.06, 0.15)
+	pop.tween_property(won, "scale", Vector2.ONE * 1.3, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(won, "scale", Vector2.ONE * 1.18, 0.15)
 	for c in _cards:
 		if c != won:
-			c.modulate = Color(1, 1, 1, 0.35)
+			c.create_tween().tween_property(c, "modulate", Color(0.4, 0.38, 0.6, 0.3), 0.25)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.7)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(flash)
+	flash.create_tween().tween_property(flash, "modulate:a", 0.0, 0.45)
+	_burst(root, _frame.global_position + _frame.size / 2.0)
 	var g: Dictionary = MiniGames.info(_target)
 	title.text = g.name.to_upper()
 	title.add_theme_font_size_override("font_size", 76)
@@ -140,10 +167,53 @@ func _ready() -> void:
 
 func _set_reel(x: float) -> void:
 	_strip.position.x = x
+	# Ortadaki kart büyük ve parlak, kenarlara doğru küçülüp kararır, hafif kavis
+	var cx := _frame.size.x / 2.0
+	for i in _cards.size():
+		var c: Control = _cards[i]
+		var px := x + c.position.x + CARD_W / 2.0
+		var d := clampf(absf(px - cx) / (cx + 40.0), 0.0, 1.0)
+		c.scale = Vector2.ONE * lerpf(1.12, 0.72, d)
+		c.position.y = 30.0 + d * d * 38.0
+		c.rotation = (px - cx) / cx * 0.06
+		c.modulate = Color(1, 1, 1, 1).lerp(Color(0.55, 0.5, 0.8, 0.55), d)
 	var idx := int(floor(-x / (CARD_W + CARD_GAP)))
 	if idx != _last_tick:
 		_last_tick = idx
 		Sfx.play("click", -10.0, randf_range(0.95, 1.1))
+		_kick = 1.0
+		(_mark as _Marker).kick = 1.0
+
+
+func _process(delta: float) -> void:
+	_kick = move_toward(_kick, 0.0, delta * 6.0)
+
+
+## Konfeti patlaması (2D).
+func _burst(parent: Control, at: Vector2) -> void:
+	for k in 2:
+		var p := CPUParticles2D.new()
+		p.position = at
+		p.one_shot = true
+		p.emitting = true
+		p.amount = 90
+		p.lifetime = 1.6
+		p.explosiveness = 1.0
+		p.direction = Vector2.UP
+		p.spread = 180.0
+		p.initial_velocity_min = 420.0
+		p.initial_velocity_max = 900.0
+		p.gravity = Vector2(0, 980)
+		p.angular_velocity_min = -540
+		p.angular_velocity_max = 540
+		p.scale_amount_min = 6.0
+		p.scale_amount_max = 11.0
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+		g.colors = PackedColorArray([UI.PINK, UI.SKY, Color("f7b733"), UI.GREEN, Color("8b6cf0")])
+		p.color_initial_ramp = g
+		parent.add_child(p)
+		get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 
 func _card(g: Dictionary) -> Control:
@@ -228,10 +298,86 @@ func _round_chip(i: int, id := "") -> Control:
 	return p
 
 
+## Sahne arka planı: lacivert-mor degrade, dönen ışık hüzmeleri, yıldızlar.
+class _Stage extends Control:
+	var _t := 0.0
+	var _stars: Array = []
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for i in 70:
+			_stars.append(Vector3(randf(), randf(), randf() * TAU))
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var top := Color("1d1b4a")
+		var bot := Color("5a2f7e")
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
+			PackedColorArray([top, top, bot, bot]))
+		var c := Vector2(size.x / 2.0, size.y * 0.55)
+		var n := 16
+		for i in n:
+			var a := _t * 0.25 + TAU * i / n
+			var w := 0.09
+			var far := size.length()
+			var col := Color(1, 0.85, 0.5, 0.06 if i % 2 == 0 else 0.03)
+			draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - w), sin(a - w)) * far,
+				c + Vector2(cos(a + w), sin(a + w)) * far]), col)
+		for st in _stars:
+			var tw := 0.35 + 0.65 * absf(sin(_t * 1.8 + st.z))
+			var p := Vector2(st.x * size.x, st.y * size.y)
+			var r := 2.0 + tw * 2.5
+			draw_circle(p, r, Color(1, 1, 1, 0.5 * tw))
+			draw_line(p - Vector2(r * 2.2, 0), p + Vector2(r * 2.2, 0), Color(1, 1, 1, 0.25 * tw), 1.5)
+			draw_line(p - Vector2(0, r * 2.2), p + Vector2(0, r * 2.2), Color(1, 1, 1, 0.25 * tw), 1.5)
+		# Ortada yumuşak spot
+		for k in 6:
+			draw_circle(c, 420.0 - k * 60.0, Color(1, 0.6, 0.85, 0.025))
+
+
+## Kazanan kartın arkasında dönen ışık.
+class _Halo extends Control:
+	var color := Color.WHITE
+	var _t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scale = Vector2.ZERO
+		pivot_offset = size / 2.0
+		create_tween().tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var n := 14
+		for i in n:
+			var a := _t * 0.8 + TAU * i / n
+			var w := 0.12
+			draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - w), sin(a - w)) * c.x,
+				c + Vector2(cos(a + w), sin(a + w)) * c.x]), Color(1, 0.85, 0.35, 0.35))
+		for k in 5:
+			draw_circle(c, 170.0 - k * 25.0, Color(color, 0.12))
+
+
 class _Marker extends Control:
+	var kick := 0.0
+
+	func _process(delta: float) -> void:
+		kick = move_toward(kick, 0.0, delta * 7.0)
+		queue_redraw()
+
 	func _draw() -> void:
 		var cx := size.x / 2.0
-		var c := Color("f7b733")
-		draw_colored_polygon(PackedVector2Array([Vector2(cx - 26, 0), Vector2(cx + 26, 0), Vector2(cx, 30)]), c)
-		draw_colored_polygon(PackedVector2Array([Vector2(cx - 26, size.y), Vector2(cx + 26, size.y), Vector2(cx, size.y - 30)]), c)
-		draw_rect(Rect2(cx - 3, 26, 6, size.y - 52), Color(c, 0.55))
+		draw_set_transform(Vector2(cx, 0), kick * 0.35, Vector2.ONE)
+		draw_colored_polygon(PackedVector2Array([Vector2(-30, -4), Vector2(30, -4), Vector2(0, 38)]), Color("f7b733"))
+		draw_polyline(PackedVector2Array([Vector2(-30, -4), Vector2(30, -4), Vector2(0, 38), Vector2(-30, -4)]), Color("8a5a00"), 3.0, true)
+		draw_set_transform(Vector2(cx, size.y), -kick * 0.35, Vector2.ONE)
+		draw_colored_polygon(PackedVector2Array([Vector2(-30, 4), Vector2(30, 4), Vector2(0, -38)]), Color("f7b733"))
+		draw_polyline(PackedVector2Array([Vector2(-30, 4), Vector2(30, 4), Vector2(0, -38), Vector2(-30, 4)]), Color("8a5a00"), 3.0, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -264,6 +264,17 @@ func _run_shots() -> void:
 		await _capture("1b_" + pop.substr(6))
 		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
 		await _wait(0.2)
+	if shot_mode == "walk":
+		var dw = load("res://scripts/dev_walk.gd").new()
+		_swap(dw)
+		await _wait(2.5)
+		for i in 8:
+			if i == 5:
+				dw.f.jump_requested = true
+			await _wait(0.09 if i < 5 else 0.18)
+			await _capture("f%d" % i)
+		get_tree().quit()
+		return
 	if shot_mode == "winner":
 		_look = 0
 		_party = ["karolar", "kule", "futbol"]

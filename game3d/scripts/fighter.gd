@@ -51,6 +51,8 @@ var _eyes: Node3D
 var _ko_eyes: Node3D
 var _walk := 0.0
 var _spear_vis: Node3D
+var _move_amt := 0.0 ## 0..1, yürüyüş animasyonunun ne kadar açık olduğu
+var _air_t := 0.0
 
 
 func setup(p_look: Dictionary, p_spawn: Vector3, p_face: Vector3) -> Fighter:
@@ -91,20 +93,24 @@ func _ready() -> void:
 		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
 		Plush.shoe(leg, Vector3(0, -0.33, -0.06))
 	# Boştaki (sol) kol
-	_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.6, 0.05, 0), false)
+	_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
 	if armed:
 		_build_spear(limb_mat)
 	else:
-		_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(0.6, 0.05, 0), false)
+		_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(0.62, 0.1, 0), false)
 
 
 func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vector3, is_leg: bool) -> RigidBody3D:
 	var b := RigidBody3D.new()
 	b.mass = mass
 	b.collision_layer = LAYER_LIMB
-	b.collision_mask = LAYER_WORLD
-	b.angular_damp = 3.0
-	b.linear_damp = 0.5
+	# Ayaktayken uzuvlar zemine takılmaz (pozu PD tork verir); nakavtta çarpışma açılır.
+	b.collision_mask = 0
+	b.angular_damp = 2.0
+	b.linear_damp = 0.3
+	# Ayaktayken uzuv animasyonla sürülür (kinematik); nakavtta serbest kalır.
+	b.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	b.freeze = true
 	b.can_sleep = false
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -116,12 +122,14 @@ func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vecto
 	add_child(b)
 	var offset := Vector3(0, -(h * 0.5 - r * 0.6), 0)
 	b.global_transform = Transform3D(torso.global_basis, torso.to_global(pin_local) + torso.global_basis * offset)
-	var j := PinJoint3D.new()
-	add_child(j)
-	j.global_position = torso.to_global(pin_local)
-	j.node_a = j.get_path_to(torso)
-	j.node_b = j.get_path_to(b)
+	b.set_meta("pin", pin_local)
+	b.set_meta("offset", offset)
 	b.set_meta("is_leg", is_leg)
+	b.set_meta("side", signf(pin_local.x))
+	b.set_meta("inertia", mass * (h * h / 12.0 + r * r / 4.0) * 2.2)
+	if not is_leg:
+		# El: kolun ucunda yuvarlak ponpon
+		Plush.add_mesh(b, Plush.sphere(r * 1.25), mat, Vector3(0, -h * 0.5 - r * 0.2, 0))
 	limbs.append(b)
 	return b
 
@@ -184,6 +192,7 @@ func knock_out(dir: Vector3) -> void:
 	alive = false
 	attack_time = -1.0
 	torso.angular_damp = 0.4
+	_release_limbs()
 	torso.apply_central_impulse(dir * 16.0 + Vector3.UP * 9.0)
 	torso.apply_torque_impulse(dir.cross(Vector3.UP) * -9.0 + Vector3(randf() - 0.5, randf() - 0.5, 0) * 4.0)
 	_eyes.visible = false
@@ -258,7 +267,7 @@ func _physics_process(delta: float) -> void:
 		var dist: float = from.y - hit.position.y
 		grounded = dist < STAND_HEIGHT + 0.3
 		if dist < STAND_HEIGHT + 0.5:
-			var err := STAND_HEIGHT - dist
+			var err := STAND_HEIGHT + absf(sin(_walk)) * 0.09 * _move_amt - dist
 			var f := err * 320.0 - torso.linear_velocity.y * 38.0 + torso.mass * 9.8
 			torso.apply_central_force(Vector3.UP * max(f, 0.0))
 
@@ -275,7 +284,9 @@ func _physics_process(delta: float) -> void:
 			face_dir = d.normalized()
 
 	# Dik dur + yön: PD tork
-	var target := Basis.looking_at(face_dir, Vector3.UP).get_rotation_quaternion()
+	# Yürürken sağa-sola yalpalama (waddle) ve hafif öne eğilme
+	var waddle := Basis(Vector3.FORWARD, sin(_walk) * 0.16 * _move_amt) * Basis(Vector3.RIGHT, -0.14 * _move_amt)
+	var target := (Basis.looking_at(face_dir, Vector3.UP) * waddle).get_rotation_quaternion()
 	var cur := torso.global_basis.get_rotation_quaternion()
 	var qe := target * cur.inverse()
 	if qe.w < 0.0:
@@ -299,20 +310,66 @@ func _physics_process(delta: float) -> void:
 	var acc := (desired - hv) * (9.0 if grounded else 2.0) * (0.06 if stun > 0.0 else 1.0)
 	torso.apply_force(acc * torso.mass, torso.global_basis.y * 0.2)
 
-	# Bacakları yürüme ritmiyle salla
-	if grounded and mi.length() > 0.1:
-		_walk += delta * 11.0
-		var i := 0
-		for b in limbs:
-			if b.get_meta("is_leg"):
-				var s := sin(_walk + PI * i)
-				b.apply_central_force(mi.normalized() * s * 14.0 + Vector3.UP * max(s, 0.0) * 6.0)
-				i += 1
+	# Yürüyüş ritmi: hız arttıkça adım sıklaşır
+	var moving := grounded and hv.length() > 0.6
+	_move_amt = move_toward(_move_amt, 1.0 if moving else 0.0, delta * 5.0)
+	if moving:
+		_walk += delta * (7.0 + hv.length() * 1.0)
+	_air_t = 0.0 if grounded else _air_t + delta
+	_pose_limbs(delta)
 
 	if jump_requested:
 		jump_requested = false
 		if grounded:
 			torso.linear_velocity.y = 7.5
+
+
+## Nakavt: uzuvlar menteşeye bağlanıp bez bebek gibi serbest kalır.
+func _release_limbs() -> void:
+	for b in limbs:
+		# Menteşe ancak şimdi kurulur (tek gövdeli menteşe gövdeyi dünyaya çiviler)
+		var j := PinJoint3D.new()
+		add_child(j)
+		j.global_position = torso.to_global(b.get_meta("pin"))
+		j.node_a = j.get_path_to(torso)
+		j.node_b = j.get_path_to(b)
+		b.freeze = false
+		b.collision_mask = LAYER_WORLD
+		b.linear_velocity = torso.linear_velocity
+		b.angular_velocity = torso.angular_velocity
+
+
+## Aktif ragdoll pozlama: her kol/bacak, gövdeye göre hedef açıya PD tork
+## ile çekilir. Yürürken bacaklar adım atar, kollar ters yönde sallanır;
+## havadayken kollar yukarı savrulur. Darbede kazançlar düşer, uzuvlar gevşer.
+func _pose_limbs(_delta: float) -> void:
+	var tb := torso.global_basis
+	var t := Time.get_ticks_msec() * 0.001
+	var air := maxf(clampf(_air_t * 6.0, 0.0, 1.0), 0.8 if stun > 0.0 else 0.0)
+	var leg_i := 0
+	for b in limbs:
+		var side: float = b.get_meta("side")
+		var is_leg: bool = b.get_meta("is_leg")
+		var swing := 0.0
+		var roll := 0.0
+		if is_leg:
+			var ph := _walk + PI * leg_i
+			swing = sin(ph) * 0.8 * _move_amt
+			roll = side * 0.06
+			swing = lerpf(swing, 0.55 + sin(t * 18.0 + leg_i) * 0.25, air)
+			leg_i += 1
+		else:
+			# Kol, aynı taraftaki bacağın tersine sallanır
+			var ph2 := _walk + (0.0 if side > 0.0 else PI)
+			swing = sin(ph2) * 0.95 * _move_amt
+			roll = side * (0.5 + absf(sin(ph2)) * 0.18 * _move_amt + sin(t * 2.0) * 0.03)
+			var flail := side * (2.2 + sin(t * 16.0 + side) * 0.35)
+			roll = lerpf(roll, flail, air)
+			swing = lerpf(swing, 0.3, air)
+		var bas := tb * Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, roll)
+		var off: Vector3 = b.get_meta("offset")
+		var pin: Vector3 = b.get_meta("pin")
+		b.global_transform = Transform3D(bas, torso.to_global(pin) + bas * off)
 
 
 func _update_spear(delta: float) -> void:
@@ -347,7 +404,7 @@ func _update_spear(delta: float) -> void:
 		else:
 			attack_time = -1.0
 	else:
-		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04
+		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04 + sin(_walk) * 0.35 * _move_amt
 	if weapon == "blaster" and alive:
 		rot_t = 0.02
 	var k: float = min(1.0, delta * speed)
