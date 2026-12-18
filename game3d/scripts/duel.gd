@@ -87,8 +87,8 @@ func _reset_round() -> void:
 	add_child(enemy)
 	player.enemy = enemy
 	enemy.enemy = player
-	player.hit_landed.connect(_on_hit)
-	enemy.hit_landed.connect(_on_hit)
+	player.threw.connect(_on_threw)
+	enemy.threw.connect(_on_threw)
 	_ai = {player: _new_ai(), enemy: _new_ai()}
 	phase = Phase.INTRO
 	phase_time = 0.0
@@ -175,7 +175,6 @@ func _physics_process(delta: float) -> void:
 			else:
 				player.move_input = _player_move()
 			_run_ai(enemy, delta, 1.0)
-			_check_parry()
 			if mode == "minder":
 				_tick_zone(delta)
 			elif mode == "dugme":
@@ -240,7 +239,7 @@ func _run_ai(me: Fighter, delta: float, aggression: float) -> void:
 	var side := dir.cross(Vector3.UP)
 	st.think -= delta
 	var goal = _ai_goal(me)
-	if goal != null and dist > 4.5:
+	if goal != null and dist > 9.0:
 		var g: Vector3 = goal - me.center()
 		g.y = 0
 		me.move_input = g.normalized() if g.length() > 0.6 else Vector3.ZERO
@@ -249,37 +248,58 @@ func _run_ai(me: Fighter, delta: float, aggression: float) -> void:
 		return
 	if st.think <= 0.0:
 		st.think = _rng.randf_range(0.15, 0.4)
-		if dist > 3.4:
+		if dist > 14.0:
 			st.move = dir + side * _rng.randf_range(-0.5, 0.5)
-		elif dist < 2.2:
-			st.move = -dir + side * _rng.randf_range(-0.6, 0.6)
+		elif dist < 6.0:
+			st.move = -dir + side * _rng.randf_range(-0.8, 0.8)
 		else:
-			st.move = side * (1.0 if _rng.randf() < 0.5 else -1.0) * 0.8
-		if other.attack_time >= 0.0 and dist < 3.6 and _rng.randf() < 0.35:
-			st.move = -dir + side
+			st.move = side * (1.0 if _rng.randf() < 0.5 else -1.0) * 0.9
+		if other.attack_time >= 0.0 and _rng.randf() < 0.5:
+			st.move = side * (1.0 if _rng.randf() < 0.5 else -1.0)  # mızraktan kaç
+			if _rng.randf() < 0.3:
+				me.jump_requested = true
 		if _rng.randf() < 0.05:
 			me.jump_requested = true
 	me.move_input = st.move
 	st.attack -= delta
-	if dist < 3.3 and st.attack <= 0.0:
+	var facing := me.face_dir.dot(dir) > 0.85
+	if dist < 22.0 and facing and st.attack <= 0.0:
 		me.request_attack()
-		st.attack = _rng.randf_range(0.5, 1.4) / aggression
+		st.attack = _rng.randf_range(1.0, 2.2) / aggression
 
 
-func _check_parry() -> void:
-	if player.is_thrusting() and enemy.is_thrusting() and not player.hit_done and not enemy.hit_done:
-		if player.tip_position().distance_to(enemy.tip_position()) < 0.8:
-			player.hit_done = true
-			enemy.hit_done = true
-			for f in [player, enemy]:
-				f.torso.apply_central_impulse(-f.face_dir * 10.0 + Vector3.UP * 2.0)
-			_burst(player.tip_position().lerp(enemy.tip_position(), 0.5), Color(1, 0.95, 0.6), 18)
+## Mızrak elden çıktı: hedefe yardımlı nişan (hareketi öngörür, düşüşü dengeler).
+func _on_threw(f: Fighter, origin: Vector3) -> void:
+	var speed := 26.0
+	var dir := f.face_dir
+	var target := f.enemy
+	if target and target.alive:
+		var to := target.center() - origin
+		var flat := Vector3(to.x, 0, to.z)
+		if flat.length() < 32.0 and flat.normalized().dot(f.face_dir) > cos(deg_to_rad(45.0)):
+			var t := flat.length() / speed
+			var aim := target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * t * 0.8
+			aim.y += 0.5 * SpearShot.GRAVITY * t * t
+			if f != player or autopilot:
+				aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 0.7
+			dir = (aim - origin).normalized()
+	else:
+		dir = (dir + Vector3.UP * 0.12).normalized()
+	var shot := SpearShot.new().setup(f, origin, dir * speed, [player, enemy])
+	shot.hit.connect(_on_spear_hit)
+	add_child(shot)
 
 
-func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3) -> void:
-	if phase != Phase.FIGHT:
+func _on_spear_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -> void:
+	_on_hit(attacker, victim, false, point, dir)
+
+
+func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir: Vector3) -> void:
+	if phase != Phase.FIGHT or not victim.alive:
 		return
-	victim.take_hit(attacker.face_dir, head)
+	dir.y = 0
+	victim.take_hit(dir.normalized(), head)
+	_shake(0.25)
 	if attacker == player:
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
@@ -289,11 +309,12 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3) -> 
 	if mode == "dugme":
 		_drop_buttons(victim)
 	if victim.alive:
+		hud.toast("İSABET! Bir vuruş daha..." if attacker == player else "Vuruldun! Dikkat et")
 		return
+	_wool_pop(victim)
 	if mode != "mizrak":
 		# Puanlı modlarda raunt bitmez: nakavt olan yeniden doğar
-		_burst(victim.center(), victim.look.color, 40)
-		hud.show_banner("NAKAVT!", HUD.ACCENT)
+		hud.show_banner("PATLADI!", HUD.ACCENT)
 		get_tree().create_timer(0.9).timeout.connect(func():
 			if phase == Phase.FIGHT:
 				hud.show_banner(""))
@@ -302,13 +323,9 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3) -> 
 		get_tree().create_timer(2.5).timeout.connect(func(): _respawn(victim))
 		return
 	_win_round(attacker == player)
-	_burst(victim.center(), victim.look.color, 40)
-	hud.show_banner("NAKAVT!", HUD.ACCENT)
+	hud.show_banner("PATLADI!", HUD.ACCENT)
 	if attacker == enemy:
 		attacker.show_emote("haha")
-	# Ağır çekim
-	Engine.time_scale = 0.35
-	get_tree().create_timer(0.7, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 
 func _win_round(player_won: bool) -> void:
@@ -394,7 +411,7 @@ func _respawn(old: Fighter) -> void:
 	add_child(f)
 	f.enemy = other
 	other.enemy = f
-	f.hit_landed.connect(_on_hit)
+	f.threw.connect(_on_threw)
 	_ai[f] = _new_ai()
 	_ai.erase(old)
 	if old == player:
@@ -594,3 +611,61 @@ func _update_camera(delta: float, snap: bool) -> void:
 	cam.global_position = cam.global_position.lerp(target, k)
 	var look := (p.lerp(e, 0.45) if p.distance_to(e) < 10.0 else p + dir * 4.0) + Vector3.UP * 0.3
 	cam.look_at(look, Vector3.UP)
+	if _shake_amt > 0.01:
+		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
+		_shake_amt = maxf(0.0, _shake_amt - delta * 2.5)
+
+
+## Yün patlaması: peluş tüy, pamuk dolgu ve ip parçalarına ayrılır.
+func _wool_pop(victim: Fighter) -> void:
+	var at := victim.center()
+	victim.pop()
+	var col: Color = victim.look.color
+	_burst(at, col, 70)
+	_burst(at, Color(0.98, 0.97, 0.94), 45)  # pamuk dolgu
+	# İp parçaları
+	var strands := CPUParticles3D.new()
+	strands.one_shot = true
+	strands.explosiveness = 1.0
+	strands.amount = 22
+	strands.lifetime = 1.8
+	strands.mesh = Plush.capsule(0.05, 0.6)
+	strands.material_override = Plush.wool(col.darkened(0.15), 30.0)
+	strands.spread = 180.0
+	strands.initial_velocity_min = 4.0
+	strands.initial_velocity_max = 10.0
+	strands.angular_velocity_min = -400
+	strands.angular_velocity_max = 400
+	strands.gravity = Vector3(0, -9, 0)
+	strands.particle_flag_rotate_y = true
+	add_child(strands)
+	strands.global_position = at
+	strands.emitting = true
+	get_tree().create_timer(2.2).timeout.connect(strands.queue_free)
+	# Şok dalgası
+	var ring := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	ring.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(col.lightened(0.5), 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = mat
+	add_child(ring)
+	ring.global_position = at
+	ring.scale = Vector3.ONE * 0.3
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector3.ONE * 3.2, 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.chain().tween_callback(ring.queue_free)
+	_shake(0.9)
+	Engine.time_scale = 0.3
+	get_tree().create_timer(0.6, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+
+var _shake_amt := 0.0
+
+func _shake(amount: float) -> void:
+	_shake_amt = maxf(_shake_amt, amount)

@@ -30,6 +30,25 @@ var _gems: Label
 var _shop_box: Control
 var _end_box: HBoxContainer
 var _controls: Control
+var _atk_btn: Control
+var _jump_btn: Control
+
+
+## Mini oyuna göre buton metni (ör. TURBO); boş metin butonu gizler.
+func set_action(text: String, icon := "spear") -> void:
+	_atk_btn.visible = text != ""
+	_atk_btn.text = text
+	_atk_btn.icon_name = icon
+	_atk_btn.queue_redraw()
+
+
+func set_jump_visible(v: bool) -> void:
+	_jump_btn.visible = v
+
+
+func set_hearts_visible(v: bool) -> void:
+	_p_hp.visible = v
+	_e_hp.visible = v
 
 
 static func label_settings(size: int, color := Color.WHITE) -> LabelSettings:
@@ -93,7 +112,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	bcol.add_child(track)
 	board.add_child(bcol)
 	_root.add_child(board)
-	var mode := UI.label(mode_name, 26)
+	var mode := UI.label(mode_name, 34)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mode.offset_top = 128
@@ -139,10 +158,10 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_banner.set_anchors_preset(Control.PRESET_CENTER)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_banner.label_settings = UI.ls(130, Color.WHITE)
+	_banner.label_settings = UI.ls(96, Color.WHITE)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_banner)
-	_hint = UI.label("", 32)
+	_hint = UI.label("", 40)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.offset_top = 210
@@ -185,7 +204,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	jump.offset_bottom = -180
 	jump.pressed.connect(func(): jump_pressed.emit())
 	_controls.add_child(jump)
-	var atk := TouchBtn.new("SALDIR", "gold", 92.0, "spear")
+	var atk := TouchBtn.new("FIRLAT", "gold", 92.0, "spear")
+	_atk_btn = atk
+	_jump_btn = jump
 	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	atk.offset_left = -250
 	atk.offset_top = -250
@@ -481,14 +502,14 @@ class PauseBtn extends Control:
 
 ## Kalp şeklinde can göstergesi.
 class Hearts extends Control:
-	var value := 3
+	var value := Fighter.MAX_HP
 	var color := Color.RED
 	var align_end := false
 
 	func _draw() -> void:
-		var r := 11.0
-		for i in 3:
-			var x := (size.x - (i + 1) * 46.0 + 23.0) if align_end else (23.0 + i * 46.0)
+		var r := 13.0
+		for i in Fighter.MAX_HP:
+			var x := (size.x - (i + 1) * 54.0 + 27.0) if align_end else (27.0 + i * 54.0)
 			var c := Vector2(x, 22)
 			var col := color if i < value else Color(0, 0, 0, 0.3)
 			var pts := PackedVector2Array([c + Vector2(-r * 1.9, -2), c + Vector2(r * 1.9, -2), c + Vector2(0, r * 1.9)])

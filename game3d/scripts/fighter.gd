@@ -7,13 +7,16 @@ extends Node3D
 ## karakter bez bebek gibi yere yığılır.
 
 signal hit_landed(attacker: Fighter, victim: Fighter, head: bool, point: Vector3)
+## Mızrak elden çıktığı an (duel.gd mermiyi oluşturur)
+signal threw(thrower: Fighter, origin: Vector3)
 
-const MAX_HP := 3
+const MAX_HP := 2
 const STAND_HEIGHT := 1.32
 const MOVE_SPEED := 5.5
-const WINDUP := 0.1
-const THRUST_END := 0.28
-const ATTACK_LEN := 0.5
+const WINDUP := 0.22   ## kolu geri çekme
+const THROW_AT := 0.3  ## mızrak elden çıkar
+const ATTACK_LEN := 0.55
+const RELOAD := 1.0    ## yeni mızrak elde belirene kadar
 
 const LAYER_WORLD := 1
 const LAYER_TORSO := 2
@@ -33,6 +36,9 @@ var hit_done := false
 var cooldown := 0.0
 var hurt := 0.0
 var grounded := false
+var armed := true ## mızraksız mini oyunlarda false
+var reload := 0.0
+var popped := false
 
 var torso: RigidBody3D
 var spear_pivot: Node3D
@@ -42,6 +48,7 @@ var _body_mat: ShaderMaterial
 var _eyes: Node3D
 var _ko_eyes: Node3D
 var _walk := 0.0
+var _spear_vis: Node3D
 
 
 func setup(p_look: Dictionary, p_spawn: Vector3, p_face: Vector3) -> Fighter:
@@ -83,7 +90,10 @@ func _ready() -> void:
 		Plush.shoe(leg, Vector3(0, -0.33, -0.06))
 	# Boştaki (sol) kol
 	_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.6, 0.05, 0), false)
-	_build_spear(limb_mat)
+	if armed:
+		_build_spear(limb_mat)
+	else:
+		_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(0.6, 0.05, 0), false)
 
 
 func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vector3, is_leg: bool) -> RigidBody3D:
@@ -121,44 +131,33 @@ func _build_spear(arm_mat: Material) -> void:
 	# Kol: omuzdan ele
 	Plush.add_mesh(spear_pivot, Plush.capsule(0.11, 0.5), arm_mat, Vector3(0, 0, -0.18), Vector3(PI / 2, 0, 0))
 	Plush.add_mesh(spear_pivot, Plush.sphere(0.13), arm_mat, Vector3(0, 0, -0.42))
+	_spear_vis = Node3D.new()
+	spear_pivot.add_child(_spear_vis)
 	# Sap
 	var wood := Plush.flat(Color(0.82, 0.6, 0.32), 0.7)
-	Plush.add_mesh(spear_pivot, Plush.cylinder(0.045, 2.5), wood, Vector3(0, 0, -0.8), Vector3(PI / 2, 0, 0))
+	Plush.add_mesh(_spear_vis, Plush.cylinder(0.045, 2.5), wood, Vector3(0, 0, -0.8), Vector3(PI / 2, 0, 0))
 	var wrap := Plush.wool(Color(0.96, 0.95, 0.9), 30.0)
 	for z in [-0.25, -0.6, -1.5]:
-		Plush.add_mesh(spear_pivot, Plush.cylinder(0.06, 0.1), wrap, Vector3(0, 0, z), Vector3(PI / 2, 0, 0))
+		Plush.add_mesh(_spear_vis, Plush.cylinder(0.06, 0.1), wrap, Vector3(0, 0, z), Vector3(PI / 2, 0, 0))
 	# Keçe uç
-	Plush.add_mesh(spear_pivot, Plush.cone(0.12, 0.4), Plush.flat(Color(0.75, 0.78, 0.84), 0.35),
+	Plush.add_mesh(_spear_vis, Plush.cone(0.12, 0.4), Plush.flat(Color(0.75, 0.78, 0.84), 0.35),
 		Vector3(0, 0, -2.23), Vector3(-PI / 2, 0, 0))
-	tip = Area3D.new()
-	tip.collision_layer = 0
-	tip.collision_mask = LAYER_TORSO
-	tip.position = Vector3(0, 0, -2.25)
-	var ts := CollisionShape3D.new()
-	var sph := SphereShape3D.new()
-	sph.radius = 0.25
-	ts.shape = sph
-	tip.add_child(ts)
-	spear_pivot.add_child(tip)
 
 
-func is_thrusting() -> bool:
-	return attack_time >= WINDUP and attack_time <= THRUST_END
-
-
+## Mızrağın ucu (mermi buradan çıkar)
 func tip_position() -> Vector3:
-	return tip.global_position
+	return spear_pivot.to_global(Vector3(0, 0, -1.6)) if spear_pivot else center()
 
 
 func request_attack() -> void:
-	if not alive or attack_time >= 0.0 or cooldown > 0.0:
+	if not alive or not armed or attack_time >= 0.0 or reload > 0.0:
 		return
 	attack_time = 0.0
 	hit_done = false
 
 
-func take_hit(dir: Vector3, head: bool) -> void:
-	hp = max(0, hp - (2 if head else 1))
+func take_hit(dir: Vector3, _head: bool) -> void:
+	hp = max(0, hp - 1)
 	hurt = 1.0
 	if hp > 0:
 		torso.apply_central_impulse(dir * 8.0 + Vector3.UP * 2.0)
@@ -175,6 +174,21 @@ func knock_out(dir: Vector3) -> void:
 	torso.apply_torque_impulse(dir.cross(Vector3.UP) * -9.0 + Vector3(randf() - 0.5, randf() - 0.5, 0) * 4.0)
 	_eyes.visible = false
 	_ko_eyes.visible = true
+
+
+## Yün patlaması: peluş görünmez olur, fizik durur (efekti duel.gd çizer).
+func pop() -> void:
+	alive = false
+	popped = true
+	attack_time = -1.0
+	for n in [torso] + limbs:
+		n.visible = false
+		n.freeze = true
+		n.collision_layer = 0
+		n.collision_mask = 0
+	var e := get_node_or_null("Emote")
+	if e:
+		e.visible = false
 
 
 ## Başın üstünde piksel emote balonu.
@@ -214,7 +228,10 @@ func _physics_process(delta: float) -> void:
 	hurt = max(0.0, hurt - delta * 3.0)
 	_body_mat.set_shader_parameter("flash", hurt)
 	cooldown = max(0.0, cooldown - delta)
-	_update_spear(delta)
+	if popped:
+		return
+	if armed:
+		_update_spear(delta)
 	if not alive:
 		return
 
@@ -232,11 +249,13 @@ func _physics_process(delta: float) -> void:
 			torso.apply_central_force(Vector3.UP * max(f, 0.0))
 
 	# Rakibe dön
-	if enemy and attack_time < 0.0:
+	var mv := Vector3(move_input.x, 0, move_input.z)
+	if (enemy == null or not armed) and mv.length() > 0.1:
+		face_dir = face_dir.slerp(mv.normalized(), 0.15).normalized()
+	elif enemy and attack_time < 0.0:
 		var d := enemy.center() - from
 		d.y = 0
-		var mv := Vector3(move_input.x, 0, move_input.z)
-		if d.length() > 8.0 and mv.length() > 0.1:
+		if d.length() > 14.0 and mv.length() > 0.1:
 			face_dir = face_dir.slerp(mv.normalized(), 0.15).normalized()  # uzaktaysa yürüdüğü yöne bak
 		elif d.length() > 0.2:
 			face_dir = d.normalized()
@@ -285,6 +304,12 @@ func _update_spear(delta: float) -> void:
 	var rot_t := 0.65
 	var z_t := 0.0
 	var speed := 12.0
+	if reload > 0.0:
+		reload -= delta
+		if reload <= 0.0:
+			_spear_vis.visible = true
+			_spear_vis.scale = Vector3.ONE * 0.2
+			create_tween().tween_property(_spear_vis, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not alive:
 		rot_t = -1.3
 		speed = 3.0
@@ -292,30 +317,22 @@ func _update_spear(delta: float) -> void:
 		var prev := attack_time
 		attack_time += delta
 		if attack_time < WINDUP:
-			rot_t = 0.9
-			z_t = 0.35
-			speed = 25.0
-		elif attack_time < THRUST_END:
-			rot_t = 0.02
-			z_t = -0.8
-			speed = 35.0
-			if prev < WINDUP:
-				torso.apply_central_impulse(face_dir * 8.0)
+			rot_t = 1.6   # kol başın arkasına
+			z_t = 0.5
+			speed = 18.0
 		elif attack_time < ATTACK_LEN:
-			speed = 9.0
+			rot_t = -0.1
+			z_t = -0.5
+			speed = 30.0
+			if prev < THROW_AT and attack_time >= THROW_AT:
+				threw.emit(self, tip_position())
+				_spear_vis.visible = false
+				reload = RELOAD
+				torso.apply_central_impulse(face_dir * 3.0)
 		else:
 			attack_time = -1.0
-			cooldown = 0.12
 	else:
 		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04
 	var k: float = min(1.0, delta * speed)
 	spear_pivot.rotation.x = lerp(spear_pivot.rotation.x, rot_t, k)
 	spear_pivot.position.z = lerp(spear_pivot.position.z, -0.05 + z_t, k)
-
-	if alive and is_thrusting() and not hit_done and enemy and enemy.alive:
-		for b in tip.get_overlapping_bodies():
-			if b == enemy.torso:
-				hit_done = true
-				var head := tip.global_position.y > enemy.center().y + 0.2
-				hit_landed.emit(self, enemy, head, tip.global_position)
-				break
