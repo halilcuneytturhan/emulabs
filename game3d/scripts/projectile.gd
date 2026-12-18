@@ -6,6 +6,9 @@ extends Node3D
 signal hit(shooter: Fighter, victim: Fighter, point: Vector3, dir: Vector3)
 
 const GRAVITY := 9.0
+
+var style := "spear" ## spear | pom
+var gravity := GRAVITY
 const HIT_RADIUS := 0.95
 
 var shooter: Fighter
@@ -25,6 +28,12 @@ func setup(p_shooter: Fighter, origin: Vector3, vel: Vector3, p_targets: Array) 
 
 
 func _ready() -> void:
+	if style == "pom":
+		Plush.add_mesh(self, Plush.sphere(0.26), Plush.wool(shooter.look.color.lightened(0.15), 24.0, 0.6))
+		_trail = CPUParticles3D.new()
+		_trail.emitting = false
+		add_child(_trail)
+		return
 	var wood := Plush.flat(Color(0.82, 0.6, 0.32), 0.7)
 	Plush.add_mesh(self, Plush.cylinder(0.05, 2.3), wood, Vector3(0, 0, 0.6), Vector3(PI / 2, 0, 0))
 	var wrap := Plush.wool(shooter.look.color, 30.0)
@@ -70,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _stuck:
 		return
-	velocity.y -= GRAVITY * delta
+	velocity.y -= gravity * delta
 	var from := global_position
 	var to := from + velocity * delta
 	# Dövüşçüler
@@ -92,6 +101,9 @@ func _physics_process(delta: float) -> void:
 		global_position = w.position - velocity.normalized() * 0.5
 		_stuck = true
 		_trail.emitting = false
+		if style == "pom":
+			queue_free()
+			return
 		_life = 1.6
 		var tw := create_tween()
 		tw.tween_interval(1.1)

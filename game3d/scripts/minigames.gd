@@ -10,10 +10,10 @@ const LIST := [
 	{"id": "ralli", "name": "Makara Rallisi", "sub": "Makara araba, 3 tur", "icon": "bolt", "color": Color("7ab8ff"), "ready": true},
 	{"id": "minder", "name": "Minder Kralı", "sub": "Minderde kal, puan topla", "icon": "trophy", "color": Color("c58cff"), "ready": true},
 	{"id": "dugme", "name": "Düğme Avı", "sub": "25 altın düğme topla", "icon": "coin", "color": Color("ffa25c"), "ready": true},
-	{"id": "futbol", "name": "Yumak Futbolu", "sub": "Yakında", "icon": "swords", "color": Color("9aa0a8"), "ready": false},
-	{"id": "soku", "name": "Örgü Söküm", "sub": "Yakında", "icon": "chest", "color": Color("9aa0a8"), "ready": false},
-	{"id": "kule", "name": "Yumak Kulesi", "sub": "Yakında", "icon": "house", "color": Color("9aa0a8"), "ready": false},
-	{"id": "yagmur", "name": "Düğme Yağmuru", "sub": "Yakında", "icon": "gem", "color": Color("9aa0a8"), "ready": false},
+	{"id": "futbol", "name": "Yumak Futbolu", "sub": "2'ye 2 yumakla maç", "icon": "coin", "color": Color("5fcf8a"), "ready": true},
+	{"id": "parkur", "name": "Yün Parkuru", "sub": "Engelleri aş, ilk bitir", "icon": "jump", "color": Color("ff9ec4"), "ready": true},
+	{"id": "ponpon", "name": "Ponpon Savaşı", "sub": "Ponpon tabancası, 4 kişi", "icon": "swords", "color": Color("ff6b6b"), "ready": true},
+	{"id": "soku", "name": "Örgü Söküm", "sub": "Yakında", "icon": "gem", "color": Color("9aa0a8"), "ready": false},
 ]
 
 const DUEL_MODES := ["mizrak", "minder", "dugme"]

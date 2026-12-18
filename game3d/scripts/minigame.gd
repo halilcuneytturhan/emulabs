@@ -244,3 +244,28 @@ func clouds(count: int, radius: float, y: float) -> void:
 		for k in 4:
 			Plush.add_mesh(c, Plush.sphere(_rng.randf_range(2.0, 3.6)), white,
 				Vector3(_rng.randf_range(-3, 3), _rng.randf_range(-0.6, 0.8), _rng.randf_range(-2, 2)))
+
+
+func spawn_fighter(look: Dictionary, pos: Vector3, face: Vector3, weapon := "") -> Fighter:
+	var f := Fighter.new().setup(look, pos, face * Vector3(1, 0, 1) if face.length() > 0.01 else Vector3.FORWARD)
+	f.armed = weapon != ""
+	if weapon != "":
+		f.weapon = weapon
+	add_child(f)
+	return f
+
+
+## Engel çarpması: savrulma + kısa kontrol kaybı.
+func knock(f: Fighter, dir: Vector3, power := 30.0) -> void:
+	f.stun = 0.8
+	f.hurt = 1.0
+	f.torso.apply_central_impulse(dir.normalized() * power + Vector3.UP * power * 0.3)
+	burst(f.center(), f.look.color, 10, 4.0)
+
+
+func other_looks(n: int) -> Array:
+	var looks := [player_look, rival_look]
+	for l in Plush.LOOKS:
+		if not looks.has(l):
+			looks.append(l)
+	return looks.slice(0, n)

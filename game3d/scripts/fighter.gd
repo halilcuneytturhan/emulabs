@@ -37,6 +37,7 @@ var cooldown := 0.0
 var hurt := 0.0
 var grounded := false
 var armed := true ## mızraksız mini oyunlarda false
+var weapon := "spear" ## spear | blaster
 var reload := 0.0
 var popped := false
 var stun := 0.0 ## >0 iken kontrol zayıf (savrulma)
@@ -134,6 +135,12 @@ func _build_spear(arm_mat: Material) -> void:
 	Plush.add_mesh(spear_pivot, Plush.sphere(0.13), arm_mat, Vector3(0, 0, -0.42))
 	_spear_vis = Node3D.new()
 	spear_pivot.add_child(_spear_vis)
+	if weapon == "blaster":
+		# Ponpon tabancası: yün sarılı namlu + renkli hazne
+		Plush.add_mesh(_spear_vis, Plush.cylinder(0.14, 0.9), Plush.wool(look.color.darkened(0.25), 14.0), Vector3(0, 0.05, -0.75), Vector3(PI / 2, 0, 0))
+		Plush.add_mesh(_spear_vis, Plush.sphere(0.24), Plush.wool(Color(1, 0.85, 0.3), 12.0), Vector3(0, 0.22, -0.45))
+		Plush.add_mesh(_spear_vis, Plush.cylinder(0.17, 0.12), Plush.flat(Color(0.25, 0.22, 0.3), 0.5), Vector3(0, 0.05, -1.22), Vector3(PI / 2, 0, 0))
+		return
 	# Sap
 	var wood := Plush.flat(Color(0.82, 0.6, 0.32), 0.7)
 	Plush.add_mesh(_spear_vis, Plush.cylinder(0.045, 2.5), wood, Vector3(0, 0, -0.8), Vector3(PI / 2, 0, 0))
@@ -152,6 +159,11 @@ func tip_position() -> Vector3:
 
 func request_attack() -> void:
 	if not alive or not armed or attack_time >= 0.0 or reload > 0.0:
+		return
+	if weapon == "blaster":
+		reload = 0.32
+		threw.emit(self, spear_pivot.to_global(Vector3(0, 0.05, -1.3)))
+		spear_pivot.position.z = 0.25   # geri tepme
 		return
 	attack_time = 0.0
 	hit_done = false
@@ -309,7 +321,7 @@ func _update_spear(delta: float) -> void:
 	var speed := 12.0
 	if reload > 0.0:
 		reload -= delta
-		if reload <= 0.0:
+		if reload <= 0.0 and weapon == "spear":
 			_spear_vis.visible = true
 			_spear_vis.scale = Vector3.ONE * 0.2
 			create_tween().tween_property(_spear_vis, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -336,6 +348,8 @@ func _update_spear(delta: float) -> void:
 			attack_time = -1.0
 	else:
 		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04
+	if weapon == "blaster" and alive:
+		rot_t = 0.02
 	var k: float = min(1.0, delta * speed)
 	spear_pivot.rotation.x = lerp(spear_pivot.rotation.x, rot_t, k)
 	spear_pivot.position.z = lerp(spear_pivot.position.z, -0.05 + z_t, k)

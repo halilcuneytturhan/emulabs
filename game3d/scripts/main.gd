@@ -8,6 +8,9 @@ const GAMES := {
 	"karolar": preload("res://scripts/game_tiles.gd"),
 	"sis": preload("res://scripts/game_sweeper.gd"),
 	"ralli": preload("res://scripts/game_race.gd"),
+	"futbol": preload("res://scripts/game_football.gd"),
+	"parkur": preload("res://scripts/game_course.gd"),
+	"ponpon": preload("res://scripts/game_blaster.gd"),
 }
 
 var current: Node
