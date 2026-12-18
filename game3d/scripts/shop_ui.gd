@@ -87,7 +87,11 @@ func _ready() -> void:
 	_grid.columns = 3
 	_grid.add_theme_constant_override("h_separation", 14)
 	_grid.add_theme_constant_override("v_separation", 14)
-	sc.add_child(_grid)
+	var cc := CenterContainer.new()
+	cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cc.use_top_left = false
+	sc.add_child(cc)
+	cc.add_child(_grid)
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 14)
 	right.add_child(bottom)
@@ -215,61 +219,51 @@ func _first_locked() -> int:
 
 func _card_shell(brand_name: String, city: String, col: Color, accent: Color, sel: bool) -> Array:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(200, 210)
-	var st := UI.box(Color("fffaf0"), 24, 5, Color("e2d6c0"))
-	st.set_border_width_all(3)
-	st.border_color = UI.ORANGE if sel else Color("e8dcc6")
+	b.custom_minimum_size = Vector2(196, 222)
+	var st := UI.box(Color("fffdf8"), 22, 4, Color("e6dcc8"))
+	st.set_border_width_all(2)
+	st.border_color = UI.ORANGE if sel else Color("ece3d2")
 	for k in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(k, st)
+	b.set_meta("brand_col", col)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6
-	v.offset_right = -6
-	v.offset_top = 6
-	v.offset_bottom = -8
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_top = 12
+	v.offset_bottom = -12
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", 4)
 	b.add_child(v)
-	var bar := PanelContainer.new()
-	var bs := UI.box(col, 18, 0)
-	bs.content_margin_top = 4
-	bs.content_margin_bottom = 4
-	bar.add_theme_stylebox_override("panel", bs)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bl := UI.label(brand_name, 16, accent, false)
+	var bl := UI.label(brand_name if city == "" else "%s  ·  %s" % [brand_name, city.to_upper()], 11, col.lerp(Color("8a8070"), 0.3), false)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bl.add_theme_constant_override("line_spacing", -4)
-	if city != "":
-		bl.text = "%s\n%s" % [brand_name, city.to_upper()]
-		bl.add_theme_font_size_override("font_size", 14)
-	bar.add_child(bl)
-	v.add_child(bar)
+	bl.clip_text = true
+	v.add_child(bl)
 	return [b, v]
 
 
+## Ürün kartı: marka · büyük ikon (yumuşak daire içinde) · ad · nadirlik · fiyat
 func _item_card(it: Dictionary) -> Button:
 	var br: Dictionary = Shop.BRANDS[it.brand]
 	var r := _card_shell(br.name, br.city, br.color, br.accent, _sel_id == it.id)
 	var b: Button = r[0]
 	var v: VBoxContainer = r[1]
+	var rar := Shop.rarity(int(it.price))
 	var icon := _ItemIcon.new()
 	icon.item = it
-	icon.custom_minimum_size = Vector2(0, 70)
+	icon.halo = Color(rar.color, 0.14)
+	icon.custom_minimum_size = Vector2(0, 96)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
-	var rar := Shop.rarity(int(it.price))
-	var rp := PanelContainer.new()
-	var rs := UI.box(rar.color, 12, 0)
-	rs.content_margin_left = 10
-	rs.content_margin_right = 10
-	rp.add_theme_stylebox_override("panel", rs)
-	rp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rp.add_child(UI.label(rar.name, 13, Color.WHITE, false))
-	v.add_child(rp)
-	var nl := UI.label(it.name, 19, UI.NAVY, false)
+	var nl := UI.label(it.name, 16, UI.NAVY, false)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(nl)
+	var rl := UI.label(rar.name, 11, rar.color, false)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(rl)
 	b.set_meta("rarity", rar.color)
 	v.add_child(_price_row(int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
 	b.set_meta("id", it.id)
@@ -318,9 +312,11 @@ func _select(id: String) -> void:
 		if c.has_meta("id"):
 			var st: StyleBoxFlat = (c as Button).get_theme_stylebox("normal").duplicate()
 			var rc: Color = c.get_meta("rarity", Color("e8dcc6"))
-			st.border_color = UI.ORANGE if c.get_meta("id") == id else rc.lerp(Color("e8dcc6"), 0.45)
-			st.shadow_color = Color(rc, 0.35) if c.get_meta("id") == id else Color(0, 0, 0, 0.08)
-			st.shadow_size = 10 if c.get_meta("id") == id else 3
+			var on: bool = c.get_meta("id") == id
+			st.border_color = rc if on else Color("ece3d2")
+			st.set_border_width_all(3 if on else 2)
+			st.shadow_color = Color(rc, 0.3) if on else Color(0, 0, 0, 0.07)
+			st.shadow_size = 12 if on else 4
 			for k in ["normal", "hover", "pressed", "focus"]:
 				c.add_theme_stylebox_override(k, st)
 	var it := Shop.item(id)
@@ -410,9 +406,12 @@ func _on_action() -> void:
 class _ItemIcon extends Control:
 	var item: Dictionary
 	var zoom := 1.0
+	var halo := Color(0, 0, 0, 0)
 
 	func _draw() -> void:
 		var c := size / 2.0
+		if halo.a > 0.0:
+			draw_circle(c, minf(size.x, size.y) * 0.5, halo)
 		if zoom != 1.0:
 			draw_circle(c, minf(size.x, size.y) * 0.5, Color(1, 1, 1, 0.85))
 			draw_arc(c, minf(size.x, size.y) * 0.5 - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
