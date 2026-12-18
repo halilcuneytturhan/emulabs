@@ -1,0 +1,5 @@
+# Online ayarı: bu dosyayı "online_config.cfg" adıyla kopyala ve doldur.
+# (Supabase panelinde: Project Settings -> API)
+[server]
+url = "https://PROJE-KODUN.supabase.co"
+anon_key = "eyJ...anon-public-anahtarin..."

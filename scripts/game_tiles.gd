@@ -56,8 +56,10 @@ func _tile_pos(li: int, x: int, z: int) -> Vector3:
 
 func _start() -> void:
 	var looks := [player_look, rival_look]
-	for l in Plush.LOOKS:
-		if not looks.has(l):
+	var used := [player_look.name, rival_look.name]
+	for l in Plush.unlocked_looks():
+		if not used.has(l.name):
+			used.append(l.name)
 			looks.append(l)
 	var spots := [Vector3(-4, 6.3, 4), Vector3(4, 6.3, -4), Vector3(4, 6.3, 4), Vector3(-4, 6.3, -4)]
 	for i in 4:

@@ -159,10 +159,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 	shake(0.5 if attacker == fighters[0] or victim == fighters[0] else 0.15)
 	kills[attacker.look.name] += 1
 	if attacker == fighters[0]:
-		hud.show_banner("PATLADI!", HUD.ACCENT)
-		get_tree().create_timer(0.8).timeout.connect(func():
-			if phase == Phase.PLAY:
-				hud.show_banner(""))
+		hud.pop_text("PATLADI!", HUD.ACCENT)
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
 	elif victim == fighters[0]:

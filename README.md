@@ -3,7 +3,7 @@
 EMU karakterleriyle (Emo) yün/peluş temalı 3D parti mini oyunları. Mobil uygulama; ilk hedef iOS (App Store).
 
 - Motor: **Godot 4.5.1** (GL Compatibility). Bütün sahneler `scripts/` içindeki GDScript ile çalışma anında kurulur; giriş `main.tscn` → `scripts/main.gd`.
-- iOS dışa aktarma ayarı: `export_presets.cfg` (paket `com.emulabs.minioyunlar`, iOS 15+). Takım Kimliği (Team ID) henüz girilmedi.
+- Dışa aktarma ayarları: `export_presets.cfg` — iOS (paket `com.emulabs.minioyunlar`, iOS 15+, Takım Kimliği henüz girilmedi) ve Android (imzalama anahtarı sende).
 - Yazı tipi: Baloo 2 (`fonts/`, OFL lisansı).
 
 ## Çalıştırma
@@ -28,7 +28,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 - **Parti modu**: dönen oyun çarkı (`roulette.gd`) → tanıtım ekranı (`game_intro.gd`) → oyun; 3 tur; sonunda şampiyon ekranı (`winner.gd`).
 - **Karakter**: `fighter.gd` (gövde fizikli, uzuvlar animasyonlu, nakavtta bez bebek), görünüm `plush.gd`.
 - **Mağaza**: `shop.gd` (katalog, kendi markalarımız), `shop_ui.gd`. Nadirlik: NADİR, EPİK, EFSANE, İKON, MİTİK.
-- **Profil / rütbe / klan**: `profile.gd` (user://profile.cfg), `rank.gd`; klan şimdilik yalnız yerel.
+- **Profil / rütbe / klan**: `profile.gd` (user://profile.cfg), `rank.gd`; klan ve liderlik online (Supabase) ya da, kurulu değilse, yerel.
 - **Arayüz**: `ui.gd` (marka renkleri), `hud.gd` (oyun içi skor, joystick, butonlar).
 
 ## Kurallar
@@ -36,10 +36,23 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 - Telif: başka oyunların adı, karakterleri, haritaları, görselleri kopyalanmaz. Mağaza markaları bize özgüdür (MAISON YUMAK, CASA GOMITOLO, MAKARA, ILMEK ATELIER, DİKİŞ ROMA, PAMUK & CO, KEÇE TOKYO); gerçek marka adı/logosu kullanılmaz.
 - Gerçek parayla satış yok; elmaslar oyunla kazanılır.
 
+## Online
+
+Supabase tabanlı: anonim giriş, hızlı eşleşme, arkadaşlarla oda kodu, klan, liderlik. Şema ve kurulum adımları: [`backend/README.md`](backend/README.md). Ayar dosyası yoksa online kapalıdır ve "Botlara karşı" çalışır.
+Online partide herkes sunucunun seçtiği aynı 3 oyunu oynar ve sonuçlar karşılaştırılır; maç içi canlı hareket eşitlemesi yoktur.
+
+## Test
+
+```
+tests/run.sh          # birim testleri (ekran gerekmez)
+tests/run.sh smoke    # 12 oyunu başlatıp bitiş akışını dener (xvfb gerekir)
+```
+
+`GODOT=/yol/godot` ile Godot yolu verilebilir. `--mode=smoke`, `--mode=online`, `--mode=polish` ekran görüntüsü modlarıdır.
+
 ## Sıradaki işler
 
-- Online: Online ve Arkadaşlarla modlarında rakipler şimdilik bot. Sunucu altyapısı kurulacak (öneri: giriş/arkadaş/eşleşme Supabase, oyun kendi sunucumuzda).
-- Klan davet kodu ve üyelik sunucuya bağlanacak.
+- Online: maç içi canlı çok oyunculu (fizik/durum eşitleme) için sunucu katmanı.
 - Madalyalar (altın/gümüş/bronz) her oyunda ayrı koşula bağlanacak.
 - Gerçek iPhone'da deneme ve App Store gönderimi (Mac + Xcode + Apple geliştirici hesabı gerekir).
 

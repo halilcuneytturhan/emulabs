@@ -202,19 +202,64 @@ func knock_out(dir: Vector3) -> void:
 	_ko_eyes.visible = true
 
 
-## Yün patlaması: peluş görünmez olur, fizik durur (efekti duel.gd çizer).
+## Yün patlaması: beden yerde kalır (sönmüş, yatar), içinden yün taşar.
+## Efekti (parçacıklar) duel.gd / mini oyun çizer.
 func pop() -> void:
 	alive = false
 	popped = true
 	attack_time = -1.0
-	for n in [torso] + limbs:
-		n.visible = false
-		n.freeze = true
-		n.collision_layer = 0
-		n.collision_mask = 0
+	_release_limbs()
+	_eyes.visible = false
+	_ko_eyes.visible = true
+	# Yere devril: oyuncuları engellemesin, sadece zeminle çarpışsın
+	torso.collision_layer = 0
+	torso.collision_mask = LAYER_WORLD
+	torso.angular_damp = 2.5
+	torso.linear_damp = 1.0
+	torso.apply_central_impulse(Vector3.UP * 3.0)
+	torso.apply_torque_impulse(Vector3(randf_range(-1.0, 1.0), 0, randf_range(-1.0, 1.0)).normalized() * 6.0)
+	for b in limbs:
+		b.collision_layer = 0
+		b.angular_damp = 3.0
 	var e := get_node_or_null("Emote")
 	if e:
 		e.visible = false
+	_stuff_wool()
+	# Yere yattıktan sonra donsun (fizik yükü kalmasın)
+	get_tree().create_timer(1.6).timeout.connect(func():
+		if is_instance_valid(self) and popped:
+			for n in [torso] + limbs:
+				n.freeze = true)
+
+
+## Patlamış bedenin yanına dökülen yün yumakları ve iplikler.
+func _stuff_wool() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var cream := Plush.wool(Color(0.98, 0.96, 0.9), 14.0)
+	var col := Plush.wool(look.color, 14.0)
+	var base := torso.global_position
+	var ground := base
+	ground.y = 0.0
+	var q := PhysicsRayQueryParameters3D.create(base, base + Vector3.DOWN * 6.0, LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		ground = hit.position
+	for i in 9:
+		var puff := MeshInstance3D.new()
+		puff.mesh = Plush.sphere(rng.randf_range(0.14, 0.32))
+		puff.material_override = cream if i % 3 else col
+		add_child(puff)
+		puff.global_position = ground + Vector3(rng.randf_range(-1.1, 1.1), 0.12, rng.randf_range(-1.1, 1.1))
+		puff.scale = Vector3.ZERO
+		create_tween().tween_property(puff, "scale", Vector3(1, 0.7, 1), 0.35).set_delay(rng.randf() * 0.25)
+	for i in 6:
+		var strand := MeshInstance3D.new()
+		strand.mesh = Plush.capsule(0.05, rng.randf_range(0.5, 0.9))
+		strand.material_override = col
+		add_child(strand)
+		strand.global_position = ground + Vector3(rng.randf_range(-1.0, 1.0), 0.06, rng.randf_range(-1.0, 1.0))
+		strand.rotation = Vector3(PI / 2, rng.randf() * TAU, 0)
 
 
 ## Başın üstünde piksel emote balonu.
@@ -277,12 +322,12 @@ func _physics_process(delta: float) -> void:
 	# Rakibe dön
 	var mv := Vector3(move_input.x, 0, move_input.z)
 	if (enemy == null or not armed) and mv.length() > 0.1:
-		face_dir = face_dir.slerp(mv.normalized(), 0.15).normalized()
+		face_dir = _turn_toward(face_dir, mv.normalized())
 	elif enemy and attack_time < 0.0:
 		var d := enemy.center() - from
 		d.y = 0
 		if d.length() > 14.0 and mv.length() > 0.1:
-			face_dir = face_dir.slerp(mv.normalized(), 0.15).normalized()  # uzaktaysa yürüdüğü yöne bak
+			face_dir = _turn_toward(face_dir, mv.normalized())  # uzaktaysa yürüdüğü yöne bak
 		elif d.length() > 0.2:
 			face_dir = d.normalized()
 
@@ -328,7 +373,13 @@ func _physics_process(delta: float) -> void:
 
 
 ## Nakavt: uzuvlar menteşeye bağlanıp bez bebek gibi serbest kalır.
+var _released := false
+
+
 func _release_limbs() -> void:
+	if _released:
+		return
+	_released = true
 	for b in limbs:
 		# Menteşe ancak şimdi kurulur (tek gövdeli menteşe gövdeyi dünyaya çiviler)
 		var j := PinJoint3D.new()
@@ -413,3 +464,11 @@ func _update_spear(delta: float) -> void:
 	var k: float = min(1.0, delta * speed)
 	spear_pivot.rotation.x = lerp(spear_pivot.rotation.x, rot_t, k)
 	spear_pivot.position.z = lerp(spear_pivot.position.z, -0.05 + z_t, k)
+
+
+## Güvenli slerp: zıt yönlerde (180°) eksen sıfırlandığı için hata vermesin.
+func _turn_toward(from_dir: Vector3, to_dir: Vector3, t := 0.15) -> Vector3:
+	from_dir = from_dir.normalized()
+	if from_dir.length() < 0.5 or from_dir.dot(to_dir) < -0.999:
+		from_dir = from_dir.rotated(Vector3.UP, 0.1)
+	return from_dir.slerp(to_dir, t).normalized()

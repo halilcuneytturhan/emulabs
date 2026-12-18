@@ -473,6 +473,16 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	add_mesh(face, box(Vector3(0.045, 0.01, 0.012)), flat(Color(0.1, 0.1, 0.12)), Vector3(0.015, 0.04, 0))
 
 
+## Maçlarda görünebilecek karakterler: yalnızca oyuncunun açtıkları.
+## Satın alınmamış karakterler hiçbir maçta (rakip, seyirci, kürsü) çıkmaz.
+static func unlocked_looks() -> Array:
+	var out: Array = []
+	for i in LOOKS.size():
+		if Profile.look_unlocked(i):
+			out.append(LOOKS[i])
+	return out
+
+
 ## Oyuncu kıyafeti eklenmiş görünüm.
 static func player_look(i: int) -> Dictionary:
 	var l: Dictionary = (LOOKS[i] as Dictionary).duplicate()

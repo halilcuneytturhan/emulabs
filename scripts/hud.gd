@@ -437,13 +437,105 @@ func set_hp(p: int, e: int) -> void:
 	_e_hp.queue_redraw()
 
 
+const COUNT_COLORS := {"3": Color("ff7a6b"), "2": Color("ffb347"), "1": Color("ffe066")}
+const CONFETTI := [Color("ff6b9d"), Color("ffd34d"), Color("5fd4ff"), Color("7be37a"), Color("b48cff"), Color("ffffff")]
+
+
+## Ortadaki büyük yazı: geri sayım, BAŞLA!, gol/zafer. Türüne göre boyut, animasyon ve efekt.
 func show_banner(text: String, color := Color.WHITE) -> void:
 	_banner.text = text
-	_banner.label_settings.font_color = color
-	_banner.scale = Vector2.ONE * 1.5
+	if text == "":
+		return
+	var kind := "text"
+	if text.length() <= 1:
+		kind = "count"
+	elif text == "BAŞLA!":
+		kind = "go"
+	elif text == "KAZANDIN!" or text == "GOOOL!" or text.begins_with("MAÇ BİTTİ"):
+		kind = "win"
+	elif text == "KAYBETTİN" or text == "BERABERE":
+		kind = "lose"
+	var size: int = {"count": 120, "go": 92, "win": 76, "lose": 60, "text": 40}[kind]
+	if kind == "count":
+		color = COUNT_COLORS.get(text, color)
+	elif kind == "lose":
+		color = Color("c9d4f0")
+	var ls: LabelSettings = _banner.label_settings
+	ls.font_color = color
+	ls.font_size = size
+	ls.outline_size = maxi(8, size / 4)
+	_banner.offset_top = -170.0
+	_banner.offset_bottom = -170.0
 	_banner.pivot_offset = _banner.size / 2.0
-	var tw := create_tween()
-	tw.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner.modulate.a = 1.0
+	var from_scale: float = {"count": 2.4, "go": 0.3, "win": 0.2, "lose": 1.5, "text": 1.15}[kind]
+	_banner.scale = Vector2.ONE * from_scale
+	_banner.rotation = {"count": 0.0, "go": -0.14, "win": -0.2, "lose": 0.0, "text": 0.0}[kind]
+	var tw := create_tween().set_parallel()
+	var dur := 0.45 if kind == "go" or kind == "win" else 0.3
+	tw.tween_property(_banner, "scale", Vector2.ONE, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_banner, "rotation", 0.0, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var c := Vector2(_root.size.x * 0.5, _root.size.y * 0.5 - 170.0)
+	match kind:
+		"count":
+			_ring(c, color)
+		"go":
+			_ring(c, color)
+			_confetti(c, 30)
+		"win":
+			_ring(c, color)
+			_confetti(c, 60)
+		"lose":
+			tw.tween_property(_banner, "modulate:a", 0.85, 0.4)
+
+
+## Genişleyip sönen halka.
+class _Ring extends Control:
+	var col := Color.WHITE
+	var t := 0.0
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_arc(Vector2.ZERO, 50.0 + t * 320.0, 0.0, TAU, 72, Color(col.r, col.g, col.b, (1.0 - t) * 0.9), 4.0 + 16.0 * (1.0 - t), true)
+		draw_arc(Vector2.ZERO, 30.0 + t * 200.0, 0.0, TAU, 72, Color(1, 1, 1, (1.0 - t) * 0.6), 3.0, true)
+
+
+func _ring(at: Vector2, col: Color) -> void:
+	var r := _Ring.new()
+	r.col = col
+	r.position = at
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(r)
+	var tw := r.create_tween()
+	tw.tween_property(r, "t", 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(r.queue_free)
+
+
+func _confetti(at: Vector2, amount: int) -> void:
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = amount
+	p.lifetime = 1.3
+	p.direction = Vector2(0, -1)
+	p.spread = 110.0
+	p.initial_velocity_min = 260.0
+	p.initial_velocity_max = 620.0
+	p.gravity = Vector2(0, 900)
+	p.angular_velocity_min = -540.0
+	p.angular_velocity_max = 540.0
+	p.scale_amount_min = 7.0
+	p.scale_amount_max = 14.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	g.colors = PackedColorArray(CONFETTI)
+	p.color_initial_ramp = g
+	_root.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 
 var _hint_tw: Tween
@@ -460,6 +552,23 @@ func show_hint(text: String) -> void:
 	_hint_tw = create_tween()
 	_hint_tw.tween_interval(2.5)
 	_hint_tw.tween_property(_hint, "modulate:a", 0.0, 0.6)
+
+
+## Patlama gibi anlık olaylar için: küçük, üstte, kendiliğinden solan yazı.
+## Ortadaki büyük banner'ın aksine aksiyonu kapatmaz.
+func pop_text(text: String, color := Color.WHITE) -> void:
+	var l := UI.label(text, 26, color)
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.offset_top = 150
+	l.modulate.a = 0.0
+	_root.add_child(l)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "modulate:a", 0.95, 0.12)
+	tw.tween_property(l, "offset_top", 138.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(0.5)
+	tw.chain().tween_property(l, "modulate:a", 0.0, 0.35)
+	tw.chain().tween_callback(l.queue_free)
 
 
 func toast(text: String) -> void:

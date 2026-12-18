@@ -272,7 +272,7 @@ func knock(f: Fighter, dir: Vector3, power := 30.0) -> void:
 func other_looks(n: int) -> Array:
 	var looks := [player_look, rival_look]
 	var names := [player_look.name, rival_look.name]
-	for l in Plush.LOOKS:
+	for l in Plush.unlocked_looks():
 		if not names.has(l.name):
 			names.append(l.name)
 			looks.append(l)
