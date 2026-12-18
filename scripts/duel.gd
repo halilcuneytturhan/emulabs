@@ -290,8 +290,9 @@ func _on_threw(f: Fighter, origin: Vector3) -> void:
 				var d2 := Vector3(aim.x - origin.x, 0, aim.z - origin.z).length()
 				var tt := d2 / (speed * 0.95)
 				aim = target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * tt * 0.85
-			if f != player or autopilot:
-				aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * 0.8
+			# Yardımlı nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
+			var spread := 0.8 if (f != player or autopilot) else 0.5
+			aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * spread
 			dir = SpearShot.solve(origin, aim, speed)
 	Sfx.play("throw", -10.0)
 	var shot := SpearShot.new().setup(f, origin, dir * speed, [player, enemy])

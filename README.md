@@ -62,6 +62,6 @@ BAL_ONLY=pasta,ip BAL_RUNS=8 godot --headless --fixed-fps 60 -- --shot=/tmp/x --
 ## Sıradaki işler
 
 - Online: maç içi canlı çok oyunculu (fizik/durum eşitleme) için sunucu katmanı.
-- Gerçek iPhone'da deneme ve App Store gönderimi (Mac + Xcode + Apple geliştirici hesabı gerekir).
+- Gerçek iPhone'da deneme ve App Store gönderimi: Codemagic ile (Mac gerekmez), adımlar `codemagic.yaml` başında.
 
 `assets/referans/`: mağazadaki orijinal karakter tabloları (referans görseller).

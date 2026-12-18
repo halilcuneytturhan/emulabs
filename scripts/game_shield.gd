@@ -4,7 +4,7 @@ extends MiniGame
 ## 30 saniye dolduran ya da süre sonunda en çok tutan kazanır.
 
 const RADIUS := 15.0
-const GOAL := 30.0
+const GOAL := 20.0
 const STEAL_RANGE := 1.7
 
 var fighters: Array[Fighter] = []
@@ -215,14 +215,20 @@ func _tick(delta: float) -> void:
 				f.torso.apply_central_impulse((d.normalized() if d.length() > 0.1 else f.face_dir) * 28.0 + Vector3.UP * 5.0)
 				burst(p + Vector3.UP * 0.3, Color(1, 0.85, 0.2), 10, 4.0)
 		# Kalkanı yerden al
-		if holder == null and f.center().distance_to(_shield.global_position) < 1.8:
+		if holder == null and f.center().distance_to(_shield.global_position) < 1.8 and f == _nearest_to_shield():
 			_give(f)
 	# Kapma
 	if holder and _immune <= 0.0:
+		# Birden çok kişi yetişirse en yakındaki alır (liste sırası avantaj vermesin)
+		var best: Fighter = null
+		var bd := STEAL_RANGE
 		for f in fighters:
-			if f != holder and f.center().distance_to(holder.center()) < STEAL_RANGE:
-				_give(f)
-				break
+			var d := f.center().distance_to(holder.center())
+			if f != holder and d < bd:
+				bd = d
+				best = f
+		if best:
+			_give(best)
 	if holder:
 		held[holder.look.name] += delta
 		if held[holder.look.name] >= GOAL:
@@ -282,4 +288,16 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	var s: float = held.get(fighters[0].look.name, 0.0)
-	return Medals.tier([s >= 30.0, s >= 15.0, s > 0.0])
+	return Medals.tier([s >= GOAL, s >= 10.0, s > 0.0])
+
+
+## Kalkana en yakın oyuncu (aynı anda yetişenlerde liste sırası avantaj vermesin).
+func _nearest_to_shield() -> Fighter:
+	var best: Fighter = null
+	var bd := INF
+	for f in fighters:
+		var d := f.center().distance_to(_shield.global_position)
+		if d < bd:
+			bd = d
+			best = f
+	return best

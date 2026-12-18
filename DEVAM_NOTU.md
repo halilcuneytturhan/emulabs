@@ -89,7 +89,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 Yeni oturuma başlamadan önce bu dosyayı oku: yapılanlar, kararlar ve sıradaki işler burada.
 Bu dosyada yazılı olan hiçbir şey silinmez; değişen durumlar güncellenir, yeni işler eklenir.
 
-Son güncelleme: 18 Aralık 2026 (denge düzeltmeleri sonrası)
+Son güncelleme: 18 Aralık 2026 (mızrak, kalkan, Codemagic)
 
 ---
 
@@ -210,12 +210,17 @@ Oyuncu yerine bot oynar. Bu ölçüm gerçek oyuncunun zorluğunu değil, botlar
 - Saklambaç: avcı yeni beliren eşyalara daha çok bakar ve daha hızlı kontrol eder.
 - Not: ölçümde şerit ve başlangıç sırası sonucu çok etkiliyor. Gerçek oyuncu çizgisini kendi seçtiği için sonuçlar yalnız botların kendi aralarındaki dengesini gösterir.
 
+### 18 Aralık 2026 (devam 2): mızrak, kalkan, Codemagic
+- Mızrak: oyuncunun yardımlı nişanına küçük sapma (botlar 0.8, oyuncu 0.5).
+- Kalkan: hedef 30 → 20 sn; madalyalar 20 / 10 sn / bir kez al. Yerden alma ve çalmada en yakın oyuncu alır.
+- `codemagic.yaml`: bu oturumda ayrı bir sürüm yazıldı, ama main'de başka oturumun eklediği iş akışı zaten vardı (Godot 4.5.1, Supabase zorunlu, ekip kimliği imzalama profilinden). Main'deki korundu, benimki atıldı. Adımlar o dosyanın başında.
+
 ## Sıradaki işler
 
 ### Kullanıcının yapacakları
 - [ ] Supabase kurulumu (`backend/README.md` adımları). Kurulmadan online menüler kapalıdır, "Botlara karşı" çalışır.
 - [ ] Telefonda deneme: dokunmatik kontroller, performans, açılış ekranı, müzik ve sesler.
-- [ ] Mağaza: Android imzası ve Play Store; App Store için Mac, Xcode ve Apple geliştirici hesabı.
+- [ ] Mağaza: Android imzası ve Play Store; App Store için Mac, Xcode ve Apple geliştirici hesabı. (Güncelleme: App Store için Mac gerekmez; Codemagic iş akışı hazır. Codemagic'te uygulamayı ekle, `codemagic.yaml` başındaki adımları yap, "iOS App Store (TestFlight)" iş akışını başlat)
 
 ### Benim yapacaklarım (Claude)
 - [x] Ralli: rakip hızı eşitlenmesine rağmen otomatik oyuncu 4'te 4 kazanıyor. Başlangıç sırası, turbo zamanlaması ve viraj çizgisine bakılacak. (18 Aralık: düzeltildi, pole ve iç şerit avantajı)
@@ -223,8 +228,10 @@ Oyuncu yerine bot oynar. Bu ölçüm gerçek oyuncunun zorluğunu değil, botlar
 - [x] Makasçı: ölçüm aracında otomatik oyuncu suçlama yapmıyor olabilir; kontrol edilecek. (18 Aralık: doğrulandı ve ölçüm için düzeltildi)
 - [ ] Futbol, kule, kalkan denge sonuçları alınacak ve bu nota yazılacak. (Kule ve kalkan alındı; futbol kaldı. Futbol ölçümü için `BAL_RUNS=2` bile çok uzun sürüyor, maç süresi 90 sn)
 - [x] Saklambaç: avcı bir kademe daha güçlendirilebilir. (18 Aralık: yapıldı)
-- [ ] Mızrak: otomatik oyuncu 1'e 1 düelloda hep kazanıyor; düello botunun gücü incelenecek.
-- [ ] Kalkan: altın madalya (30 sn tutmak) ölçümde hiç alınmadı; eşik 20 sn olabilir. Gerçek oyunda bakılacak.
+- [x] Mızrak: otomatik oyuncu 1'e 1 düelloda hep kazanıyor; düello botunun gücü incelenecek. (18 Aralık: 10 turluk ölçümde 4/10, dengeli; önceki 4/4 şanstı. Oyuncunun kusursuz yardımlı nişanına küçük sapma eklendi)
+- [x] Kalkan: altın madalya (30 sn tutmak) ölçümde hiç alınmadı; eşik 20 sn olabilir. Gerçek oyunda bakılacak. (18 Aralık: hedef 20 sn, gümüş 10 sn. Ayrıca kalkanı yerden alma ve çalmada liste sırası oyuncuya avantaj veriyordu, artık en yakın alır: 5/6 → 3/8)
+- [ ] Codemagic iOS derlemesi çalıştırılacak (main'deki `codemagic.yaml`). Godot'nun iOS dışa aktarımı bu ortamda denenemedi (macOS ve 1 GB'lık şablon gerekiyor); hata çıkarsa günlüğe göre düzeltilecek.
+- [ ] Android: Codemagic'e Android iş akışı (imza anahtarı ve Play Store) henüz eklenmedi.
 - [ ] Gerçek oyuncu geri bildirimi gelince zorluk ayarları buna göre güncellenecek.
 
 ### Büyük işler (ayrı karar gerektirir)
