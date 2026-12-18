@@ -98,7 +98,7 @@ func _show_splash() -> void:
 ## Geliştirici aracı: açılış ekranından belirli anlarda kare alır.
 func _splash_shots() -> void:
 	var last := 0.0
-	for t in [0.6, 1.1, 1.7, 2.3, 2.9, 3.5]:
+	for t in [0.5, 1.0, 1.6, 2.2, 2.8, 3.4]:
 		await _wait(t - last)
 		last = t
 		await _capture("splash_%d" % int(t * 10))
