@@ -67,47 +67,43 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_root.offset_right = -ins.z
 	_root.offset_bottom = -ins.w
 
-	# --- Üst orta: skor tabelası
-	var board := PanelContainer.new()
-	var bs := UI.box(UI.NAVY, 34, 0)
-	bs.set_border_width_all(3)
-	bs.border_color = Color("4a4466")
-	bs.content_margin_left = 10
-	bs.content_margin_right = 10
-	bs.content_margin_top = 5
-	bs.content_margin_bottom = 5
-	board.add_theme_stylebox_override("panel", bs)
+	# --- Üst orta: sade skor tabelası  [ 0 ]  0:38  [ 0 ]
+	var board := VBoxContainer.new()
 	board.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	board.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	board.offset_top = 12
+	board.offset_top = 10
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bcol := VBoxContainer.new()
-	bcol.add_theme_constant_override("separation", 6)
+	board.add_theme_constant_override("separation", 3)
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	brow.add_theme_constant_override("separation", 8)
-	brow.add_child(Avatar.new(player_look, UI.RED, true))
-	brow.add_child(UI.label(Profile.player_name.to_upper(), 18, Color.WHITE, false))
-	_score_p = _score_box()
+	brow.add_theme_constant_override("separation", 0)
+	_score_p = _score_box(UI.RED, true)
 	brow.add_child(_score_p.get_parent())
+	var midp := PanelContainer.new()
+	var ms := UI.box(Color(UI.NAVY, 0.92), 0, 0)
+	ms.content_margin_left = 14
+	ms.content_margin_right = 14
+	midp.add_theme_stylebox_override("panel", ms)
+	midp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mid := VBoxContainer.new()
-	mid.add_theme_constant_override("separation", -6)
-	mid.custom_minimum_size = Vector2(86, 0)
-	_timer = UI.label("", 24, UI.GOLD, false)
+	mid.add_theme_constant_override("separation", -8)
+	mid.custom_minimum_size = Vector2(78, 0)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	_timer = UI.label("", 22, Color.WHITE, false)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_timer)
-	_round = UI.label("", 13, Color(1, 1, 1, 0.75), false)
+	_round = UI.label("", 11, Color(1, 1, 1, 0.6), false)
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_round)
-	brow.add_child(mid)
-	_score_e = _score_box()
+	midp.add_child(mid)
+	brow.add_child(midp)
+	_score_e = _score_box(UI.BLUE, false)
 	brow.add_child(_score_e.get_parent())
-	brow.add_child(UI.label("BOT", 18, Color.WHITE, false))
-	brow.add_child(Avatar.new(enemy_look, UI.BLUE, false))
-	bcol.add_child(brow)
-	# Kalan süre çubuğu
-	var track := Control.new()
-	track.custom_minimum_size = Vector2(0, 6)
+	board.add_child(brow)
+	# Kalan süre çubuğu (ince)
+	var track := ColorRect.new()
+	track.color = Color(0, 0, 0, 0.25)
+	track.custom_minimum_size = Vector2(0, 4)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_time_bar = ColorRect.new()
 	_time_bar.color = UI.GOLD
@@ -115,13 +111,13 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_time_bar.anchor_right = 0.8
 	_time_bar.anchor_bottom = 1.0
 	track.add_child(_time_bar)
-	bcol.add_child(track)
-	board.add_child(bcol)
+	board.add_child(track)
 	_root.add_child(board)
-	var mode := UI.label(mode_name, 20)
+	var mode := UI.label(mode_name, 13, Color(1, 1, 1, 0.85), false)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	mode.offset_top = 82
+	mode.offset_top = 54
+	mode.visible = false
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(mode)
 
@@ -163,15 +159,19 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_banner.set_anchors_preset(Control.PRESET_CENTER)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_banner.label_settings = UI.ls(80, Color.WHITE)
+	_banner.label_settings = UI.ls(64, Color.WHITE)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_banner)
-	_hint = UI.label("", 26)
-	_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_hint.offset_top = 120
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_root.add_child(_hint)
+	# Bilgi yazıları: sağ üstte, rakip kartının altında küçük ve geçici
+	_hint = UI.label("", 14, Color.WHITE, false)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(240, 0)
+	_hint.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	_hint.add_theme_constant_override("shadow_offset_y", 1)
+	_hint.modulate.a = 0.0
+	right.add_child(_hint)
 
 	# --- Maç sonu
 	_end_box = HBoxContainer.new()
@@ -273,19 +273,23 @@ func _panel(title: String, color: Color, team: Color, align_end: bool) -> VBoxCo
 
 
 ## Paket varsa emote butonlarını, yoksa "Satın Al · fiyat 200" butonunu gösterir.
-func _score_box() -> Label:
+func _score_box(col: Color, left: bool) -> Label:
 	var p := PanelContainer.new()
-	var st := UI.box(Color("24203a"), 14, 0)
-	st.set_border_width_all(2)
-	st.border_color = Color("4a4466")
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 0
-	st.content_margin_bottom = 0
+	var st := StyleBoxFlat.new()
+	st.bg_color = col
+	st.corner_radius_top_left = 16 if left else 0
+	st.corner_radius_bottom_left = 16 if left else 0
+	st.corner_radius_top_right = 0 if left else 16
+	st.corner_radius_bottom_right = 0 if left else 16
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.shadow_color = Color(0, 0, 0, 0.2)
+	st.shadow_size = 4
 	p.add_theme_stylebox_override("panel", st)
-	var l := UI.label("0", 28, Color.WHITE, false)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.label("0", 26, Color.WHITE, false)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size = Vector2(24, 0)
+	l.custom_minimum_size = Vector2(30, 0)
 	p.add_child(l)
 	return l
 
@@ -442,12 +446,24 @@ func show_banner(text: String, color := Color.WHITE) -> void:
 	tw.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+var _hint_tw: Tween
+
+
 func show_hint(text: String) -> void:
 	_hint.text = text
+	if _hint_tw:
+		_hint_tw.kill()
+	if text == "":
+		_hint.modulate.a = 0.0
+		return
+	_hint.modulate.a = 0.9
+	_hint_tw = create_tween()
+	_hint_tw.tween_interval(2.5)
+	_hint_tw.tween_property(_hint, "modulate:a", 0.0, 0.6)
 
 
 func toast(text: String) -> void:
-	UI.toast(_root, text)
+	show_hint(text)
 
 
 func show_end(visible_: bool) -> void:
@@ -723,15 +739,9 @@ class TouchBtn extends Control:
 			var n: String = {"chest": "bag", "coin": "star", "swords": "spear", "alien": "person"}.get(icon_name, icon_name)
 			Icons.draw(self, n, c + Vector2(0, 3), radius * 0.72, Color(0.08, 0.06, 0.14, 0.25))
 			Icons.draw(self, n, c, radius * 0.72, Color.WHITE)
-		# Etiket: alt kenarda lacivert hap
-		var f := UI.font_bold()
-		var fs := int(clampf(radius * 0.26, 18, 26))
-		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var pill := Rect2(c + Vector2(-w / 2.0 - 14, r - 4), Vector2(w + 28, fs + 12))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UI.NAVY
-		sb.set_corner_radius_all(int(pill.size.y / 2))
-		sb.border_color = Color.WHITE
-		sb.set_border_width_all(3)
-		draw_style_box(sb, pill)
-		draw_string(f, Vector2(pill.position.x + 14, pill.position.y + fs + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		# Etiket yok: ikon yeterli. İkonsuz butonda yazı ortada, küçük.
+		if icon_name == "":
+			var f := UI.font_bold()
+			var fs := int(clampf(radius * 0.3, 14, 22))
+			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(f, c + Vector2(-w / 2.0, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
