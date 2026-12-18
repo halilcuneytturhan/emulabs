@@ -256,12 +256,12 @@ func _item_card(it: Dictionary) -> Button:
 	icon.custom_minimum_size = Vector2(0, 96)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
-	var nl := UI.label(it.name, 16, UI.NAVY, false)
+	var nl := UI.label(it.name, 17, UI.NAVY, false)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(nl)
-	var rl := UI.label(rar.name, 11, rar.color, false)
+	var rl := UI.label(rar.name, 15, rar.color, false)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(rl)
 	b.set_meta("rarity", rar.color)

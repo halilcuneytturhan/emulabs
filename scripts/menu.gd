@@ -224,6 +224,10 @@ func _build_ui() -> void:
 	var play := UI.button("OYNA", UI.GREEN, Color.WHITE, "", "play", 58)
 	play.custom_minimum_size.y = 124
 	play.pressed.connect(_play)
+	# Yumuşak "nefes alan" parlama: dikkat çeker ama göz yormaz
+	var breathe := play.create_tween().set_loops()
+	breathe.tween_property(play, "modulate", Color(1.07, 1.07, 1.03), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	breathe.tween_property(play, "modulate", Color.WHITE, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	col.add_child(play)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -404,7 +408,7 @@ func _open_picker() -> void:
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UI.label(g.name, 22, UI.NAVY, false))
-		var sl := UI.label(g.sub, 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+		var sl := UI.label(g.sub, 20, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(sl)
 		row.add_child(tv)
@@ -432,7 +436,7 @@ func _open_shop(tab := "hat") -> void:
 		_refresh_gems()
 		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
 	v.add_child(sh)
-	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 17, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 
@@ -498,7 +502,7 @@ func _open_profile() -> void:
 		bd.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bd.modulate = Color.WHITE if Profile.trophies >= int(t.min) else Color(1, 1, 1, 0.35)
 		cv.add_child(bd)
-		var tl := UI.label(t.name, 16, UI.NAVY, false)
+		var tl := UI.label(t.name, 19, UI.NAVY, false)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(tl)
 		var ml := UI.label("%d kupa" % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
@@ -846,7 +850,7 @@ func _open_settings() -> void:
 		Profile.save())
 	fr.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(fr)
-	var hint := UI.label("Serbest: ekranın soluna nereye dokunursan joystick orada açılır.", 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	var hint := UI.label("Serbest: ekranın soluna nereye dokunursan joystick orada açılır.", 19, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(hint)

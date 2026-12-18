@@ -92,7 +92,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_timer = UI.label("", 22, Color.WHITE, false)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_timer)
-	_round = UI.label("", 11, Color(1, 1, 1, 0.6), false)
+	_round = UI.label("", 18, Color(1, 1, 1, 0.6), false)
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_round)
 	midp.add_child(mid)
@@ -113,7 +113,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	track.add_child(_time_bar)
 	board.add_child(track)
 	_root.add_child(board)
-	var mode := UI.label(mode_name, 13, Color(1, 1, 1, 0.85), false)
+	var mode := UI.label(mode_name, 16, Color(1, 1, 1, 0.85), false)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	mode.offset_top = 54
@@ -163,7 +163,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_banner)
 	# Bilgi yazıları: sağ üstte, rakip kartının altında küçük ve geçici
-	_hint = UI.label("", 14, Color.WHITE, false)
+	_hint = UI.label("", 18, Color.WHITE, false)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.custom_minimum_size = Vector2(240, 0)
