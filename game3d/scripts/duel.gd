@@ -39,6 +39,7 @@ func _ready() -> void:
 	cam.fov = 62
 	add_child(cam)
 	hud = HUD.new()
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	hud.setup(player_look, enemy_look, MODE_NAME)
 	hud.emote_pressed.connect(func(e): player.show_emote(e))
@@ -46,7 +47,7 @@ func _ready() -> void:
 	hud.jump_pressed.connect(_on_jump)
 	hud.attack_pressed.connect(_on_attack)
 	hud.restart_pressed.connect(restart_match)
-	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; exit_to_menu.emit())
+	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; get_tree().paused = false; exit_to_menu.emit())
 	_reset_round()
 	_update_camera(1.0, true)
 

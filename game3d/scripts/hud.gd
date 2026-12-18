@@ -17,7 +17,10 @@ var stick: VirtualStick
 var _root: Control
 var _p_hp: Hearts
 var _e_hp: Hearts
-var _score: Label
+var _score_p: Label
+var _score_e: Label
+var _time_bar: ColorRect
+var _pause_layer: Control
 var _round: Label
 var _timer: Label
 var _banner: Label
@@ -38,58 +41,94 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	# --- Üst orta: Kırmızı vs Mavi / mod / skor
-	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	center.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	center.offset_top = 8
-	center.add_theme_constant_override("separation", -8)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vs := HBoxContainer.new()
-	vs.alignment = BoxContainer.ALIGNMENT_CENTER
-	vs.add_theme_constant_override("separation", 18)
-	vs.add_child(UI.label("Kırmızı", 50, UI.RED))
-	vs.add_child(UI.label("vs", 40))
-	vs.add_child(UI.label("Mavi", 50, UI.BLUE))
-	center.add_child(vs)
-	var mode := UI.label(mode_name, 34)
+	# --- Üst orta: skor tabelası
+	var board := PanelContainer.new()
+	var bs := UI.box(Color("15121c"), 34, 0)
+	bs.set_border_width_all(3)
+	bs.border_color = Color("3a3346")
+	bs.content_margin_left = 16
+	bs.content_margin_right = 16
+	bs.content_margin_top = 10
+	bs.content_margin_bottom = 8
+	board.add_theme_stylebox_override("panel", bs)
+	board.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	board.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	board.offset_top = 12
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bcol := VBoxContainer.new()
+	bcol.add_theme_constant_override("separation", 6)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 14)
+	brow.add_child(Avatar.new(player_look, UI.RED, true))
+	brow.add_child(UI.label(Profile.player_name.to_upper(), 30, Color.WHITE, false))
+	_score_p = _score_box()
+	brow.add_child(_score_p.get_parent())
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", -6)
+	mid.custom_minimum_size = Vector2(120, 0)
+	_timer = UI.label("", 34, UI.GOLD, false)
+	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_timer)
+	_round = UI.label("", 18, Color(1, 1, 1, 0.75), false)
+	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_round)
+	brow.add_child(mid)
+	_score_e = _score_box()
+	brow.add_child(_score_e.get_parent())
+	brow.add_child(UI.label("BOT", 30, Color.WHITE, false))
+	brow.add_child(Avatar.new(enemy_look, UI.BLUE, false))
+	bcol.add_child(brow)
+	# Kalan süre çubuğu
+	var track := Control.new()
+	track.custom_minimum_size = Vector2(0, 6)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_bar = ColorRect.new()
+	_time_bar.color = UI.GOLD
+	_time_bar.anchor_left = 0.2
+	_time_bar.anchor_right = 0.8
+	_time_bar.anchor_bottom = 1.0
+	track.add_child(_time_bar)
+	bcol.add_child(track)
+	board.add_child(bcol)
+	_root.add_child(board)
+	var mode := UI.label(mode_name, 26)
+	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	mode.offset_top = 128
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	center.add_child(mode)
-	_score = UI.label("", 40, ACCENT)
-	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	center.add_child(_score)
-	_root.add_child(center)
+	_root.add_child(mode)
 
-	# --- Sol üst: çıkış + oyuncu
-	var left := HBoxContainer.new()
+	# --- Sol üst: çıkış + oyuncu kartı
+	var left := VBoxContainer.new()
 	left.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	left.offset_left = 24
-	left.offset_top = 20
-	left.add_theme_constant_override("separation", 16)
-	var close := UI.button("X", UI.CREAM, UI.DARK, "", "", 26)
-	close.custom_minimum_size = Vector2(64, 64)
+	left.offset_top = 16
+	left.add_theme_constant_override("separation", 10)
+	var close := UI.button("X", Color("2a2433"), Color.WHITE, "", "", 26)
+	close.custom_minimum_size = Vector2(76, 76)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): menu_pressed.emit())
 	left.add_child(close)
-	var lp := _panel("%s (Sen)" % player_look.name, player_look.color, UI.RED, false)
+	var lp := _chip(player_look, UI.RED, false)
 	_p_hp = lp.get_meta("hearts")
 	left.add_child(lp)
 	_root.add_child(left)
 
-	# --- Sağ üst: raunt, süre, rakip
+	# --- Sağ üst: duraklat + rakip kartı
 	var right := VBoxContainer.new()
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.offset_right = -24
-	right.offset_top = 14
+	right.offset_top = 16
 	right.alignment = BoxContainer.ALIGNMENT_BEGIN
-	right.add_theme_constant_override("separation", -6)
-	_round = UI.label("", 30)
-	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_round)
-	_timer = UI.label("", 26, Color(1, 1, 1, 0.9))
-	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_timer)
-	var rp := _panel(enemy_look.name, enemy_look.color, UI.BLUE, true)
+	right.add_theme_constant_override("separation", 10)
+	var pause := PauseBtn.new()
+	pause.custom_minimum_size = Vector2(76, 76)
+	pause.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pause.pressed.connect(_toggle_pause)
+	right.add_child(pause)
+	var rp := _chip(enemy_look, UI.BLUE, true)
 	_e_hp = rp.get_meta("hearts")
 	right.add_child(rp)
 	_root.add_child(right)
@@ -196,6 +235,97 @@ func _panel(title: String, color: Color, team: Color, align_end: bool) -> VBoxCo
 
 
 ## Paket varsa emote butonlarını, yoksa "Satın Al · fiyat 200" butonunu gösterir.
+func _score_box() -> Label:
+	var p := PanelContainer.new()
+	var st := UI.box(Color("0b0910"), 14, 0)
+	st.set_border_width_all(2)
+	st.border_color = Color("3a3346")
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
+	p.add_theme_stylebox_override("panel", st)
+	var l := UI.label("0", 50, Color.WHITE, false)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(36, 0)
+	p.add_child(l)
+	return l
+
+
+## Futbol oyunundaki oyuncu kartı gibi: avatar + isim + canlar.
+func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
+	var chip := PanelContainer.new()
+	var cs := UI.box(Color("15121c", 0.88), 22, 0)
+	cs.set_border_width_all(2)
+	cs.border_color = Color("3a3346")
+	cs.content_margin_top = 6
+	cs.content_margin_bottom = 6
+	cs.content_margin_left = 10
+	cs.content_margin_right = 16
+	chip.add_theme_stylebox_override("panel", cs)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var av := Avatar.new(look, team, false)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -2)
+	var name := UI.label(look.name + ("" if align_end else " (Sen)"), 26, Color.WHITE, false)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(name)
+	var h := Hearts.new()
+	h.color = look.color
+	h.align_end = align_end
+	h.custom_minimum_size = Vector2(150, 40)
+	col.add_child(h)
+	if align_end:
+		row.add_child(col)
+		row.add_child(av)
+	else:
+		row.add_child(av)
+		row.add_child(col)
+	chip.add_child(row)
+	chip.set_meta("hearts", h)
+	return chip
+
+
+func _toggle_pause() -> void:
+	var tree := get_tree()
+	if tree.paused:
+		tree.paused = false
+		if _pause_layer:
+			_pause_layer.queue_free()
+			_pause_layer = null
+		return
+	tree.paused = true
+	_pause_layer = ColorRect.new()
+	_pause_layer.color = Color(0.05, 0.03, 0.08, 0.6)
+	_pause_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_pause_layer)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 22)
+	var t := UI.label("DURAKLATILDI", 72, UI.GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var cont := UI.button("DEVAM ET", UI.MINT, Color("1e4a3c"), "", "", 40)
+	cont.pressed.connect(_toggle_pause)
+	v.add_child(cont)
+	var again := UI.button("BAŞTAN BAŞLA", UI.GOLD, UI.DARK, "", "", 32)
+	again.pressed.connect(func():
+		_toggle_pause()
+		restart_pressed.emit())
+	v.add_child(again)
+	var menu := UI.button("MENÜYE DÖN", UI.CREAM, UI.DARK, "", "house", 32)
+	menu.pressed.connect(func():
+		_toggle_pause()
+		menu_pressed.emit())
+	v.add_child(menu)
+	_pause_layer.add_child(v)
+
+
 func refresh_shop() -> void:
 	_gems.text = str(Profile.diamonds)
 	for c in _shop_box.get_children():
@@ -226,16 +356,21 @@ func refresh_shop() -> void:
 
 
 func set_score(p: int, e: int) -> void:
-	_score.text = "%d - %d" % [p, e]
+	_score_p.text = str(p)
+	_score_e.text = str(e)
 
 
 func set_round(n: int, total: int) -> void:
-	_round.text = "%d/%d" % [n, total]
+	_round.text = "● RAUNT %d/%d" % [n, total] if UI.font().has_char(0x25CF) else "RAUNT %d/%d" % [n, total]
 
 
 func set_timer(sec: float) -> void:
 	var s := int(ceil(max(sec, 0.0)))
 	_timer.text = "%d:%02d" % [s / 60, s % 60]
+	var f := clampf(sec / 40.0, 0.0, 1.0)
+	_time_bar.anchor_left = 0.5 - f * 0.45
+	_time_bar.anchor_right = 0.5 + f * 0.45
+	_time_bar.color = UI.GOLD if sec > 10.0 else UI.RED
 
 
 func set_hp(p: int, e: int) -> void:
@@ -265,6 +400,78 @@ func toast(text: String) -> void:
 func show_end(visible_: bool) -> void:
 	_end_box.visible = visible_
 	_controls.visible = not visible_
+
+
+## Yuvarlak avatar: takım renginde halka + karakter rengi + piksel yüz.
+class Avatar extends Control:
+	var look: Dictionary
+	var ring: Color
+	var alien := false
+
+	func _init(p_look: Dictionary, p_ring: Color, p_alien: bool) -> void:
+		look = p_look
+		ring = p_ring
+		alien = p_alien
+		custom_minimum_size = Vector2(66, 66)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0
+		draw_circle(c, r, Color("1f1424"))
+		draw_circle(c, r - 3, ring)
+		draw_circle(c, r - 8, Color("1f1424"))
+		if alien:
+			draw_circle(c, r - 10, Color("b9e6b4"))
+			var tex := Pixel.icon("alien")
+			var s := (r - 12) * 1.6
+			draw_texture_rect(tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false)
+			return
+		draw_circle(c, r - 10, look.color)
+		# Piksel yüz: düğme gözler + yanaklar + ağız
+		var u := (r - 10) / 6.0
+		for sx in [-1.0, 1.0]:
+			var e := c + Vector2(sx * 2.0 * u, -0.6 * u)
+			draw_rect(Rect2(e - Vector2(u, u), Vector2(u * 2, u * 2)), Color("1f1424"))
+			draw_rect(Rect2(e - Vector2(u, u), Vector2(u * 0.8, u * 0.8)), Color.WHITE)
+			draw_rect(Rect2(c + Vector2(sx * 3.4 * u - u * 0.7, 1.0 * u), Vector2(u * 1.4, u * 0.8)), Color("ff8fb0"))
+		draw_rect(Rect2(c + Vector2(-u, 1.6 * u), Vector2(u * 2, u * 0.6)), Color("1f1424"))
+
+
+## Altın çerçeveli kare duraklat butonu.
+class PauseBtn extends Control:
+	signal pressed
+	var _down := false
+
+	func _init() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _gui_input(event: InputEvent) -> void:
+		var d := _down
+		if event is InputEventScreenTouch:
+			d = event.pressed
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			d = event.pressed
+		if d and not _down:
+			pressed.emit()
+		if d != _down:
+			_down = d
+			queue_redraw()
+		accept_event()
+
+	func _draw() -> void:
+		var off := Vector2(0, 3) if _down else Vector2.ZERO
+		var r := Rect2(Vector2(4, 4) + off, size - Vector2(8, 10))
+		draw_rect(Rect2(r.position + Vector2(0, 6 - off.y), r.size), Color("5a3a10"))
+		draw_rect(r, Color("1f1424"))
+		draw_rect(r.grow(-4), Color("f2b630"))
+		draw_rect(r.grow(-9), Color("15121c"))
+		var bw := r.size.x * 0.14
+		var bh := r.size.y * 0.42
+		var cc := r.get_center()
+		for sx in [-1.0, 1.0]:
+			draw_rect(Rect2(cc + Vector2(sx * bw * 0.9 - bw / 2.0, -bh / 2.0), Vector2(bw, bh)), Color.WHITE)
 
 
 ## Kalp şeklinde can göstergesi.
