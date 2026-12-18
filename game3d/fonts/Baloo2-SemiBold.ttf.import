@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://crck1jalvutii"
-path="res://.godot/imported/Fredoka-SemiBold.ttf-4df74b795cf2364b48982385fee57dac.fontdata"
+uid="uid://00u4psiinswo"
+path="res://.godot/imported/Baloo2-SemiBold.ttf-6bb8e934d6c62c052e379159779b7636.fontdata"
 
 [deps]
 
-source_file="res://fonts/Fredoka-SemiBold.ttf"
-dest_files=["res://.godot/imported/Fredoka-SemiBold.ttf-4df74b795cf2364b48982385fee57dac.fontdata"]
+source_file="res://fonts/Baloo2-SemiBold.ttf"
+dest_files=["res://.godot/imported/Baloo2-SemiBold.ttf-6bb8e934d6c62c052e379159779b7636.fontdata"]
 
 [params]
 

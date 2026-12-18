@@ -1,7 +1,7 @@
 class_name UI
 extends RefCounted
 ## EMU Labs görsel dili: krem örgü zemin, logodaki yün renkleri (pembe, mavi,
-## turuncu, yeşil, lacivert), yuvarlak Fredoka yazı, alt dudaklı tombul butonlar.
+## turuncu, yeşil, lacivert), yuvarlak Baloo 2 yazı, alt dudaklı tombul butonlar.
 
 # Marka renkleri (logodan ölçüldü)
 const NAVY := Color("322e4d")
@@ -41,11 +41,12 @@ static func font_bold() -> FontVariation:
 	return _font_bold
 
 
-## Fredoka'nın sabit kalınlık kopyaları; orijinalinde olmayan Ş, ş, Ğ, ğ, İ
-## harfleri bileşik glif olarak eklendi.
+## Yazı tipi: Baloo 2 (SIL OFL). Başlıklar ExtraBold, metinler SemiBold.
 static func _variation(weight: int) -> FontVariation:
 	var f := FontVariation.new()
-	f.base_font = load("res://fonts/Fredoka-Bold.ttf" if weight >= 700 else "res://fonts/Fredoka-SemiBold.ttf")
+	f.base_font = load("res://fonts/Baloo2-ExtraBold.ttf" if weight >= 700 else "res://fonts/Baloo2-SemiBold.ttf")
+	# Baloo'nun satır yüksekliği geniş; arayüzde sıkılaştır
+	f.spacing_top = -int(weight >= 700) * 2
 	return f
 
 

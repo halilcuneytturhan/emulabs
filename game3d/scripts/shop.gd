@@ -35,6 +35,14 @@ const ITEMS := [
 
 const LOOK_PRICE := 500
 
+## Nadirlik: fiyata göre (kart çerçevesi ve rozeti)
+static func rarity(price: int) -> Dictionary:
+	if price >= 600:
+		return {"name": "EFSANE", "color": Color("f7b733")}
+	if price >= 350:
+		return {"name": "EPİK", "color": Color("9b6cf0")}
+	return {"name": "NADİR", "color": Color("3a9be0")}
+
 
 static func item(id: String) -> Dictionary:
 	for it in ITEMS:

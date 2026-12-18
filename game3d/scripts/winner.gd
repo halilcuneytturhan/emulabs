@@ -13,6 +13,8 @@ var player_place := 1          ## oyuncunun sırası (1, 2, 3)
 var party_ids: Array = []
 var party_results: Array = []
 var bonus := 0
+var trophy_delta := 0
+const RoundTrack := preload("res://scripts/round_track.gd")
 
 var _t := 0.0
 var _dancer: Dictionary = {}   ## {root, arms:[L,R], legs:[L,R], crown}
@@ -341,49 +343,139 @@ func _ui() -> void:
 	_title.scale = Vector2.ZERO
 	var tw := _title.create_tween()
 	tw.tween_property(_title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var who: String = champion.name + (" (Sen)" if player_place == 1 else "")
-	var np := UI.pill("trophy", who.to_upper(), false)
-	np.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	np.position = Vector2(-140, 104 + ins.z)
-	np.custom_minimum_size.x = 280
-	root.add_child(np)
-	# Alt kart: turlar + bonus + butonlar
-	var card := PanelContainer.new()
-	var cs := UI.box(Color(UI.NAVY, 0.78), 34, 0)
-	cs.set_content_margin_all(12)
-	card.add_theme_stylebox_override("panel", cs)
-	card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	card.offset_bottom = -24 - ins.w
-	root.add_child(card)
+	# Kurdele: şampiyonun adı
+	var who: String = champion.name.to_upper() + ("  ·  SEN" if player_place == 1 else "")
+	var rib := _Ribbon.new()
+	rib.text = who
+	rib.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	rib.position = Vector2(-230, 116 + ins.z)
+	rib.size = Vector2(460, 64)
+	rib.pivot_offset = rib.size / 2.0
+	root.add_child(rib)
+	rib.scale = Vector2(0.0, 1.0)
+	var rt := rib.create_tween()
+	rt.tween_interval(0.35)
+	rt.tween_property(rib, "scale:x", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# Alt şerit: turlar | rütbe | butonlar
+	var bar := PanelContainer.new()
+	var bs := UI.box(Color(0.1, 0.08, 0.22, 0.82), 36, 0)
+	bs.set_border_width_all(3)
+	bs.border_color = Color(1.0, 0.82, 0.35, 0.6)
+	bs.content_margin_left = 22
+	bs.content_margin_right = 22
+	bs.content_margin_top = 10
+	bs.content_margin_bottom = 10
+	bar.add_theme_stylebox_override("panel", bs)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -16 - ins.w
+	root.add_child(bar)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	card.add_child(h)
-	for i in party_ids.size():
-		var g: Dictionary = MiniGames.info(party_ids[i])
-		var won: bool = party_results[i] if i < party_results.size() else false
-		var chip := PanelContainer.new()
-		var s := UI.box(UI.GREEN if won else Color("e5566b"), 24, 0)
-		s.content_margin_left = 14
-		s.content_margin_right = 16
-		chip.add_theme_stylebox_override("panel", s)
-		var ch := HBoxContainer.new()
-		ch.add_theme_constant_override("separation", 8)
-		var iv := Icons.View.new(g.icon, 24, Color.WHITE)
-		iv.custom_minimum_size = Vector2(24, 24)
-		iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ch.add_child(iv)
-		ch.add_child(UI.label(g.name, 20, Color.WHITE, false))
-		chip.add_child(ch)
-		h.add_child(chip)
-	var place := UI.label("%d. oldun" % player_place + ("  ·  +%d elmas" % bonus if bonus > 0 else ""), 22, Color.WHITE, false)
-	place.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(place)
-	var a := UI.button("YENİ PARTİ", UI.GREEN, Color.WHITE, "", "play", 24)
-	a.custom_minimum_size = Vector2(190, 60)
+	h.add_theme_constant_override("separation", 22)
+	bar.add_child(h)
+	var track := RoundTrack.new()
+	track.custom_minimum_size = Vector2(420, 128)
+	track.n = party_ids.size()
+	track.current = -1
+	track.ids = party_ids.duplicate()
+	track.results = party_results.duplicate()
+	h.add_child(track)
+	h.add_child(_vsep())
+	# Rütbe kartı
+	var rk := HBoxContainer.new()
+	rk.add_theme_constant_override("separation", 12)
+	var badge := Rank.Badge.new(Profile.trophies, 84)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rk.add_child(badge)
+	var rv := VBoxContainer.new()
+	rv.alignment = BoxContainer.ALIGNMENT_CENTER
+	rv.add_theme_constant_override("separation", 0)
+	var tier: Dictionary = Rank.tier(Profile.trophies)
+	rv.add_child(UI.label("%d. OLDUN" % player_place, 26, Color("ffd34d")))
+	rv.add_child(UI.label(tier.name, 22, tier.color.lightened(0.3), false))
+	var tl := UI.label("", 22, Color.WHITE, false)
+	rv.add_child(tl)
+	var pb := _Progress.new()
+	pb.custom_minimum_size = Vector2(170, 12)
+	pb.col = tier.color
+	rv.add_child(pb)
+	rk.add_child(rv)
+	h.add_child(rk)
+	var sign := "+" if trophy_delta >= 0 else ""
+	var extra := ("   +%d elmas" % bonus) if bonus > 0 else ""
+	var tw2 := create_tween()
+	var from := Profile.trophies - trophy_delta
+	tw2.tween_interval(0.8)
+	tw2.tween_method(func(x: float):
+		tl.text = "%d kupa  (%s%d)%s" % [int(x), sign, trophy_delta, extra]
+		pb.value = Rank.progress(int(x))
+		pb.queue_redraw(), float(from), float(Profile.trophies), 1.2)
+	tl.text = "%d kupa" % from
+	pb.value = Rank.progress(from)
+	h.add_child(_vsep())
+	var btns := VBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 8)
+	var a := UI.button("YENİ PARTİ", UI.GREEN, Color.WHITE, "", "play", 26)
+	a.custom_minimum_size = Vector2(210, 64)
 	a.pressed.connect(func(): again.emit())
-	h.add_child(a)
-	var m := UI.icon_button("home", UI.PAPER, UI.NAVY, 60)
+	btns.add_child(a)
+	var m := UI.button("Ana Menü", UI.PAPER, UI.NAVY, "", "home", 20)
+	m.custom_minimum_size = Vector2(210, 48)
 	m.pressed.connect(func(): to_menu.emit())
-	h.add_child(m)
+	btns.add_child(m)
+	h.add_child(btns)
+
+
+func _vsep() -> Control:
+	var r := ColorRect.new()
+	r.color = Color(1, 1, 1, 0.15)
+	r.custom_minimum_size = Vector2(2, 100)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
+## Kurdele şerit: ortada isim, iki yanda katlanmış uçlar.
+class _Ribbon extends Control:
+	var text := ""
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var pink := UI.PINK
+		var dk := pink.darkened(0.35)
+		# Uçlar (arkada)
+		for sgn in [-1.0, 1.0]:
+			var x0: float = w / 2.0 + sgn * (w / 2.0 - 30)
+			var x1: float = x0 + sgn * 60
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, 14), Vector2(x1, 14), Vector2(x1 - sgn * 18, h / 2.0 + 7), Vector2(x1, h), Vector2(x0, h)]), dk)
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, h - 6), Vector2(x0 - sgn * 18, h - 6), Vector2(x0, h + 6)]), dk.darkened(0.3))
+		draw_rect(Rect2(Vector2(14, 4), Vector2(w - 28, h - 10)), UI.NAVY)
+		draw_rect(Rect2(Vector2(18, 0), Vector2(w - 36, h - 10)), pink)
+		draw_rect(Rect2(Vector2(18, 4), Vector2(w - 36, 4)), Color(1, 1, 1, 0.35))
+		var f := UI.font_bold()
+		var fs := 34
+		while fs > 18 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 70:
+			fs -= 2
+		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p := Vector2((w - tw) / 2.0, (h - 10) / 2.0 + fs * 0.36)
+		draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UI.NAVY)
+		draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+
+
+class _Progress extends Control:
+	var value := 0.0
+	var col := Color.WHITE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.15)
+		sb.set_corner_radius_all(int(size.y / 2))
+		draw_style_box(sb, r)
+		if value > 0.01:
+			var sb2 := sb.duplicate()
+			sb2.bg_color = col
+			draw_style_box(sb2, Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * value), size.y)))

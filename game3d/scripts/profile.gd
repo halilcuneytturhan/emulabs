@@ -17,6 +17,12 @@ static var wins := 0
 static var outfit := {}          ## slot -> ürün id
 static var owned: Array = []       ## alınan ürünler
 static var owned_looks: Array = [] ## satın alınan karakter adları
+static var stick_sens := 1.0     ## 0.6 .. 1.6
+static var stick_size := 1.0     ## 0.8 .. 1.3
+static var stick_dead := 0.12    ## ölü bölge
+static var stick_float := false  ## dokunduğun yerde beliren joystick
+static var trophies := 0
+static var clan := {}             ## {name, tag, icon, color, code}
 static var _loaded := false
 
 
@@ -37,6 +43,12 @@ static func load_data() -> void:
 	played = cfg.get_value("p", "played", played)
 	wins = cfg.get_value("p", "wins", wins)
 	outfit = cfg.get_value("p", "outfit", outfit)
+	trophies = cfg.get_value("p", "trophies", trophies)
+	clan = cfg.get_value("p", "clan", clan)
+	stick_sens = cfg.get_value("p", "stick_sens", stick_sens)
+	stick_size = cfg.get_value("p", "stick_size", stick_size)
+	stick_dead = cfg.get_value("p", "stick_dead", stick_dead)
+	stick_float = cfg.get_value("p", "stick_float", stick_float)
 	owned = cfg.get_value("p", "owned", owned)
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 
@@ -52,6 +64,12 @@ static func save() -> void:
 	cfg.set_value("p", "played", played)
 	cfg.set_value("p", "wins", wins)
 	cfg.set_value("p", "outfit", outfit)
+	cfg.set_value("p", "trophies", trophies)
+	cfg.set_value("p", "clan", clan)
+	cfg.set_value("p", "stick_sens", stick_sens)
+	cfg.set_value("p", "stick_size", stick_size)
+	cfg.set_value("p", "stick_dead", stick_dead)
+	cfg.set_value("p", "stick_float", stick_float)
 	cfg.set_value("p", "owned", owned)
 	cfg.set_value("p", "owned_looks", owned_looks)
 	cfg.save(PATH)
@@ -118,3 +136,12 @@ static func buy_look(i: int) -> bool:
 	owned_looks.append(Plush.LOOKS[i].name)
 	save()
 	return true
+
+
+## Parti sonucu: sıraya göre kupa. Değişimi döndürür.
+static func add_party_place(place: int) -> int:
+	var g: int = Rank.GAIN[clampi(place - 1, 0, 2)]
+	var before := trophies
+	trophies = maxi(0, trophies + g)
+	save()
+	return trophies - before

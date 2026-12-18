@@ -195,11 +195,22 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_controls)
 	stick = VirtualStick.new()
+	var ss := 260.0 * Profile.stick_size
 	stick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	stick.offset_left = 50
-	stick.offset_top = -310
-	stick.offset_right = 310
+	stick.offset_top = -50 - ss
+	stick.offset_right = 50 + ss
 	stick.offset_bottom = -50
+	if Profile.stick_float:
+		# Serbest joystick: ekranın sol yarısında nereye dokunursan orada belirir
+		stick.floating = true
+		stick.home_size = ss
+		stick.anchor_top = 0.3
+		stick.anchor_right = 0.45
+		stick.offset_top = 0
+		stick.offset_right = 0
+		stick.offset_left = 0
+		stick.offset_bottom = 0
 	_controls.add_child(stick)
 	var jump := TouchBtn.new("ZIPLA", "green", 66.0, "jump", true)
 	jump.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -538,14 +549,32 @@ class Hearts extends Control:
 ## Sanal joystick: zeytin yeşili piksel çerçeve + altın top (dokunmatik + fare).
 class VirtualStick extends Control:
 	var vector := Vector2.ZERO
+	var floating := false
+	var home_size := 260.0
 	var _touch := -2
 	var _knob := Vector2.ZERO
+	var _center := Vector2.ZERO
+
+	func _ready() -> void:
+		resized.connect(_home)
+		_home()
+
+	func _home() -> void:
+		if floating:
+			_center = Vector2(50 + home_size / 2.0, size.y - 50 - home_size / 2.0)
+		else:
+			_center = size / 2.0
+		queue_redraw()
+
+	func _radius() -> float:
+		return (home_size if floating else size.x) * 0.46
 
 	func _gui_input(event: InputEvent) -> void:
+		var start := false
 		if event is InputEventScreenTouch:
 			if event.pressed and _touch == -2:
 				_touch = event.index
-				_set_knob(event.position)
+				start = true
 			elif not event.pressed and event.index == _touch:
 				_release()
 		elif event is InputEventScreenDrag and event.index == _touch:
@@ -553,55 +582,81 @@ class VirtualStick extends Control:
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_touch = -1
-				_set_knob(event.position)
+				start = true
 			elif _touch == -1:
 				_release()
 		elif event is InputEventMouseMotion and _touch == -1:
 			_set_knob(event.position)
+		if start:
+			if floating:
+				_center = event.position
+			_set_knob(event.position)
 		accept_event()
 
+	## Hassasiyet: aynı itme miktarında daha hızlı tepki; ölü bölge küçük titremeleri yok sayar.
 	func _set_knob(p: Vector2) -> void:
-		var c := size / 2.0
-		var r := size.x * 0.3
-		_knob = (p - c).limit_length(r)
-		vector = Vector2(_knob.x, -_knob.y) / r
+		var r := _radius() * 0.65
+		_knob = (p - _center).limit_length(r)
+		var v := Vector2(_knob.x, -_knob.y) / r
+		var m := v.length()
+		var dz := Profile.stick_dead
+		if m < dz:
+			vector = Vector2.ZERO
+		else:
+			var k := clampf((m - dz) / (1.0 - dz) * Profile.stick_sens, 0.0, 1.0)
+			vector = v.normalized() * k
 		queue_redraw()
 
 	func _release() -> void:
 		_touch = -2
 		_knob = Vector2.ZERO
 		vector = Vector2.ZERO
-		queue_redraw()
+		_home()
 
 	func _draw() -> void:
-		var c := size / 2.0
-		var R := size.x * 0.46
+		var c := _center
+		var R := _radius()
 		var held := _touch != -2
-		# Taban: yarı saydam krem örgü disk + lacivert halka
-		draw_circle(c + Vector2(0, 6), R, Color(0.1, 0.08, 0.15, 0.18))
-		draw_circle(c, R, Color(1.0, 0.98, 0.94, 0.62))
-		draw_arc(c, R - 3.0, 0, TAU, 64, Color(UI.NAVY, 0.55), 5.0, true)
-		draw_arc(c, R * 0.7, 0, TAU, 48, Color(UI.NAVY, 0.14), 3.0, true)
-		# Yön okları
+		var a_base := 0.85 if held or not floating else 0.55
+		# Gölge + lacivert dış çerçeve + krem iç (cam hissi)
+		draw_circle(c + Vector2(0, 8), R + 6, Color(0.08, 0.06, 0.14, 0.22 * a_base))
+		draw_circle(c, R + 6, Color(UI.NAVY, 0.85 * a_base))
+		draw_circle(c, R, Color(1.0, 0.98, 0.94, 0.55 * a_base))
+		draw_circle(c, R * 0.72, Color(1, 1, 1, 0.18 * a_base))
+		draw_arc(c, R - 2.0, PI * 1.08, PI * 1.92, 32, Color(1, 1, 1, 0.55 * a_base), 4.0, true)
+		# Örgü dikiş halkası (kesik çizgi)
+		for i in 28:
+			var a := TAU * i / 28.0
+			var p1 := c + Vector2(cos(a), sin(a)) * R * 0.86
+			draw_line(p1, p1 + Vector2(cos(a + 1.2), sin(a + 1.2)) * R * 0.06, Color(UI.NAVY, 0.22 * a_base), 3.0, true)
+		# Yön okları (chevron)
 		for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			var p: Vector2 = c + d * R * 0.84
+			var p: Vector2 = c + d * R * 0.66
 			var side: Vector2 = Vector2(-d.y, d.x)
-			draw_colored_polygon(PackedVector2Array([p + d * R * 0.07, p - d * R * 0.03 + side * R * 0.08, p - d * R * 0.03 - side * R * 0.08]), Color(UI.NAVY, 0.45))
-		# Basılı yöndeki vurgu yayı
+			var on := held and _knob.length() > 6.0 and _knob.normalized().dot(d) > 0.7
+			var col := UI.GREEN if on else Color(UI.NAVY, 0.45 * a_base)
+			draw_polyline(PackedVector2Array([p - d * R * 0.05 + side * R * 0.09, p + d * R * 0.05, p - d * R * 0.05 - side * R * 0.09]), col, 6.0, true)
 		if held and _knob.length() > 4.0:
-			var a := _knob.angle()
-			draw_arc(c, R - 3.0, a - 0.5, a + 0.5, 16, UI.GREEN, 8.0, true)
-		# Yumak topuz (analog: konum = itme miktarı)
+			var ang := _knob.angle()
+			draw_arc(c, R + 2.0, ang - 0.55, ang + 0.55, 18, UI.GREEN, 9.0, true)
+		# Topuz: parlak yün yumağı
 		var k := c + _knob
-		var kr := R * (0.4 if held else 0.42)
-		draw_circle(k + Vector2(0, 6), kr, UI.SKY.darkened(0.3))
-		draw_circle(k, kr, UI.SKY)
-		# yün sarım çizgileri
-		for i in 3:
-			var off := (i - 1) * kr * 0.38
-			draw_arc(k + Vector2(off, -off * 0.3), kr * 0.82, PI * 0.15, PI * 0.85, 18, Color(1, 1, 1, 0.22), 4.0, true)
-		draw_arc(k, kr - 1.5, 0, TAU, 40, UI.SKY.lightened(0.25), 3.0, true)
-		draw_circle(k + Vector2(-kr * 0.35, -kr * 0.38), kr * 0.18, Color(1, 1, 1, 0.55))
+		var kr := R * 0.42
+		draw_circle(k + Vector2(0, 7), kr, Color(0.08, 0.06, 0.14, 0.3))
+		draw_circle(k, kr, UI.SKY.darkened(0.25))
+		draw_circle(k + Vector2(0, -2), kr * 0.94, UI.SKY)
+		for i in 4:
+			var off := (i - 1.5) * kr * 0.3
+			draw_arc(k + Vector2(off, -off * 0.4), kr * 0.78, PI * 0.12, PI * 0.88, 18, Color(1, 1, 1, 0.2), 3.5, true)
+		draw_arc(k, kr - 1.5, 0, TAU, 40, UI.NAVY.lerp(UI.SKY, 0.4), 3.0, true)
+		_ellipse(k + Vector2(-kr * 0.28, -kr * 0.42), Vector2(kr * 0.42, kr * 0.2), Color(1, 1, 1, 0.55))
+
+	func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 24:
+			var a := TAU * i / 24.0
+			pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+		draw_colored_polygon(pts, col)
 
 
 ## Piksel buton: renkli disk + piksel ikon + kenarlı yazı.
@@ -637,20 +692,44 @@ class TouchBtn extends Control:
 
 	func _draw() -> void:
 		var col: Color = {"green": UI.GREEN, "gold": UI.ORANGE, "red": UI.PINK, "blue": UI.SKY, "olive": UI.NAVY}.get(pal, UI.ORANGE)
-		var shift := Vector2(0, 5) if _down else Vector2.ZERO
-		var c := size / 2.0 + shift
-		draw_circle(size / 2.0 + Vector2(0, 7), radius, Color(0.1, 0.08, 0.15, 0.2))
-		if not _down:
-			draw_circle(size / 2.0 + Vector2(0, 6), radius, col.darkened(0.28))
-		draw_circle(c, radius, col if not _down else col.darkened(0.05))
-		draw_arc(c, radius - 4.0, PI * 1.1, PI * 1.9, 24, Color(1, 1, 1, 0.35), 5.0, true)
-		draw_arc(c, radius - 1.0, 0, TAU, 48, col.darkened(0.15), 3.0, true)
+		var press := 4.0 if _down else 0.0
+		var r := radius * (0.95 if _down else 1.0)
+		var base := size / 2.0 - Vector2(0, 8)
+		var c := base + Vector2(0, press)
+		# Yumuşak gölge + lacivert çerçeve (marka çerçevesi) + alt dudak
+		draw_circle(base + Vector2(0, 12), r + 8, Color(0.08, 0.06, 0.14, 0.25))
+		draw_circle(base + Vector2(0, 7), r + 7, UI.NAVY.darkened(0.25))
+		draw_circle(c, r + 7, UI.NAVY)
+		draw_circle(c, r + 2, Color(1, 1, 1, 0.9))
+		# Gövde: kenardan ortaya açılan degrade
+		var steps := 10
+		for k in steps:
+			var t := float(k) / steps
+			draw_circle(c + Vector2(0, t * r * 0.12), r * (1.0 - t * 0.55), col.darkened(0.22 * (1.0 - t)).lightened(0.12 * t))
+		# İç dikiş halkası
+		for i in 32:
+			var a := TAU * i / 32.0
+			var p1 := c + Vector2(cos(a), sin(a)) * r * 0.84
+			draw_line(p1, p1 + Vector2(cos(a + 1.3), sin(a + 1.3)) * r * 0.07, Color(1, 1, 1, 0.35), 2.5, true)
+		# Cam parlaması (üstte yarım elips)
+		var gl := PackedVector2Array()
+		for i in 25:
+			var a := PI + PI * i / 24.0
+			gl.append(c + Vector2(cos(a) * r * 0.72, sin(a) * r * 0.5 - r * 0.22))
+		draw_colored_polygon(gl, Color(1, 1, 1, 0.22 if not _down else 0.12))
 		if icon_name != "":
 			var n: String = {"chest": "bag", "coin": "star", "swords": "spear", "alien": "person"}.get(icon_name, icon_name)
-			Icons.draw(self, n, c - Vector2(0, radius * 0.16), radius * 0.78, Color.WHITE)
+			Icons.draw(self, n, c + Vector2(0, 3), radius * 0.72, Color(0.08, 0.06, 0.14, 0.25))
+			Icons.draw(self, n, c, radius * 0.72, Color.WHITE)
+		# Etiket: alt kenarda lacivert hap
 		var f := UI.font_bold()
-		var fs := int(radius * 0.27)
+		var fs := int(clampf(radius * 0.26, 18, 26))
 		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var pos := c + Vector2(-w / 2.0, radius * 0.6)
-		draw_string_outline(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, col.darkened(0.45))
-		draw_string(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		var pill := Rect2(c + Vector2(-w / 2.0 - 14, r - 4), Vector2(w + 28, fs + 12))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UI.NAVY
+		sb.set_corner_radius_all(int(pill.size.y / 2))
+		sb.border_color = Color.WHITE
+		sb.set_border_width_all(3)
+		draw_style_box(sb, pill)
+		draw_string(f, Vector2(pill.position.x + 14, pill.position.y + fs + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)

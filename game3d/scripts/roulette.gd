@@ -15,6 +15,7 @@ var mode_icon := "person"
 var exclude: Array = []      ## önceki turlarda çıkan oyunlar
 var history: Array = []      ## [{id, won}]
 var autopilot := false
+const RoundTrack := preload("res://scripts/round_track.gd")
 
 var _target := ""
 var _strip: Control
@@ -108,15 +109,16 @@ func _ready() -> void:
 	frame.add_child(mark)
 	_mark = mark
 	# Önceki turlar
-	var hist := HBoxContainer.new()
-	hist.add_theme_constant_override("separation", 18)
-	hist.alignment = BoxContainer.ALIGNMENT_CENTER
-	hist.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hist.position = Vector2(-400, -125)
-	hist.size = Vector2(800, 100)
-	root.add_child(hist)
-	for i in round_n:
-		hist.add_child(_round_chip(i))
+	var track := RoundTrack.new()
+	track.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	track.position = Vector2(-330, -138)
+	track.size = Vector2(660, 130)
+	track.n = round_n
+	track.current = round_i
+	for h in history:
+		track.ids.append(h.id)
+		track.results.append(h.won)
+	root.add_child(track)
 	# Dönüş animasyonu
 	await get_tree().process_frame
 	var center := frame.size.x / 2.0
@@ -156,11 +158,8 @@ func _ready() -> void:
 	var g: Dictionary = MiniGames.info(_target)
 	title.text = g.name.to_upper()
 	title.add_theme_font_size_override("font_size", 76)
-	var chip: Control = hist.get_child(round_i)
-	chip.queue_free()
-	var nc := _round_chip(round_i, _target)
-	hist.add_child(nc)
-	hist.move_child(nc, round_i)
+	track.ids.append(_target)
+	track.reveal()
 	await get_tree().create_timer(0.6 if autopilot else 1.8).timeout
 	done.emit(_target)
 

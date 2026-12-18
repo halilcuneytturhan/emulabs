@@ -113,7 +113,11 @@ static func build_body(root: Node3D, look: Dictionary) -> Dictionary:
 	_build_stitches(root, base)
 	var outfit: Dictionary = look.get("outfit", {})
 	if outfit.get("hat", "") != "":
-		fashion_hat(root, Shop.item(outfit.hat))
+		# Şapka türe göre oturtulur (kurbağanın gözleri, tilkinin kulakları)
+		var hat_root := Node3D.new()
+		hat_root.position.y = {"kurbaga": 0.2, "tilki": 0.06, "ayi": 0.03}.get(look.species, 0.0)
+		root.add_child(hat_root)
+		fashion_hat(hat_root, Shop.item(outfit.hat))
 	else:
 		_build_hat(root, look)
 	if outfit.get("glasses", "") != "":
@@ -331,7 +335,7 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 			for i in 22:
 				var a := TAU * i / 22.0
 				add_mesh(n, sphere(0.06), g, Vector3(sin(a) * 0.62, 0, cos(a) * 0.62), Vector3.ZERO, Vector3(1.4, 0.8, 0.9))
-			add_mesh(n, cylinder(0.12, 0.04), g, Vector3(0, -0.16, -0.66), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.12, 0.04), g, Vector3(0, -0.16, -0.7), Vector3(PI / 2 - 0.3, 0, 0))
 		"inci":
 			var pm := flat(c1, 0.15)
 			pm.metallic = 0.2
@@ -345,11 +349,11 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 			t.inner_radius = 0.6
 			t.outer_radius = 0.635
 			add_mesh(n, t, g2)
-			add_mesh(n, cylinder(0.16, 0.05), g2, Vector3(0, -0.2, -0.66), Vector3(PI / 2 - 0.3, 0, 0))
-			add_mesh(n, cylinder(0.1, 0.055), flat(c2, 0.4), Vector3(0, -0.2, -0.665), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.16, 0.05), g2, Vector3(0, -0.2, -0.72), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.1, 0.055), flat(c2, 0.4), Vector3(0, -0.2, -0.725), Vector3(PI / 2 - 0.3, 0, 0))
 			for k in 4:
 				var a2 := TAU * k / 4.0 + PI / 4
-				add_mesh(n, cylinder(0.018, 0.06), g2, Vector3(cos(a2) * 0.04, -0.2 + sin(a2) * 0.04, -0.69), Vector3(PI / 2 - 0.3, 0, 0))
+				add_mesh(n, cylinder(0.018, 0.06), g2, Vector3(cos(a2) * 0.04, -0.2 + sin(a2) * 0.04, -0.75), Vector3(PI / 2 - 0.3, 0, 0))
 
 
 ## Kol saati: bileğe takılır. parent = kol düğümü, pos = bilek (kol yerel).
@@ -361,12 +365,13 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	var c2: Color = it.c2
 	var band := TorusMesh.new()
 	band.inner_radius = 0.1
-	band.outer_radius = 0.15
+	band.outer_radius = 0.17
 	add_mesh(parent, band, shiny(c1), pos)
 	var face := Node3D.new()
 	face.position = pos + Vector3(side * 0.14, 0, 0)
 	face.rotation.z = side * PI / 2
 	parent.add_child(face)
+	face.scale = Vector3.ONE * 1.35
 	add_mesh(face, cylinder(0.1, 0.06), shiny(c1), Vector3.ZERO)
 	var dial := flat(c2, 0.3)
 	dial.emission_enabled = true

@@ -198,7 +198,7 @@ func _first_locked() -> int:
 
 func _card_shell(brand_name: String, city: String, col: Color, accent: Color, sel: bool) -> Array:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(200, 196)
+	b.custom_minimum_size = Vector2(200, 210)
 	var st := UI.box(Color("fffaf0"), 24, 5, Color("e2d6c0"))
 	st.set_border_width_all(3)
 	st.border_color = UI.ORANGE if sel else Color("e8dcc6")
@@ -237,12 +237,23 @@ func _item_card(it: Dictionary) -> Button:
 	var v: VBoxContainer = r[1]
 	var icon := _ItemIcon.new()
 	icon.item = it
-	icon.custom_minimum_size = Vector2(0, 86)
+	icon.custom_minimum_size = Vector2(0, 70)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
+	var rar := Shop.rarity(int(it.price))
+	var rp := PanelContainer.new()
+	var rs := UI.box(rar.color, 12, 0)
+	rs.content_margin_left = 10
+	rs.content_margin_right = 10
+	rp.add_theme_stylebox_override("panel", rs)
+	rp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rp.add_child(UI.label(rar.name, 13, Color.WHITE, false))
+	v.add_child(rp)
 	var nl := UI.label(it.name, 19, UI.NAVY, false)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nl)
+	b.set_meta("rarity", rar.color)
 	v.add_child(_price_row(int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
 	b.set_meta("id", it.id)
 	var iid: String = it.id
@@ -289,7 +300,10 @@ func _select(id: String) -> void:
 	for c in _grid.get_children():
 		if c.has_meta("id"):
 			var st: StyleBoxFlat = (c as Button).get_theme_stylebox("normal").duplicate()
-			st.border_color = UI.ORANGE if c.get_meta("id") == id else Color("e8dcc6")
+			var rc: Color = c.get_meta("rarity", Color("e8dcc6"))
+			st.border_color = UI.ORANGE if c.get_meta("id") == id else rc.lerp(Color("e8dcc6"), 0.45)
+			st.shadow_color = Color(rc, 0.35) if c.get_meta("id") == id else Color(0, 0, 0, 0.08)
+			st.shadow_size = 10 if c.get_meta("id") == id else 3
 			for k in ["normal", "hover", "pressed", "focus"]:
 				c.add_theme_stylebox_override(k, st)
 	_rebuild_plush()

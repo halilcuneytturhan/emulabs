@@ -110,6 +110,27 @@ func _build_ui() -> void:
 	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	top.add_theme_constant_override("separation", 14)
+	# Rütbe: rozet + kupa sayısı (dokununca profil)
+	var rank_btn := Button.new()
+	var rs := UI.box(UI.PAPER, 34, 4, Color("e2d6c0"))
+	for k in ["normal", "hover", "pressed", "focus"]:
+		rank_btn.add_theme_stylebox_override(k, rs)
+	rank_btn.custom_minimum_size = Vector2(196, 66)
+	rank_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rank_btn.pressed.connect(_open_profile)
+	var rb := Rank.Badge.new(Profile.trophies, 54)
+	rb.position = Vector2(8, 4)
+	rank_btn.add_child(rb)
+	var rl := UI.label("%d kupa" % Profile.trophies, 22, UI.NAVY, false)
+	rl.position = Vector2(66, 2)
+	rank_btn.add_child(rl)
+	var rn := UI.label(Rank.tier(Profile.trophies).name, 15, (Rank.tier(Profile.trophies).color as Color).darkened(0.3), false)
+	rn.position = Vector2(66, 30)
+	rank_btn.add_child(rn)
+	top.add_child(rank_btn)
+	var clan_b := UI.icon_button("shield", UI.SKY, Color.WHITE, 70)
+	clan_b.pressed.connect(_open_clan)
+	top.add_child(clan_b)
 	var gems := UI.pill("gem", str(Profile.diamonds))
 	gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gem_label = gems.get_meta("label")
@@ -389,10 +410,253 @@ func _open_profile() -> void:
 		p.custom_minimum_size = Vector2(150, 0)
 		stats.add_child(p)
 	v.add_child(stats)
+	# Rütbe yolu
+	var rp := PanelContainer.new()
+	var rps := UI.box(Color("f6efe2"), 22, 0, Color("e2d6c0"))
+	rps.set_border_width_all(2)
+	rps.set_content_margin_all(14)
+	rp.add_theme_stylebox_override("panel", rps)
+	var rh := HBoxContainer.new()
+	rh.add_theme_constant_override("separation", 10)
+	rh.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in Rank.TIERS.size():
+		var t: Dictionary = Rank.TIERS[i]
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 0)
+		var bd := Rank.Badge.new(int(t.min), 58)
+		bd.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		bd.modulate = Color.WHITE if Profile.trophies >= int(t.min) else Color(1, 1, 1, 0.35)
+		cv.add_child(bd)
+		var tl := UI.label(t.name, 16, UI.NAVY, false)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(tl)
+		var ml := UI.label("%d kupa" % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(ml)
+		cv.custom_minimum_size = Vector2(112, 0)
+		rh.add_child(cv)
+	rp.add_child(rh)
+	v.add_child(rp)
+	var note := UI.label("Kupalarım: %d  ·  Partide 1. olan +30, 2. olan +12, 3. olan -8 kupa alır." % Profile.trophies, 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+
+## KLAN: kur, amblem seç, davet kodu. Şimdilik cihazda saklanır.
+const CLAN_ICONS := ["shield", "star", "trophy", "bolt", "tower", "scissors", "ball", "gem"]
+const CLAN_COLORS := [Color("f27bb0"), Color("3a9be0"), Color("34c474"), Color("ee7e32"), Color("8b6cf0"), Color("322e4d")]
+
+
+func _open_clan() -> void:
+	var v := UI.modal(_ui, "Klan", UI.SKY)
+	if Profile.clan.is_empty():
+		_clan_create(v)
+	else:
+		_clan_view(v)
+
+
+func _clan_create(v: VBoxContainer) -> void:
+	var sel := {"icon": "shield", "color": CLAN_COLORS[0]}
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	v.add_child(row)
+	var prev := _ClanEmblem.new()
+	prev.custom_minimum_size = Vector2(170, 190)
+	row.add_child(prev)
+	var form := VBoxContainer.new()
+	form.add_theme_constant_override("separation", 10)
+	row.add_child(form)
+	var name_e := _line("Klan adı", 18)
+	var tag_e := _line("ETİKET", 4)
+	form.add_child(UI.label("Klan adı", 22, UI.NAVY, false))
+	form.add_child(name_e)
+	form.add_child(UI.label("Etiket (2-4 harf)", 22, UI.NAVY, false))
+	form.add_child(tag_e)
+	var ir := HBoxContainer.new()
+	ir.add_theme_constant_override("separation", 8)
+	for ic in CLAN_ICONS:
+		var b := UI.icon_button(ic, Color("efe6d6"), UI.NAVY, 52)
+		var icn: String = ic
+		b.pressed.connect(func():
+			sel.icon = icn
+			prev.icon = icn
+			prev.queue_redraw())
+		ir.add_child(b)
+	form.add_child(ir)
+	var cr := HBoxContainer.new()
+	cr.add_theme_constant_override("separation", 8)
+	for c in CLAN_COLORS:
+		var b2 := UI.icon_button("star", c, Color(1, 1, 1, 0.0), 46)
+		var cc: Color = c
+		b2.pressed.connect(func():
+			sel.color = cc
+			prev.color = cc
+			prev.queue_redraw())
+		cr.add_child(b2)
+	form.add_child(cr)
+	var upd := func(_t := ""):
+		prev.tag = tag_e.text.to_upper()
+		prev.queue_redraw()
+	name_e.text_changed.connect(upd)
+	tag_e.text_changed.connect(upd)
+	var go := UI.button("KLAN KUR", UI.GREEN, Color.WHITE, "", "shield", 30)
+	go.pressed.connect(func():
+		var nm := name_e.text.strip_edges()
+		var tg := tag_e.text.strip_edges().to_upper()
+		if nm.length() < 3 or tg.length() < 2:
+			UI.toast(v.get_meta("dim"), "Ad en az 3, etiket en az 2 harf olmalı")
+			return
+		var chars := "ABCDEFGHJKLMNPRSTUVYZ23456789"
+		var code := ""
+		for i in 6:
+			code += chars[randi() % chars.length()]
+		Profile.clan = {"name": nm, "tag": tg, "icon": sel.icon, "color": sel.color, "code": code}
+		Profile.save()
+		Sfx.play("win", -6.0)
+		(v.get_meta("dim") as Node).queue_free()
+		_open_clan())
+	form.add_child(go)
+
+
+func _clan_view(v: VBoxContainer) -> void:
+	var c: Dictionary = Profile.clan
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	v.add_child(row)
+	var em := _ClanEmblem.new()
+	em.icon = c.icon
+	em.color = c.color
+	em.tag = c.tag
+	em.custom_minimum_size = Vector2(170, 190)
+	row.add_child(em)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 8)
+	row.add_child(info)
+	info.add_child(UI.label("%s  [%s]" % [c.name, c.tag], 40, UI.NAVY, false))
+	var kp := HBoxContainer.new()
+	kp.add_theme_constant_override("separation", 10)
+	kp.add_child(Rank.Badge.new(Profile.trophies, 44))
+	kp.add_child(UI.label("Klan kupası: %d" % Profile.trophies, 24, UI.NAVY, false))
+	info.add_child(kp)
+	# Üyeler
+	var mem := PanelContainer.new()
+	var ms := UI.box(Color("f6efe2"), 20, 0, Color("e2d6c0"))
+	ms.set_border_width_all(2)
+	ms.set_content_margin_all(12)
+	mem.add_theme_stylebox_override("panel", ms)
+	var mv := VBoxContainer.new()
+	mem.add_child(mv)
+	var me := HBoxContainer.new()
+	me.add_theme_constant_override("separation", 10)
+	me.add_child(Icons.View.new("person", 30, UI.PINK))
+	var ml := UI.label(Profile.player_name, 24, UI.NAVY, false)
+	ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	me.add_child(ml)
+	me.add_child(UI.label("LİDER", 20, UI.ORANGE, false))
+	mv.add_child(me)
+	var wait := UI.label("Üyeler: 1 / 30  ·  Online açılınca arkadaşların kodla katılabilecek.", 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	mv.add_child(wait)
+	mem.custom_minimum_size = Vector2(520, 0)
+	info.add_child(mem)
+	var code := HBoxContainer.new()
+	code.add_theme_constant_override("separation", 12)
+	code.add_child(UI.label("Davet kodu:", 24, UI.NAVY, false))
+	code.add_child(UI.pill("person", c.code, false))
+	info.add_child(code)
+	var leave := UI.button("Klandan ayrıl", Color("e8dfcf"), UI.NAVY, "", "close", 20)
+	leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	leave.pressed.connect(func():
+		Profile.clan = {}
+		Profile.save()
+		(v.get_meta("dim") as Node).queue_free()
+		UI.toast(_ui, "Klandan ayrıldın"))
+	info.add_child(leave)
+
+
+func _line(ph: String, maxlen: int) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = ph
+	e.max_length = maxlen
+	e.custom_minimum_size = Vector2(380, 56)
+	e.add_theme_font_size_override("font_size", 26)
+	e.add_theme_color_override("font_color", UI.NAVY)
+	var es := UI.box(Color("f6efe2"), 16, 0, Color("e2d6c0"))
+	es.set_border_width_all(2)
+	es.content_margin_left = 14
+	e.add_theme_stylebox_override("normal", es)
+	e.add_theme_stylebox_override("focus", es)
+	return e
+
+
+## Klan amblemi: renkli flama + ikon + etiket.
+class _ClanEmblem extends Control:
+	var icon := "shield"
+	var color := Color("f27bb0")
+	var tag := ""
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var pts := PackedVector2Array([Vector2(w * 0.12, 0), Vector2(w * 0.88, 0), Vector2(w * 0.88, h * 0.78),
+			Vector2(w * 0.5, h), Vector2(w * 0.12, h * 0.78)])
+		var sh := PackedVector2Array()
+		for p in pts:
+			sh.append(p + Vector2(0, 6))
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.2))
+		draw_colored_polygon(pts, UI.NAVY)
+		var inner := PackedVector2Array()
+		var c := Vector2(w / 2.0, h * 0.45)
+		for p in pts:
+			inner.append(c + (p - c) * 0.88)
+		draw_colored_polygon(inner, color)
+		for i in 9:
+			var x := w * 0.18 + i * w * 0.08
+			draw_line(Vector2(x, h * 0.06), Vector2(x + 6, h * 0.12), Color(1, 1, 1, 0.3), 2.0)
+		Icons.draw(self, icon, c - Vector2(0, h * 0.06), w * 0.42, Color.WHITE)
+		if tag != "":
+			var f := UI.font_bold()
+			var fs := 30
+			var tw := f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var p2 := Vector2((w - tw) / 2.0, h * 0.74)
+			draw_string_outline(f, p2, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UI.NAVY)
+			draw_string(f, p2, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 func _open_settings() -> void:
-	var v := UI.modal(_ui, "Ayarlar", UI.NAVY)
+	var v0 := UI.modal(_ui, "Ayarlar", UI.NAVY)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 30)
+	v0.add_child(cols)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	cols.add_child(v)
+	# Sağ sütun: joystick ayarları
+	var js := PanelContainer.new()
+	var jss := UI.box(Color("f6efe2"), 24, 0, Color("e2d6c0"))
+	jss.set_border_width_all(2)
+	jss.set_content_margin_all(18)
+	js.add_theme_stylebox_override("panel", jss)
+	cols.add_child(js)
+	var jv := VBoxContainer.new()
+	jv.add_theme_constant_override("separation", 10)
+	js.add_child(jv)
+	var jh := HBoxContainer.new()
+	jh.add_theme_constant_override("separation", 10)
+	jh.add_child(Icons.View.new("target", 36, UI.SKY))
+	jh.add_child(UI.label("Joystick", 30, UI.NAVY, false))
+	jv.add_child(jh)
+	jv.add_child(_slider_row("Hassasiyet", 0.6, 1.6, Profile.stick_sens, func(x: float): Profile.stick_sens = x, "%.1fx"))
+	jv.add_child(_slider_row("Boyut", 0.8, 1.3, Profile.stick_size, func(x: float): Profile.stick_size = x, "%d%%", 100.0))
+	jv.add_child(_slider_row("Ölü bölge", 0.0, 0.3, Profile.stick_dead, func(x: float): Profile.stick_dead = x, "%d%%", 100.0))
+	var fr := _toggle_row("person", "Serbest joystick", Profile.stick_float, func(on: bool):
+		Profile.stick_float = on
+		Profile.save())
+	fr.custom_minimum_size = Vector2(380, 0)
+	jv.add_child(fr)
+	var hint := UI.label("Serbest: ekranın soluna nereye dokunursan joystick orada açılır.", 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(380, 0)
+	jv.add_child(hint)
 	v.add_child(_toggle_row("sound", "Ses efektleri", Profile.sound, func(on: bool):
 		Profile.sound = on
 		Profile.save()
@@ -427,7 +691,53 @@ func _open_settings() -> void:
 	ver.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ver.size_flags_vertical = Control.SIZE_FILL
 	foot.add_child(ver)
-	v.add_child(foot)
+	v0.add_child(foot)
+
+
+## Etiketli kaydırıcı: değişince Profile'a yazar.
+func _slider_row(text: String, lo: float, hi: float, val: float, cb: Callable, fmt: String, mul := 1.0) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	var top := HBoxContainer.new()
+	var l := UI.label(text, 22, UI.NAVY, false)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(l)
+	var vl := UI.label("", 22, UI.SKY.darkened(0.2), false)
+	top.add_child(vl)
+	col.add_child(top)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 0.05 if hi - lo > 0.4 else 0.01
+	sl.value = val
+	sl.custom_minimum_size = Vector2(380, 40)
+	var track := UI.box(Color("e2d6c0"), 10, 0)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	var fill := UI.box(UI.SKY, 10, 0)
+	fill.content_margin_top = 6
+	fill.content_margin_bottom = 6
+	sl.add_theme_stylebox_override("slider", track)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
+	var img := Image.create(36, 36, false, Image.FORMAT_RGBA8)
+	for y in 36:
+		for x in 36:
+			var d := Vector2(x - 17.5, y - 17.5).length()
+			if d < 17.5:
+				img.set_pixel(x, y, UI.NAVY if d > 13.0 else Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	sl.add_theme_icon_override("grabber", tex)
+	sl.add_theme_icon_override("grabber_highlight", tex)
+	var upd := func(x: float):
+		vl.text = fmt % (x * mul) if mul != 1.0 else fmt % x
+	upd.call(val)
+	sl.value_changed.connect(func(x: float):
+		cb.call(x)
+		upd.call(x)
+		Profile.save())
+	col.add_child(sl)
+	return col
 
 
 func _toggle_row(icon: String, text: String, on: bool, cb: Callable) -> Control:

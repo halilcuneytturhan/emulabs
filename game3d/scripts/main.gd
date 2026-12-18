@@ -178,6 +178,7 @@ func _show_results() -> void:
 	w.party_ids = _party.duplicate()
 	w.party_results = _party_results.duplicate()
 	w.bonus = 100 if place == 1 else 0
+	w.trophy_delta = Profile.add_party_place(place)
 	if w.bonus > 0:
 		Profile.add_diamonds(w.bonus)
 	w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
@@ -264,6 +265,51 @@ func _run_shots() -> void:
 		await _capture("1b_" + pop.substr(6))
 		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
 		await _wait(0.2)
+	if shot_mode == "ui2":
+		Profile.trophies = 270
+		Profile.clan = {}
+		current._show(0)
+		await _wait(0.8)
+		await _capture("u_menu")
+		current._open_settings()
+		await _wait(0.6)
+		await _capture("u_settings")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._open_clan()
+		await _wait(0.5)
+		await _capture("u_clan_new")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		Profile.clan = {"name": "Yumak Kartalları", "tag": "YUMK", "icon": "bolt", "color": Color("3a9be0"), "code": "K7M2PZ"}
+		current._open_clan()
+		await _wait(0.5)
+		await _capture("u_clan")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._open_profile()
+		await _wait(0.5)
+		await _capture("u_profile")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._open_shop("watch")
+		await _wait(0.8)
+		await _capture("u_shop")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		_look = 0
+		_party_mode = "bots"
+		_party = ["karolar"]
+		_party_results = [true]
+		_party_i = 1
+		_next_party_game()
+		await _wait(5.2)
+		await _capture("u_roulette")
+		_party = ["karolar", "kule", "futbol"]
+		_party_results = [true, false, true]
+		_show_results()
+		await _wait(2.6)
+		await _capture("u_winner")
+		start_game(0, "mizrak", true)
+		await _wait(4.0)
+		await _capture("u_game")
+		get_tree().quit()
+		return
 	if shot_mode == "shop":
 		Profile.diamonds = 5000
 		Profile.owned = []

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b46ywbeu8o3wc"
-path="res://.godot/imported/Fredoka.ttf-298377900bfb6872c6093eeb33bab54d.fontdata"
+uid="uid://dkbdrfdjwxt66"
+path="res://.godot/imported/Baloo2-ExtraBold.ttf-fd2c2dd23f0f5f2ed076f61ba51cc35c.fontdata"
 
 [deps]
 
-source_file="res://fonts/Fredoka.ttf"
-dest_files=["res://.godot/imported/Fredoka.ttf-298377900bfb6872c6093eeb33bab54d.fontdata"]
+source_file="res://fonts/Baloo2-ExtraBold.ttf"
+dest_files=["res://.godot/imported/Baloo2-ExtraBold.ttf-fd2c2dd23f0f5f2ed076f61ba51cc35c.fontdata"]
 
 [params]
 
