@@ -1,7 +1,7 @@
 extends Node
 ## OYUN TANITIM EKRANI: ruletten sonra, oyun başlamadan önce.
-## Eğik pembe başlık, oyun önizlemesi, ipucu şeridi, NASIL OYNANIR,
-## madalyalar ve "Oyuncular bekleniyor..." sayacı.
+## Krem örgü zemin; dikişli kâğıt başlık plakası, hafif eğik önizleme kartı,
+## "Nasıl oynanır" kartı, madalya rozetleri ve "Oyuncular bekleniyor" sayacı.
 
 signal done
 
@@ -13,57 +13,98 @@ var round_text := ""
 var _wait_label: Label
 var _t := 0.0
 var _finished := false
-var _bar: ColorRect
-var _bar_w := 0.0
+var _fill: ColorRect
+var _fill_w := 520.0
 
 
 func _ready() -> void:
 	var g: Dictionary = MiniGames.info(game_id)
 	var intro: Array = MiniGames.INTRO.get(game_id, ["OYUN", g.sub, "", ["Kazan", "İlk yarıda ol", "Katıl"]])
+	var accent: Color = g.color
 	var cl := CanvasLayer.new()
 	add_child(cl)
-	var bg := _Bg.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.accent = g.color
-	cl.add_child(bg)
+	cl.add_child(UI.background())
+	var tint := _Tint.new()
+	tint.accent = accent
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(tint)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(root)
 	var ins := UI.safe_insets(get_viewport())
-	var L: float = 70.0 + ins.x
-	var R: float = 70.0 + ins.y
+	var L: float = 64.0 + ins.x
+	var R: float = 64.0 + ins.z
 
-	# Eğik başlık
-	var banner := _Banner.new()
-	banner.text = g.name.to_upper()
-	banner.color = UI.PINK
-	banner.position = Vector2(0, 24)
-	banner.size = Vector2(L + 560, 110)
-	banner.pad = L
-	root.add_child(banner)
-	banner.position.x = -700
-	banner.create_tween().tween_property(banner, "position:x", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# --- Başlık plakası (üst orta): dikişli kâğıt etiket
+	var plate := _Plate.new()
+	plate.accent = accent
+	plate.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	plate.custom_minimum_size = Vector2(760, 104)
+	plate.offset_top = 26
+	plate.offset_left = -380
+	plate.offset_right = 380
+	plate.offset_bottom = 130
+	plate.pivot_offset = Vector2(380, 52)
+	root.add_child(plate)
+	var ph := HBoxContainer.new()
+	ph.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ph.offset_left = 22
+	ph.offset_right = -26
+	ph.add_theme_constant_override("separation", 18)
+	ph.alignment = BoxContainer.ALIGNMENT_CENTER
+	plate.add_child(ph)
+	var badge := _Badge.new()
+	badge.accent = accent
+	badge.icon = g.icon
+	badge.custom_minimum_size = Vector2(76, 76)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ph.add_child(badge)
+	var title := UI.label(g.name.to_upper(), 54, UI.NAVY, false)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ph.add_child(title)
+	plate.scale = Vector2(0.6, 0.6)
+	plate.modulate.a = 0.0
+	var pt := plate.create_tween().set_parallel()
+	pt.tween_property(plate, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pt.tween_property(plate, "modulate:a", 1.0, 0.2)
+
+	# Kategori + tur çipleri (plakanın altında ortalı)
+	var chips := HBoxContainer.new()
+	chips.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	chips.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	chips.offset_top = 142
+	chips.add_theme_constant_override("separation", 12)
+	root.add_child(chips)
+	chips.add_child(_chip(intro[0], accent.darkened(0.1), Color.WHITE))
 	if round_text != "":
-		var rp := UI.pill("flag", round_text, false)
-		rp.position = Vector2(L + 10, 148)
-		root.add_child(rp)
+		chips.add_child(_chip(round_text, Color("efe6d6"), UI.NAVY))
 
-	# Önizleme
-	var frame := PanelContainer.new()
-	var fs := UI.box(Color.WHITE, 30, 0)
-	fs.set_content_margin_all(8)
-	frame.add_theme_stylebox_override("panel", fs)
-	frame.anchor_left = 0.0
-	frame.anchor_right = 0.54
-	frame.anchor_top = 0.0
-	frame.anchor_bottom = 1.0
-	frame.offset_left = L + 40
-	frame.offset_top = 205
-	frame.offset_bottom = -215
-	root.add_child(frame)
+	# --- Sol: eğik "fotoğraf" kartı
+	var photo := Control.new()
+	photo.anchor_left = 0.0
+	photo.anchor_right = 0.5
+	photo.anchor_top = 0.0
+	photo.anchor_bottom = 1.0
+	photo.offset_left = L + 10
+	photo.offset_right = -10
+	photo.offset_top = 204
+	photo.offset_bottom = -118
+	root.add_child(photo)
+	var card := PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var cs := UI.card(30)
+	cs.set_content_margin_all(14)
+	cs.content_margin_bottom = 12
+	card.add_theme_stylebox_override("panel", cs)
+	photo.add_child(card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 10)
+	card.add_child(cv)
 	var clip := Control.new()
 	clip.clip_contents = true
-	frame.add_child(clip)
+	clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cv.add_child(clip)
 	var tex := TextureRect.new()
 	tex.texture = MiniGames.preview(game_id)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -72,116 +113,113 @@ func _ready() -> void:
 	clip.add_child(tex)
 	clip.resized.connect(func(): tex.pivot_offset = clip.size / 2.0)
 	var kb := tex.create_tween().set_loops()
-	kb.tween_property(tex, "scale", Vector2.ONE * 1.12, 6.0).set_trans(Tween.TRANS_SINE)
+	kb.tween_property(tex, "scale", Vector2.ONE * 1.1, 6.0).set_trans(Tween.TRANS_SINE)
 	kb.tween_property(tex, "scale", Vector2.ONE, 6.0).set_trans(Tween.TRANS_SINE)
-
-	# İpucu şeridi
-	var tip := PanelContainer.new()
-	var ts := UI.box(Color(UI.NAVY, 0.55), 34, 0)
-	ts.content_margin_left = 40
-	ts.content_margin_right = 90
-	tip.add_theme_stylebox_override("panel", ts)
-	tip.anchor_right = 0.54
-	tip.anchor_top = 1.0
-	tip.anchor_bottom = 1.0
-	tip.offset_left = L + 40
-	tip.offset_top = -200
-	tip.offset_bottom = -110
-	root.add_child(tip)
-	var tl := UI.label(intro[2], 28, Color.WHITE, false)
-	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# ipucu: kartın alt şeridinde, ampul ikonuyla
+	var tip := HBoxContainer.new()
+	tip.add_theme_constant_override("separation", 10)
+	tip.add_child(Icons.View.new("star", 30, accent.darkened(0.1)))
+	var tl := UI.label(intro[2], 24, UI.NAVY, false)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tip.add_child(tl)
-	var arrow := _Arrow.new()
-	arrow.anchor_left = 0.54
-	arrow.anchor_right = 0.54
-	arrow.anchor_top = 1.0
-	arrow.anchor_bottom = 1.0
-	arrow.offset_left = -40
-	arrow.offset_right = 10
-	arrow.offset_top = -185
-	arrow.offset_bottom = -125
-	root.add_child(arrow)
+	cv.add_child(tip)
+	photo.resized.connect(func(): photo.pivot_offset = photo.size / 2.0)
+	photo.rotation = -0.05
+	photo.modulate.a = 0.0
+	var pht := photo.create_tween().set_parallel()
+	pht.tween_property(photo, "modulate:a", 1.0, 0.3).set_delay(0.15)
+	pht.tween_property(photo, "rotation", -0.025, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.15)
+	# bant parçası
+	var tape := ColorRect.new()
+	tape.color = Color(accent.lightened(0.55), 0.85)
+	tape.size = Vector2(120, 34)
+	tape.position = Vector2(0, -16)
+	tape.rotation = 0.06
+	photo.add_child(tape)
+	photo.resized.connect(func(): tape.position = Vector2(photo.size.x * 0.5 - 60, -18))
 
-	# Sağ sütun
-	var col := VBoxContainer.new()
-	col.anchor_left = 0.57
-	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	col.anchor_right = 1.0
-	col.anchor_bottom = 1.0
-	col.offset_right = -R
-	col.offset_top = 40
-	col.offset_bottom = -95
-	col.add_theme_constant_override("separation", 14)
-	root.add_child(col)
-	var cat_row := HBoxContainer.new()
-	cat_row.alignment = BoxContainer.ALIGNMENT_END
-	var cat := PanelContainer.new()
-	var cs := UI.box(UI.GREEN, 30, 0)
-	cs.content_margin_left = 26
-	cs.content_margin_right = 26
-	cs.content_margin_top = 6
-	cs.content_margin_bottom = 6
-	cat.add_theme_stylebox_override("panel", cs)
-	cat.add_child(UI.label(intro[0], 28, Color.WHITE, false))
-	cat_row.add_child(cat)
-	col.add_child(cat_row)
-	var how := UI.label("NASIL OYNANIR", 52, Color.WHITE)
-	how.add_theme_color_override("font_outline_color", UI.NAVY)
-	how.add_theme_constant_override("outline_size", 18)
-	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	col.add_child(how)
-	var desc := UI.label(intro[1], 26, Color.WHITE)
-	desc.add_theme_color_override("font_outline_color", Color(UI.NAVY, 0.6))
-	desc.add_theme_constant_override("outline_size", 8)
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# --- Sağ: nasıl oynanır kartı
+	var rc := PanelContainer.new()
+	rc.anchor_left = 0.52
+	rc.anchor_right = 1.0
+	rc.anchor_top = 0.0
+	rc.anchor_bottom = 1.0
+	rc.offset_left = 10
+	rc.offset_right = -R
+	rc.offset_top = 204
+	rc.offset_bottom = -104
+	var rs := UI.card(34)
+	rs.set_content_margin_all(20)
+	rc.add_theme_stylebox_override("panel", rs)
+	root.add_child(rc)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 8)
+	rc.add_child(rv)
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 12)
+	var bar := ColorRect.new()
+	bar.color = accent
+	bar.custom_minimum_size = Vector2(8, 38)
+	hr.add_child(bar)
+	hr.add_child(UI.label("Nasıl oynanır?", 34, UI.NAVY, false))
+	rv.add_child(hr)
+	var desc := UI.label(intro[1], 23, UI.NAVY.lerp(UI.KNIT, 0.12), false)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = 300
-	col.add_child(desc)
+	rv.add_child(desc)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(sp)
-	var ml := UI.label("MADALYALAR", 38, Color.WHITE)
-	ml.add_theme_color_override("font_outline_color", UI.NAVY)
-	ml.add_theme_constant_override("outline_size", 14)
-	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	col.add_child(ml)
+	rv.add_child(sp)
+	var mh := HBoxContainer.new()
+	mh.add_theme_constant_override("separation", 12)
+	var bar2 := ColorRect.new()
+	bar2.color = UI.GOLD
+	bar2.custom_minimum_size = Vector2(8, 30)
+	mh.add_child(bar2)
+	mh.add_child(UI.label("Madalyalar", 27, UI.NAVY, false))
+	rv.add_child(mh)
 	var medals := HBoxContainer.new()
-	medals.alignment = BoxContainer.ALIGNMENT_END
 	medals.add_theme_constant_override("separation", 10)
-	col.add_child(medals)
-	var names := ["Altın", "Gümüş", "Bronz"]
-	var cols := [Color("f7b733"), Color("8fd3e8"), Color("e0864a")]
+	medals.alignment = BoxContainer.ALIGNMENT_CENTER
+	rv.add_child(medals)
+	var cols := [Color("f7b733"), Color("9fc9dd"), Color("e0864a")]
 	for i in 3:
-		medals.add_child(_medal_card(names[i], cols[i], intro[3][i], MiniGames.MEDAL_REWARD[i], g, i))
+		medals.add_child(_medal_slot(cols[i], intro[3][i], MiniGames.MEDAL_REWARD[i], g, i))
 
-	# Bekleme sayacı
-	var wait := HBoxContainer.new()
-	wait.add_theme_constant_override("separation", 18)
-	wait.anchor_top = 1.0
-	wait.anchor_bottom = 1.0
-	wait.offset_left = L
-	wait.offset_top = -92
-	wait.offset_bottom = -30
-	root.add_child(wait)
-	var plush := Icons.View.new("person", 54, Color.WHITE)
-	plush.custom_minimum_size = Vector2(54, 54)
-	wait.add_child(plush)
-	_wait_label = UI.label("OYUNCULAR BEKLENİYOR", 30, Color.WHITE)
-	_wait_label.add_theme_color_override("font_outline_color", UI.NAVY)
-	_wait_label.add_theme_constant_override("outline_size", 10)
-	wait.add_child(_wait_label)
-	# İlerleme çubuğu (alt kenar)
-	_bar = ColorRect.new()
-	_bar.color = Color(1, 1, 1, 0.85)
-	_bar.anchor_top = 1.0
-	_bar.anchor_bottom = 1.0
-	_bar.offset_top = -10
-	_bar.size.x = 0
-	root.add_child(_bar)
-	_bar_w = get_viewport().get_visible_rect().size.x
+	# --- Alt: ortalı sayaç hapı
+	var track := _Track.new()
+	track.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	track.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	track.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	track.offset_left = -_fill_w / 2.0
+	track.offset_right = _fill_w / 2.0
+	track.offset_top = -68
+	track.offset_bottom = -16
+	root.add_child(track)
+	_fill = ColorRect.new()
+	_fill.color = Color(accent, 0.28)
+	_fill.position = Vector2.ZERO
+	_fill.size = Vector2(0, 52)
+	track.add_child(_fill)
+	_wait_label = UI.label("OYUNCULAR BEKLENİYOR", 26, UI.NAVY, false)
+	_wait_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wait_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	track.add_child(_wait_label)
 	Sfx.play("whoosh", -4.0)
+
+
+func _chip(text: String, bg: Color, fg: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := UI.box(bg, 30, 0)
+	s.content_margin_left = 22
+	s.content_margin_right = 22
+	s.content_margin_top = 4
+	s.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", s)
+	p.add_child(UI.label(text, 22, fg, false))
+	return p
 
 
 func _process(delta: float) -> void:
@@ -192,128 +230,147 @@ func _process(delta: float) -> void:
 	var joined := mini(player_count, 1 + int(k * 1.25 * (player_count - 1)))
 	var dots := ".".repeat(1 + int(_t * 2.0) % 3)
 	if joined < player_count:
-		_wait_label.text = "OYUNCULAR BEKLENİYOR%s  %d/%d" % [dots, joined, player_count]
+		_wait_label.text = "Oyuncular bekleniyor%s  %d/%d" % [dots, joined, player_count]
 	else:
-		_wait_label.text = "HERKES HAZIR!  %d/%d" % [player_count, player_count]
-	_bar.size.x = _bar_w * k
+		_wait_label.text = "Herkes hazır!  %d/%d" % [player_count, player_count]
+	_fill.size.x = _fill_w * k
 	if _t >= wait_time:
 		_finished = true
 		Sfx.play("go", -4.0)
 		done.emit()
 
 
-func _medal_card(title: String, col: Color, cond: String, reward: int, g: Dictionary, i: int) -> Control:
-	var p := PanelContainer.new()
-	var s := UI.box(Color(UI.NAVY, 0.35), 22, 0)
-	s.content_margin_bottom = 10
-	p.add_theme_stylebox_override("panel", s)
-	p.custom_minimum_size = Vector2(124, 0)
+## Madalya rozeti + koşul + ödül (kart içinde yan yana üç sütun).
+func _medal_slot(col: Color, cond: String, reward: int, g: Dictionary, i: int) -> Control:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	p.add_child(v)
-	var head := PanelContainer.new()
-	var hs := UI.box(col.darkened(0.15), 22, 0)
-	hs.corner_radius_bottom_left = 0
-	hs.corner_radius_bottom_right = 0
-	head.add_theme_stylebox_override("panel", hs)
-	var ht := UI.label(title, 24, Color.WHITE)
-	ht.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(ht)
-	v.add_child(head)
+	v.add_theme_constant_override("separation", 4)
+	v.custom_minimum_size = Vector2(150, 0)
 	var m := _Medal.new()
 	m.color = col
 	m.icon = g.icon
-	m.custom_minimum_size = Vector2(80, 80)
+	m.custom_minimum_size = Vector2(78, 78)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(m)
-	m.pivot_offset = Vector2(40, 40)
+	m.pivot_offset = Vector2(39, 39)
 	m.scale = Vector2.ZERO
 	var tw := m.create_tween()
 	tw.tween_interval(0.5 + i * 0.15)
 	tw.tween_property(m, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var cl := UI.label(cond, 19, Color.WHITE, false)
+	var cl := UI.label(cond, 19, UI.NAVY, false)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cl.custom_minimum_size = Vector2(116, 48)
+	cl.custom_minimum_size = Vector2(140, 52)
 	v.add_child(cl)
 	var rw := HBoxContainer.new()
 	rw.alignment = BoxContainer.ALIGNMENT_CENTER
-	rw.add_theme_constant_override("separation", 6)
-	var gem := Icons.View.new("gem", 26, Color("7fd3ff"))
-	gem.custom_minimum_size = Vector2(26, 26)
+	rw.add_theme_constant_override("separation", 4)
+	var gem := Icons.View.new("gem", 24, UI.SKY)
+	gem.custom_minimum_size = Vector2(24, 24)
 	rw.add_child(gem)
-	rw.add_child(UI.label(str(reward), 28, Color.WHITE))
+	rw.add_child(UI.label(str(reward), 26, UI.NAVY, false))
 	v.add_child(rw)
-	return p
+	return v
 
 
-## Arka plan: mavi örgü, dönen yün halkaları ve serpiştirilmiş ikonlar.
-class _Bg extends Control:
+## Oyunun rengini zemine çok hafif bir ışık lekesi olarak yayar.
+class _Tint extends Control:
 	var accent := Color.WHITE
-	var _a := 0.0
-	var _knit: Texture2D
 
 	func _ready() -> void:
-		_knit = UI.knit_texture()
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func _process(delta: float) -> void:
-		_a += delta * 0.08
-		queue_redraw()
+	func _draw() -> void:
+		var g := Gradient.new()
+		g.set_color(0, Color(accent.r, accent.g, accent.b, 0.34))
+		g.set_color(1, Color(accent.r, accent.g, accent.b, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.0)
+		gt.fill_to = Vector2(1.0, 0.9)
+		draw_texture_rect(gt, Rect2(Vector2.ZERO, size), false)
+
+
+## Dikişli kâğıt başlık plakası.
+class _Plate extends Control:
+	var accent := Color.WHITE
 
 	func _draw() -> void:
-		var top := Color("49b3ec")
-		var bot := Color("2f86d6")
-		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
-			PackedColorArray([top, top, bot, bot]))
-		if _knit:
-			draw_texture_rect(_knit, Rect2(Vector2.ZERO, size), true, Color(1, 1, 1, 0.12))
-		var c := Vector2(size.x * 0.62, size.y * 0.55)
-		for k in 5:
-			var r := 220.0 + k * 230.0
-			draw_arc(c, r, 0, TAU, 96, Color(1, 1, 1, 0.07), 70.0, true)
-			var n := 10 + k * 6
-			for j in n:
-				var ang := _a * (1.0 if k % 2 == 0 else -1.0) + TAU * j / n
-				var p := c + Vector2(cos(ang), sin(ang)) * r
-				var icons := ["star", "gem", "trophy", "ball", "shield", "bolt"]
-				Icons.draw(self, icons[(j + k) % icons.size()], p, 34.0, Color(1, 1, 1, 0.14))
+		var r := Rect2(Vector2.ZERO, size)
+		var sh := StyleBoxFlat.new()
+		sh.bg_color = UI.PAPER
+		sh.set_corner_radius_all(46)
+		sh.shadow_color = Color(0.3, 0.2, 0.1, 0.2)
+		sh.shadow_size = 22
+		sh.shadow_offset = Vector2(0, 10)
+		sh.set_border_width_all(2)
+		sh.border_color = Color("eadfcb")
+		sh.border_width_bottom = 6
+		sh.anti_aliasing = true
+		draw_style_box(sh, r)
+		# dikiş: kesik çizgili iç çerçeve (köşeleri yuvarlak)
+		var inner := r.grow(-12.0)
+		var rad := 36.0
+		var col := accent.darkened(0.05)
+		_dashed_rounded(inner, rad, col, 3.0)
 
-
-## Eğik başlık şeridi (gölgeli paralelkenar).
-class _Banner extends Control:
-	var text := ""
-	var color := Color.WHITE
-	var pad := 70.0
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var sk := 40.0
-		var sh := PackedVector2Array([Vector2(-10, 16), Vector2(w + 6, 16), Vector2(w - sk + 6, h + 14), Vector2(-10, h + 14)])
-		draw_colored_polygon(sh, UI.NAVY)
-		var pts := PackedVector2Array([Vector2(-10, 0), Vector2(w, 0), Vector2(w - sk, h), Vector2(-10, h)])
-		draw_colored_polygon(pts, color)
-		draw_polyline(PackedVector2Array([Vector2(-10, 4), Vector2(w - 4, 4)]), Color(1, 1, 1, 0.35), 4.0)
-		var f := UI.font_bold()
-		var fsz := 64
-		while fsz > 36 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > w - pad - sk - 30:
-			fsz -= 4
-		var base := Vector2(pad, h / 2.0 + fsz * 0.36)
-		draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 14, UI.NAVY)
-		draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color.WHITE)
-
-
-class _Arrow extends Control:
-	func _process(_d: float) -> void:
-		queue_redraw()
-
-	func _draw() -> void:
-		var o := sin(Time.get_ticks_msec() * 0.006) * 5.0
-		var pts := PackedVector2Array([Vector2(6 + o, 4), Vector2(size.x - 4 + o, size.y / 2), Vector2(6 + o, size.y - 4)])
-		draw_colored_polygon(pts, Color.WHITE)
+	func _dashed_rounded(r: Rect2, rad: float, col: Color, w: float) -> void:
+		var pts := PackedVector2Array()
+		var corners := [
+			[Vector2(r.end.x - rad, r.position.y + rad), -PI / 2.0],
+			[Vector2(r.end.x - rad, r.end.y - rad), 0.0],
+			[Vector2(r.position.x + rad, r.end.y - rad), PI / 2.0],
+			[Vector2(r.position.x + rad, r.position.y + rad), PI]]
+		for c in corners:
+			for i in range(0, 9):
+				var a: float = c[1] + float(i) / 8.0 * (PI / 2.0)
+				pts.append((c[0] as Vector2) + Vector2(cos(a), sin(a)) * rad)
 		pts.append(pts[0])
-		draw_polyline(pts, UI.PINK, 5.0, true)
+		# kesik çizgi: ardışık nokta çiftlerinden her ikincisini çiz
+		var dash := 0
+		var acc := 0.0
+		for i in range(pts.size() - 1):
+			var a2 := pts[i]
+			var b2 := pts[i + 1]
+			var seg := a2.distance_to(b2)
+			# uzun düz kenarları kısa parçalara böl
+			var n := maxi(1, int(seg / 12.0))
+			for j in n:
+				var p1 := a2.lerp(b2, float(j) / n)
+				var p2 := a2.lerp(b2, float(j + 1) / n)
+				if int(acc / 12.0) % 2 == 0:
+					draw_line(p1, p2, col, w, true)
+				acc += p1.distance_to(p2)
+		dash += 1
+
+
+## Yuvarlak oyun rozeti.
+class _Badge extends Control:
+	var accent := Color.WHITE
+	var icon := "star"
+
+	func _draw() -> void:
+		var c := size / 2.0
+		draw_circle(c + Vector2(0, 4), size.x * 0.5, Color(0, 0, 0, 0.16))
+		draw_circle(c, size.x * 0.5, accent.darkened(0.15))
+		draw_circle(c, size.x * 0.44, accent)
+		draw_circle(c - Vector2(0, size.y * 0.14), size.x * 0.3, Color(1, 1, 1, 0.16))
+		Icons.draw(self, icon, c, size.x * 0.46, Color.WHITE)
+
+
+## Sayaç hapı: yumuşak krem zemin, içine dolan ilerleme.
+class _Track extends Control:
+	func _ready() -> void:
+		clip_contents = true
+
+	func _draw() -> void:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(1, 0.98, 0.94, 0.92)
+		s.set_corner_radius_all(int(size.y / 2.0))
+		s.set_border_width_all(2)
+		s.border_color = Color("eadfcb")
+		s.anti_aliasing = true
+		draw_style_box(s, Rect2(Vector2.ZERO, size))
 
 
 ## Altıgen madalya: renkli kenar, krem iç, oyunun ikonu.

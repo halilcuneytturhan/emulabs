@@ -33,7 +33,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 
 ## Kurallar
 
-- Telif: başka oyunların adı, karakterleri, haritaları, görselleri kopyalanmaz. Mağaza markaları bize özgüdür (MAISON YUMAK, CASA GOMITOLO, MAKARA, ILMEK ATELIER, DİKİŞ ROMA, PAMUK & CO, KEÇE TOKYO); gerçek marka adı/logosu kullanılmaz.
+- Telif: başka oyunların adı, karakterleri, haritaları, görselleri kopyalanmaz. Mağaza markaları bize özgüdür (MAISON YUMAK, CASA GOMITOLO, MAKARA, ILMEK ATELIER, DİKİŞ ROMA, PAMUK & CO, KEÇE TOKYO, TAÇ KRONOMETRE); gerçek marka adı/logosu kullanılmaz.
 - Gerçek parayla satış yok; elmaslar oyunla kazanılır.
 
 ## Online
