@@ -91,9 +91,13 @@ class _Canvas extends Control:
 		var lh := lw * 500.0 / 580.0
 		var crew_h := u * 0.085
 		var gap := u * 0.012
-		var top := center.y - (lh + gap + crew_h) / 2.0
+		var bar_h := u * 0.012
+		var bar_gap := u * 0.03
+		var top := center.y - (lh + gap + crew_h + bar_gap + bar_h) / 2.0
 		_logo(Vector2(center.x, top + lh / 2.0), lw, lh, u, t, p)
 		_crew(Vector2(center.x, top + lh + gap + crew_h / 2.0), lw, crew_h, p)
+		var k := clampf(t / (Splash.DURATION - 0.4), 0.0, 1.0)
+		_bar(Vector2(center.x - lw * 0.31, top + lh + gap + crew_h + bar_gap), lw * 0.62, bar_h, 1.0 - pow(1.0 - k, 2.0), t)
 		var out := clampf((t - (Splash.DURATION - Splash.FADE)) / Splash.FADE, 0.0, 1.0)
 		var inn := 1.0 - clampf(t / 0.3, 0.0, 1.0)
 		var veil := maxf(out, inn)
@@ -205,3 +209,34 @@ class _Canvas extends Control:
 		draw_circle(p + Vector2(r * 0.36, -r * 0.05), r * 0.13, Color(0.15, 0.1, 0.18))
 		draw_circle(p + Vector2(-r * 0.58, r * 0.3), r * 0.16, Color(1, 0.55, 0.6, 0.55))
 		draw_circle(p + Vector2(r * 0.58, r * 0.3), r * 0.16, Color(1, 0.55, 0.6, 0.55))
+
+	## İnce yükleme çubuğu: marka renkli ip parçaları, ucunda dönen küçük yumak.
+	func _bar(p: Vector2, w: float, h: float, k: float, t: float) -> void:
+		var a := Splash._ease(t / 0.5)
+		var tr := StyleBoxFlat.new()
+		tr.bg_color = Color(0.78, 0.7, 0.58, 0.4 * a)
+		tr.set_corner_radius_all(int(ceil(h / 2.0)))
+		tr.anti_aliasing = true
+		draw_style_box(tr, Rect2(p, Vector2(w, h)))
+		var cols := [Splash.PINK, Splash.BLUE, Splash.ORANGE, Splash.GREEN]
+		var fw := w * k
+		var seg := h * 3.0
+		var x := 0.0
+		var i := 0
+		while x < fw:
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(cols[i % 4], a)
+			st.set_corner_radius_all(int(ceil(h / 2.0)))
+			st.anti_aliasing = true
+			draw_style_box(st, Rect2(p + Vector2(x, 0), Vector2(minf(seg, fw - x) + 1.0, h)))
+			x += seg
+			i += 1
+		if k > 0.0:
+			var tip := p + Vector2(fw, h / 2.0)
+			var r := h * 1.2
+			var col: Color = cols[maxi(i - 1, 0) % 4]
+			draw_circle(tip + Vector2(0, r * 0.3), r, Color(0.3, 0.2, 0.15, 0.2 * a))
+			draw_circle(tip, r, Color(col.darkened(0.2), a))
+			draw_circle(tip, r * 0.88, Color(col, a))
+			for j in 2:
+				draw_arc(tip, r * (0.35 + j * 0.3), t * 5.0 + j * 2.0, t * 5.0 + j * 2.0 + 2.0, 10, Color(col.lightened(0.4), a), 1.2, true)
