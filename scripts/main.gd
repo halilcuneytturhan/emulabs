@@ -14,6 +14,12 @@ const GAMES := {
 	"makasci": preload("res://scripts/game_mystery.gd"),
 	"kule": preload("res://scripts/game_tower.gd"),
 	"kalkan": preload("res://scripts/game_shield.gd"),
+	"boling": preload("res://scripts/game_bowling.gd"),
+	"ip": preload("res://scripts/game_rope.gd"),
+	"pasta": preload("res://scripts/game_stack.gd"),
+	"saklambac": preload("res://scripts/game_hide.gd"),
+	"yumaksavasi": preload("res://scripts/game_yarnwar.gd"),
+	"hafiza": preload("res://scripts/game_memory.gd"),
 }
 
 var current: Node
@@ -58,7 +64,10 @@ func _ready() -> void:
 
 ## Geliştirici aracı: her oyundan HUD'suz bir önizleme karesi çeker.
 func _make_previews() -> void:
+	var only := OS.get_environment("SMOKE_ONLY")
 	for g in MiniGames.LIST:
+		if only != "" and not only.split(",").has(g.id):
+			continue
 		start_game(0, g.id, true)
 		await _wait(7.0)
 		current.hud.visible = false

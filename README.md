@@ -24,7 +24,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 
 ## İçerik
 
-- **12 mini oyun** (`scripts/game_*.gd`, liste ve tanıtım metinleri `scripts/minigames.gd`): Mızrak Savaşı, Sökülen Karolar, Dönen Şiş, Makara Rallisi, Minder Kralı, Düğme Avı, Yumak Futbolu, Yün Parkuru, Ponpon Savaşı, Makasçı Kim?, Yumak Kulesi, Kalkan Kapmaca.
+- **18 mini oyun** (`scripts/game_*.gd`, liste ve tanıtım metinleri `scripts/minigames.gd`): Mızrak Savaşı, Sökülen Karolar, Dönen Şiş, Makara Rallisi, Minder Kralı, Düğme Avı, Yumak Futbolu, Yün Parkuru, Ponpon Savaşı, Makasçı Kim?, Yumak Kulesi, Kalkan Kapmaca, Yumak Boling, İp Atlama, Pasta Yığma, Saklambaç, Yumak Savaşı, Hafıza Düğmeleri.
 - **Parti modu**: dönen oyun çarkı (`roulette.gd`) → tanıtım ekranı (`game_intro.gd`) → oyun; 3 tur; sonunda şampiyon ekranı (`winner.gd`).
 - **Karakter**: `fighter.gd` (gövde fizikli, uzuvlar animasyonlu, nakavtta bez bebek), görünüm `plush.gd`.
 - **Mağaza**: `shop.gd` (katalog, kendi markalarımız), `shop_ui.gd`. Nadirlik: NADİR, EPİK, EFSANE, İKON, MİTİK.
@@ -45,7 +45,7 @@ Online partide herkes sunucunun seçtiği aynı 3 oyunu oynar ve sonuçlar karş
 
 ```
 tests/run.sh          # birim testleri (ekran gerekmez)
-tests/run.sh smoke    # 12 oyunu başlatıp bitiş akışını dener (xvfb gerekir)
+tests/run.sh smoke    # 18 oyunu başlatıp bitiş akışını dener (xvfb gerekir)
 ```
 
 `GODOT=/yol/godot` ile Godot yolu verilebilir. `--mode=smoke`, `--mode=online`, `--mode=polish` ekran görüntüsü modlarıdır.

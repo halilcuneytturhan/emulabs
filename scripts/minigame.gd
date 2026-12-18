@@ -294,6 +294,38 @@ func solid(pos: Vector3, size: Vector3, mat: Material) -> StaticBody3D:
 	return b
 
 
+## Fizik gövdesiz, sabit gösterim karakteri (boling, pasta yığma gibi sıra tabanlı oyunlar).
+## Yüzü -Z'ye bakar; face_y ile döndürülür.
+func avatar(look: Dictionary, pos: Vector3, face_y := 0.0, s := 1.0) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.position = pos
+	root.rotation.y = face_y
+	root.scale = Vector3.ONE * s
+	var body := Node3D.new()
+	body.position.y = Fighter.STAND_HEIGHT
+	root.add_child(body)
+	Plush.build_body(body, look)
+	Plush.build_display_limbs(body, look)
+	return root
+
+
+## Yerde duran düz yazı (3B etiket).
+func floor_label(text: String, pos: Vector3, color := Color.WHITE, size := 56) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UI.font()
+	l.font_size = size
+	l.outline_size = 16
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.008
+	add_child(l)
+	l.position = pos
+	return l
+
+
 ## Başın üstünde isim etiketi.
 func name_tag(f: Fighter, color := Color.WHITE) -> Label3D:
 	var l := Label3D.new()

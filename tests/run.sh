@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kullanım: GODOT=/yol/godot tests/run.sh [smoke]
-#   (argümansız)  birim testleri, ekran gerekmez
-#   smoke         12 mini oyunu başlatıp bitiş akışını dener (xvfb gerekir)
+#   (argümansız)  birim + fizik testleri, ekran gerekmez
+#   smoke         tüm mini oyunları başlatıp bitiş akışını dener (xvfb gerekir)
 set -e
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -12,4 +12,5 @@ if [ "$1" = "smoke" ]; then
   ! grep -q "SMOKE FAIL" "$OUT/log.txt"
 else
   "$GODOT" --headless --script res://tests/run_tests.gd
+  "$GODOT" --headless --script res://tests/physics_tests.gd
 fi

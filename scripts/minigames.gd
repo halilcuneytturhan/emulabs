@@ -16,6 +16,12 @@ const LIST := [
 	{"id": "makasci", "name": "Makasçı Kim?", "sub": "Gizli makasçıyı bul", "icon": "scissors", "color": Color("5a4f8c"), "ready": true},
 	{"id": "kule", "name": "Yumak Kulesi", "sub": "Kakao yükseliyor, tırman", "icon": "tower", "color": Color("c9773e"), "ready": true},
 	{"id": "kalkan", "name": "Kalkan Kapmaca", "sub": "Kalkanı kap, 30 sn tut", "icon": "shield", "color": Color("2f8fd0"), "ready": true},
+	{"id": "boling", "name": "Yumak Boling", "sub": "Yuvarla, lobutları devir", "icon": "pins", "color": Color("e5647e"), "ready": true},
+	{"id": "ip", "name": "İp Atlama", "sub": "İp yere inerken zıpla", "icon": "rope", "color": Color("2fb3a6"), "ready": true},
+	{"id": "pasta", "name": "Pasta Yığma", "sub": "Blokları yığ, kule yap", "icon": "stack", "color": Color("d98a3d"), "ready": true},
+	{"id": "saklambac", "name": "Saklambaç", "sub": "Eşyaya dönüş, avcıdan kaç", "icon": "hide", "color": Color("6f9e3a"), "ready": true},
+	{"id": "yumaksavasi", "name": "Yumak Savaşı", "sub": "2'ye 2 yumak atışı", "icon": "wool", "color": Color("a85fd6"), "ready": true},
+	{"id": "hafiza", "name": "Hafıza Düğmeleri", "sub": "Sırayı hatırla, bas", "icon": "memory", "color": Color("3b82c4"), "ready": true},
 ]
 
 ## Tanıtım ekranı bilgileri: tür, nasıl oynanır, ipucu, madalya koşulları.
@@ -32,6 +38,12 @@ const INTRO := {
 	"makasci": ["GİZEM", "Aranızda gizli bir makasçı var! İp izlerini takip et, şüpheliyi bul ve SUÇLA.", "Yalnız kalma, makasçı seni de sökebilir!", ["İlk tahminde bul", "Makasçıyı bul", "Hayatta kal"]],
 	"kule": ["PARKUR", "Alttan sıcak kakao yükseliyor! Yumak kulesine tırman, tepedeki tacı kap.", "Dönen şişlerin üstünden zıpla!", ["Tacı al", "Son 2'de kal", "Yarıya çık"]],
 	"kalkan": ["KAPMACA", "Kalkanı kap ve elinde tut! Diğerleri sana değerse kalkanı alır.", "ATIL ile ileri fırla, hız pedlerini kullan!", ["30 sn tut", "15 sn tut", "Kalkanı bir kez al"]],
+	"boling": ["SKOR", "Nişan çubuğu gidip gelir: dokunup kilitle, sonra gücü seçip yuvarla. Herkes 3 atış yapar; strike +3 bonus.", "Orta güç genelde yeter, çok sert atınca top oluğa kayar!", ["Maçı kazan", "15 puan yap", "1 lobut devir"]],
+	"ip": ["RİTİM", "İki direk arasında boncuklu ip dönüyor ve her turda hızlanıyor. İp yere inerken zıpla, takılan elenir.", "Zıplamak için ipin yere inmesine yakın bas!", ["Son kalan ol", "15 sn dayan", "5 atlayış yap"]],
+	"pasta": ["DENGE", "Sallanan yün bloğu kulenin tam üstüne bırak. Bloklar gerçek fizikle düşer; kayarsa kule sallanır.", "Blok kulenin ortasına gelince BIRAK'a bas!", ["En yüksek kule", "6 kat yap", "3 kat yap"]],
+	"saklambac": ["GİZEM", "Avcı gözleri kapalı sayarken bir eşyaya dönüşüp saklan. Kıpırdarsan ya da açıkta kalırsan avcı seni görür.", "Avcı yaklaşırken kıpırdama!", ["Süreyi atlat", "Avcıdan 30 sn kaç", "Bir kez sakla"]],
+	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
+	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
 const MEDAL_REWARD := [60, 40, 25]
 

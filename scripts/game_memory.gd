@@ -1,0 +1,296 @@
+extends MiniGame
+## HAFIZA DÜĞMELERİ: dört renkli yün düğme sırayla yanar. Sonra sıra sende:
+## düğmelere AYNI SIRAYLA bas. Yanlış düğmeye basan ya da süresi dolan elenir.
+## Her turda dizi bir uzar; son kalan kazanır.
+
+const PAD_DIST := 6.0
+const PAD_R := 2.0
+const MAX_LEN := 10
+const COLORS := [Color(1.0, 0.38, 0.42), Color(0.36, 0.6, 1.0), Color(0.38, 0.86, 0.5), Color(1.0, 0.84, 0.3)]
+const NAMES := ["KIRMIZI", "MAVİ", "YEŞİL", "SARI"]
+
+var fighters: Array[Fighter] = []
+var _out: Array = []
+var _pads: Array[Node3D] = []
+var _mats: Array[StandardMaterial3D] = []
+var _seq: Array = []
+var _round := 0
+var _mode := "start"       # start | show | input | gap
+var _mt := 0.0
+var _show_i := 0
+var _progress := {}        # Fighter -> doğru basış sayısı
+var _on_pad := {}          # Fighter -> pad index (-1)
+var _ai := {}
+var _limit := 8.0
+
+
+func _init() -> void:
+	title = "Hafıza Düğmeleri"
+	hint = "Düğmelerin yanış sırasını aklında tut, sonra aynı sırayla bas!"
+	time_limit = 150.0
+
+
+func _build_world() -> void:
+	solid(Vector3(0, -0.5, 0), Vector3(22.0, 1.0, 22.0), Plush.wool(Color(1.0, 0.95, 0.84), 4.0, 0.25, 0.4))
+	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.66, 0.86, 0.68), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
+	var wall := Plush.wool(Color(1.0, 0.7, 0.78), 8.0, 0.4)
+	solid(Vector3(0, 1.2, -11.4), Vector3(23, 2.6, 0.8), wall)
+	solid(Vector3(0, 1.2, 11.4), Vector3(23, 2.6, 0.8), wall)
+	solid(Vector3(-11.4, 1.2, 0), Vector3(0.8, 2.6, 22), wall)
+	solid(Vector3(11.4, 1.2, 0), Vector3(0.8, 2.6, 22), wall)
+	for i in 4:
+		var a := PI / 4.0 + i * PI / 2.0
+		var p := Vector3(sin(a) * PAD_DIST, 0, cos(a) * PAD_DIST)
+		var n := Node3D.new()
+		add_child(n)
+		n.position = p
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = COLORS[i].darkened(0.3)
+		Plush.add_mesh(n, Plush.cylinder(PAD_R, 0.22), mat, Vector3(0, 0.11, 0))
+		var rim := TorusMesh.new()
+		rim.inner_radius = PAD_R - 0.05
+		rim.outer_radius = PAD_R + 0.25
+		Plush.add_mesh(n, rim, Plush.wool(COLORS[i].lightened(0.35), 10.0), Vector3(0, 0.18, 0))
+		# Renk körleri için şekil: yumak, koni, kutu, halka
+		var shape_mat := Plush.wool(Color(1, 1, 1), 14.0, 0.3, 0.3)
+		match i:
+			0: Plush.add_mesh(n, Plush.sphere(0.6), shape_mat, Vector3(0, 0.7, 0))
+			1: Plush.add_mesh(n, Plush.cone(0.6, 1.1), shape_mat, Vector3(0, 0.75, 0))
+			2: Plush.add_mesh(n, Plush.box(Vector3(0.9, 0.9, 0.9)), shape_mat, Vector3(0, 0.65, 0))
+			3:
+				var t := TorusMesh.new()
+				t.inner_radius = 0.3
+				t.outer_radius = 0.65
+				Plush.add_mesh(n, t, shape_mat, Vector3(0, 0.55, 0))
+		_pads.append(n)
+		_mats.append(mat)
+	for i in 5:
+		windmill(Vector3(-26 + i * 13.0, -1.0, -22), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1)][i % 2], 1.3)
+	clouds(8, 40.0, 14.0)
+
+
+func _start() -> void:
+	var looks := other_looks(4)
+	var spots := [Vector3(-1.4, 1.4, 1.4), Vector3(1.4, 1.4, 1.4), Vector3(-1.4, 1.4, -1.4), Vector3(1.4, 1.4, -1.4)]
+	for i in 4:
+		var f := spawn_fighter(looks[i], spots[i], Vector3.BACK)
+		fighters.append(f)
+		_progress[f] = 0
+		_on_pad[f] = -1
+		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		_ai[f] = {"delay": 0.0, "plan": [], "acc": [0.95, 0.86, 0.78][maxi(i - 1, 0)], "k": 0}
+	hud.set_action("")
+	_update_hud()
+
+
+func _on_jump() -> void:
+	fighters[0].jump_requested = true
+
+
+func _emote(e: String) -> void:
+	fighters[0].show_emote(e)
+
+
+func _camera_target() -> Vector3:
+	return Vector3.ZERO
+
+
+func _camera_offset() -> Vector3:
+	return Vector3(0, 17.0, 13.0)
+
+
+func _alive() -> Array:
+	var a: Array = []
+	for f in fighters:
+		if not _out.has(f):
+			a.append(f)
+	return a
+
+
+func _light(i: int, on: bool) -> void:
+	var tw := create_tween()
+	tw.tween_property(_mats[i], "albedo_color", COLORS[i].lightened(0.25) if on else COLORS[i].darkened(0.3), 0.08)
+	_pads[i].position.y = 0.12 if on else 0.0
+	if on:
+		Sfx.play("coin", -6.0, 0.8 + i * 0.22)
+		var l := OmniLight3D.new()
+		l.light_color = COLORS[i]
+		l.light_energy = 2.0
+		l.omni_range = 6.0
+		_pads[i].add_child(l)
+		l.position.y = 1.5
+		get_tree().create_timer(0.55).timeout.connect(l.queue_free)
+
+
+func _new_round() -> void:
+	_round += 1
+	if _seq.is_empty():
+		for k in 2:
+			_seq.append(_next_pad())
+	_seq.append(_next_pad())
+	if _round > MAX_LEN - 2:
+		_finish_game()
+		return
+	for f in fighters:
+		_progress[f] = 0
+		_on_pad[f] = -1
+		_ai[f].k = 0
+		_ai[f].delay = 0.0
+		_ai[f].plan = []
+	_mode = "show"
+	_mt = 0.0
+	_show_i = -1
+	hud.show_hint("İZLE!  (%d düğme)" % _seq.size())
+	_update_hud()
+
+
+func _next_pad() -> int:
+	var prev: int = _seq[-1] if not _seq.is_empty() else -1
+	var n := _rng.randi() % 4
+	while n == prev:
+		n = _rng.randi() % 4
+	return n
+
+
+func _update_hud() -> void:
+	var left := _alive().size()
+	hud.set_score(0 if _out.has(fighters[0]) else _round, left)
+	hud.set_info("TUR %d  ·  KALAN %d" % [_round, left])
+
+
+func _tick(delta: float) -> void:
+	spin_decor(delta)
+	if phase != Phase.PLAY:
+		for f in fighters:
+			f.move_input = Vector3.ZERO
+		return
+	_mt += delta
+	match _mode:
+		"start":
+			if _mt > 1.0:
+				_new_round()
+		"show":
+			for f in fighters:
+				f.move_input = Vector3.ZERO
+			var step := 0.85
+			var i := int((_mt - 0.8) / step)
+			if _mt > 0.8 and i != _show_i and i < _seq.size():
+				_show_i = i
+				_light(_seq[i], true)
+				get_tree().create_timer(0.5).timeout.connect(func(): _light(_seq[i], false))
+			if _mt > 0.8 + step * _seq.size() + 0.4:
+				_mode = "input"
+				_mt = 0.0
+				_limit = 6.0 + _seq.size() * 1.5
+				hud.show_hint("SIRA SENDE! Aynı sırayla bas")
+				Sfx.play("go", -6.0)
+		"input":
+			_input_tick(delta)
+		"gap":
+			for f in fighters:
+				f.move_input = Vector3.ZERO if _out.has(f) else (Vector3(0, 0, 0) - f.center()).limit_length(1.0) * 0.5
+			if _mt > 1.6:
+				_new_round()
+
+
+func _pad_at(c: Vector3) -> int:
+	if c.y > 2.6:
+		return -1
+	for i in 4:
+		var p := _pads[i].global_position
+		if Vector2(c.x - p.x, c.z - p.z).length() < PAD_R - 0.2:
+			return i
+	return -1
+
+
+func _input_tick(delta: float) -> void:
+	var all_done := true
+	for f in fighters:
+		if _out.has(f):
+			continue
+		if f == fighters[0] and not autopilot:
+			f.move_input = player_move()
+		else:
+			_bot(f, delta)
+		var pi := _pad_at(f.center())
+		var was: int = _on_pad[f]
+		_on_pad[f] = pi
+		if pi != -1 and pi != was and f.grounded and _progress[f] < _seq.size():
+			_press(f, pi)
+		if not _out.has(f) and _progress[f] < _seq.size():
+			all_done = false
+	_update_hud()
+	if phase != Phase.PLAY:
+		return
+	if all_done or _mt > _limit:
+		for f in fighters:
+			if not _out.has(f) and _progress[f] < _seq.size():
+				_eliminate(f, "Süre bitti!")
+		if _alive().size() <= 1 or _out.has(fighters[0]):
+			_finish_game()
+			return
+		_mode = "gap"
+		_mt = 0.0
+		hud.show_hint("Aferin! Tur %d bitti" % _round)
+
+
+func _press(f: Fighter, pi: int) -> void:
+	if pi == _seq[_progress[f]]:
+		_progress[f] += 1
+		if f == fighters[0]:
+			Sfx.play("coin", -8.0, 0.8 + pi * 0.22)
+			hud.show_hint("%d / %d" % [_progress[f], _seq.size()])
+		burst(_pads[pi].global_position + Vector3.UP * 0.4, COLORS[pi], 6, 3.0)
+	else:
+		_eliminate(f, "Yanlış düğme!")
+
+
+func _eliminate(f: Fighter, why: String) -> void:
+	if _out.has(f):
+		return
+	_out.append(f)
+	burst(f.center(), f.look.color, 22, 6.0)
+	f.knock_out(Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)).normalized())
+	if f == fighters[0]:
+		Sfx.play("lose", -6.0)
+		hud.show_hint(why)
+	else:
+		hud.toast("%s elendi!" % f.look.name)
+	_update_hud()
+	if _out.has(fighters[0]) or _alive().size() <= 1:
+		get_tree().create_timer(0.9).timeout.connect(func():
+			if phase == Phase.PLAY:
+				_finish_game())
+
+
+func _bot(f: Fighter, delta: float) -> void:
+	var st: Dictionary = _ai[f]
+	if st.plan.is_empty():
+		# Dizinin ezberlenme kalitesi: uzadıkça hata artar
+		for s in _seq:
+			var ok: bool = _rng.randf() < pow(st.acc, 1.0 + _seq.size() * 0.1)
+			st.plan.append(s if ok else (s + 1 + _rng.randi() % 3) % 4)
+		st.delay = _rng.randf_range(0.6, 1.6)
+	st.delay -= delta
+	if st.delay > 0.0 or st.k >= st.plan.size():
+		f.move_input = Vector3.ZERO
+		return
+	var tp := _pads[st.plan[st.k]].global_position
+	var to := tp - f.center()
+	to.y = 0
+	if to.length() < 0.7:
+		st.k += 1
+		st.delay = _rng.randf_range(0.1, 0.35)
+	f.move_input = to.normalized()
+
+
+func _finish_game() -> void:
+	if phase == Phase.OVER:
+		return
+	var win: bool = not _out.has(fighters[0])
+	end_game(win, "HAFIZA USTASI! %d TUR" % _round if win else "ELENDİN  (tur %d)" % _round)
+
+
+func _time_up() -> void:
+	_finish_game()

@@ -103,6 +103,33 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 			for i in 3:
 				ci.draw_circle(c + Vector2(0, s * 0.28 - i * s * 0.26), s * (0.2 - i * 0.03), col)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.12, -s * 0.36), c + Vector2(0, -s * 0.48), c + Vector2(s * 0.12, -s * 0.36)]), col)
+		"pins":
+			for i in 3:
+				var px := (i - 1) * s * 0.26
+				ci.draw_circle(c + Vector2(px, -s * 0.2 + absf(i - 1) * s * 0.0), s * 0.1, col)
+				_rrect(ci, Rect2(c + Vector2(px - s * 0.09, -s * 0.12), Vector2(s * 0.18, s * 0.34)), s * 0.07, col)
+			ci.draw_circle(c + Vector2(0, s * 0.36), s * 0.14, col)
+		"rope":
+			ci.draw_arc(c + Vector2(0, -s * 0.05), s * 0.36, 0.1, PI - 0.1, 20, col, w, true)
+			ci.draw_circle(c + Vector2(-s * 0.36, -s * 0.02), s * 0.09, col)
+			ci.draw_circle(c + Vector2(s * 0.36, -s * 0.02), s * 0.09, col)
+			ci.draw_circle(c + Vector2(0, -s * 0.34), s * 0.09, col)
+		"stack":
+			_rrect(ci, Rect2(c + Vector2(-s * 0.34, s * 0.16), Vector2(s * 0.68, s * 0.2)), s * 0.05, col)
+			_rrect(ci, Rect2(c + Vector2(-s * 0.26, -s * 0.07), Vector2(s * 0.52, s * 0.2)), s * 0.05, col)
+			_rrect(ci, Rect2(c + Vector2(-s * 0.16, -s * 0.3), Vector2(s * 0.32, s * 0.2)), s * 0.05, col)
+		"hide":
+			ci.draw_arc(c, s * 0.38, PI + 0.2, TAU - 0.2, 20, col, w, true)
+			ci.draw_circle(c + Vector2(0, s * 0.02), s * 0.13, col)
+			ci.draw_line(c + Vector2(-s * 0.4, s * 0.3), c + Vector2(s * 0.4, s * 0.3), col, w, true)
+		"wool":
+			ci.draw_circle(c, s * 0.34, col)
+			ci.draw_arc(c, s * 0.2, 0.3, 4.2, 16, Color(1, 1, 1, 0.8), w * 0.6, true)
+			ci.draw_arc(c + Vector2(s * 0.04, 0), s * 0.3, 2.0, 5.2, 16, Color(1, 1, 1, 0.6), w * 0.5, true)
+		"memory":
+			for x in [-1, 1]:
+				for y in [-1, 1]:
+					ci.draw_circle(c + Vector2(x * s * 0.2, y * s * 0.2), s * (0.15 if x * y > 0 else 0.1), col)
 		_:
 			ci.draw_circle(c, s * 0.3, col)
 
