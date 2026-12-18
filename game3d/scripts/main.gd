@@ -54,6 +54,13 @@ func _run_shots() -> void:
 	await _wait(0.8)
 	await _capture("1b_shop")
 	start_duel(0, true)
+	await _wait(1.5)
+	current.set_process(false)
+	current.cam.global_position = Vector3(0, 30, 26)
+	current.cam.look_at(Vector3(0, 0, 0))
+	await _wait(0.5)
+	await _capture("1c_overview")
+	current.set_process(true)
 	get_tree().create_timer(9.0, true, false, true).timeout.connect(func():
 		current._on_buy())
 	get_tree().create_timer(14.0, true, false, true).timeout.connect(func():

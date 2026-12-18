@@ -56,8 +56,8 @@ func _reset_round() -> void:
 	for f in [player, enemy]:
 		if f:
 			f.queue_free()
-	player = Fighter.new().setup(player_look, Vector3(0, 0, 4), Vector3(0, 0, -1))
-	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -4), Vector3(0, 0, 1))
+	player = Fighter.new().setup(player_look, Vector3(0, 0, 5), Vector3(0, 0, -1))
+	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5), Vector3(0, 0, 1))
 	add_child(player)
 	add_child(enemy)
 	player.enemy = enemy
