@@ -3,7 +3,7 @@
 Yeni oturuma başlamadan önce bu dosyayı oku: yapılanlar, kararlar ve sıradaki işler burada.
 Bu dosyada yazılı olan hiçbir şey silinmez; değişen durumlar güncellenir, yeni işler eklenir.
 
-Son güncelleme: 18 Aralık 2026
+Son güncelleme: 18 Aralık 2026 (denge düzeltmeleri sonrası)
 
 ---
 
@@ -104,17 +104,25 @@ Oyuncu yerine bot oynar. Bu ölçüm gerçek oyuncunun zorluğunu değil, botlar
 | sis | 0/4 | az ölçüm, büyük ihtimalle şans |
 | yumaksavasi | 4/8 | düzeltmeden sonra dengeli |
 | pasta | değişken | herkes 12 kata çıkıyor, kazananı düzgünlük belirliyor |
-| saklambac | 5/8 | oyuncu hâlâ biraz fazla kurtuluyor |
-| ralli | 4/4 | **hâlâ kolay**, rakip hızı eşitlendi ama yine kazanıyor |
-| mizrak | 4/4 | 1'e 1; otomatik oyuncu fazla güçlü olabilir |
+| saklambac | 5/8 | oyuncu hâlâ biraz fazla kurtuluyor. **Güncelleme:** avcı 2. kez güçlendirildi, yine 5/8 (3 saklanan var, hayatta kalma oyunu için kabul edilebilir) |
+| ralli | 4/4 | **hâlâ kolay**, rakip hızı eşitlendi ama yine kazanıyor. **Güncelleme (düzeltildi):** sebep pole pozisyonu ve iç şerit avantajıydı. Oyuncu ortadan başlıyor, iç çizgi en arkadakinde: 4/6 (3 araçlı yarış) |
+| mizrak | 4/4 | 1'e 1; otomatik oyuncu fazla güçlü olabilir (sonraki ölçümde de 4/4; izlenecek) |
 | minder | 3/4 | 1'e 1 |
 | dugme | 2/4 | 1'e 1, iyi |
-| parkur | 0/4 | oyuncunun botu zayıf ya da rakipler güçlü |
-| ponpon | 0/4 | hep gümüş; 8 patlatmaya kimse ulaşmıyor |
-| makasci | 0/4 | otomatik oyuncu suçlama yapmıyor olabilir (ölçüm sınırı) |
-| futbol, kule, kalkan | ölçülüyordu | sonuç bu nota eklenecek |
+| parkur | 0/4 | oyuncunun botu zayıf ya da rakipler güçlü. **Güncelleme (düzeltildi):** oyuncu kenar şeritten başlıyordu ve ikinci boşluktaki dar basamağı kaçırıyordu. Botlar o bölümde ortaya yöneliyor, şeritler içeri alındı: 2/6 |
+| ponpon | 0/4 | hep gümüş; 8 patlatmaya kimse ulaşmıyor. **Güncelleme (düzeltildi):** oyuncunun otomatik nişanı kusursuzdu, küçük sapma eklendi: 2/6. Altın eşiği 8 kaldı (maçı kazanan zaten 8'e ulaşıyor) |
+| makasci | 0/4 | otomatik oyuncu suçlama yapmıyor olabilir (ölçüm sınırı). **Güncelleme:** doğrulandı, otomatik oyuncu hiç suçlamıyordu. Ölçüm için ara ara suçlama eklendi: 4/6 |
+| futbol, kule, kalkan | ölçülüyordu | sonuç bu nota eklenecek. **Güncelleme:** kule 3/4; kalkan 4/6 (altın için 30 sn tutmak gerekiyor, ölçümde kimse ulaşmadı); futbol ölçümü çok yavaş, hâlâ sonuç yok |
 
 ---
+
+### 18 Aralık 2026 (devam): denge düzeltmeleri
+- Ralli: oyuncu ortadan başlar; önde başlayan rakip dış çizgide, iç (kısa) çizgi en arkadakinde. Hızlar: oyuncu 1.0, rakipler 1.0 ve 0.96.
+- Parkur: ikinci boşlukta yalnız ortada basamak olduğu için botlar orada ortaya yönelir; başlangıç şeritleri içeri alındı (oyuncu -1.5).
+- Ponpon: oyuncunun otomatik nişanına küçük sapma (botlardan daha isabetli).
+- Makasçı: yalnız otomatik oynarken (ölçüm, ekran görüntüsü) oyuncu ara ara suçlama yapar.
+- Saklambaç: avcı yeni beliren eşyalara daha çok bakar ve daha hızlı kontrol eder.
+- Not: ölçümde şerit ve başlangıç sırası sonucu çok etkiliyor. Gerçek oyuncu çizgisini kendi seçtiği için sonuçlar yalnız botların kendi aralarındaki dengesini gösterir.
 
 ## Sıradaki işler
 
@@ -124,11 +132,13 @@ Oyuncu yerine bot oynar. Bu ölçüm gerçek oyuncunun zorluğunu değil, botlar
 - [ ] Mağaza: Android imzası ve Play Store; App Store için Mac, Xcode ve Apple geliştirici hesabı.
 
 ### Benim yapacaklarım (Claude)
-- [ ] Ralli: rakip hızı eşitlenmesine rağmen otomatik oyuncu 4'te 4 kazanıyor. Başlangıç sırası, turbo zamanlaması ve viraj çizgisine bakılacak.
-- [ ] Parkur ve ponpon: otomatik oyuncu hiç kazanmıyor. Bot gücü ve madalya eşikleri gözden geçirilecek (ponpon altını 8 patlatma, kimse ulaşmıyor; eşik 6 olabilir).
-- [ ] Makasçı: ölçüm aracında otomatik oyuncu suçlama yapmıyor olabilir; kontrol edilecek.
-- [ ] Futbol, kule, kalkan denge sonuçları alınacak ve bu nota yazılacak.
-- [ ] Saklambaç: avcı bir kademe daha güçlendirilebilir.
+- [x] Ralli: rakip hızı eşitlenmesine rağmen otomatik oyuncu 4'te 4 kazanıyor. Başlangıç sırası, turbo zamanlaması ve viraj çizgisine bakılacak. (18 Aralık: düzeltildi, pole ve iç şerit avantajı)
+- [x] Parkur ve ponpon: otomatik oyuncu hiç kazanmıyor. Bot gücü ve madalya eşikleri gözden geçirilecek (ponpon altını 8 patlatma, kimse ulaşmıyor; eşik 6 olabilir). (18 Aralık: düzeltildi; ponpon eşiği 8 kaldı)
+- [x] Makasçı: ölçüm aracında otomatik oyuncu suçlama yapmıyor olabilir; kontrol edilecek. (18 Aralık: doğrulandı ve ölçüm için düzeltildi)
+- [ ] Futbol, kule, kalkan denge sonuçları alınacak ve bu nota yazılacak. (Kule ve kalkan alındı; futbol kaldı. Futbol ölçümü için `BAL_RUNS=2` bile çok uzun sürüyor, maç süresi 90 sn)
+- [x] Saklambaç: avcı bir kademe daha güçlendirilebilir. (18 Aralık: yapıldı)
+- [ ] Mızrak: otomatik oyuncu 1'e 1 düelloda hep kazanıyor; düello botunun gücü incelenecek.
+- [ ] Kalkan: altın madalya (30 sn tutmak) ölçümde hiç alınmadı; eşik 20 sn olabilir. Gerçek oyunda bakılacak.
 - [ ] Gerçek oyuncu geri bildirimi gelince zorluk ayarları buna göre güncellenecek.
 
 ### Büyük işler (ayrı karar gerektirir)

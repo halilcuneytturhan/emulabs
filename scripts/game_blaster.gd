@@ -126,8 +126,9 @@ func _on_fire(f: Fighter, origin: Vector3) -> void:
 			var t := flat.length() / speed
 			var aim := target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * t * 0.7
 			aim.y += 0.5 * 2.0 * t * t
-			if f != fighters[0] or autopilot:
-				aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 1.1
+			# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
+			var spread := 1.1 if (f != fighters[0] or autopilot) else 0.65
+			aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * spread
 			dir = (aim - origin).normalized()
 	Sfx.play("throw", -16.0, 1.6)
 	var shot := SpearShot.new().setup(f, origin, dir * speed, fighters.duplicate())

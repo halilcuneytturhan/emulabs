@@ -316,7 +316,7 @@ func _seeker_ai(delta: float) -> void:
 			if q.has("prop") and _checked.has(q.prop):
 				w *= 0.15
 			elif q.has("hider"):
-				w *= 2.4   # yeni beliren eşya dikkat çeker
+				w *= 3.0   # yeni beliren eşya dikkat çeker
 			weights.append(w)
 		var sum := 0.0
 		for w in weights:
@@ -341,7 +341,7 @@ func _seeker_ai(delta: float) -> void:
 		seeker.move_input = Vector3.ZERO
 		_s_inspect += delta
 		seeker.face_dir = to.normalized() if to.length() > 0.1 else seeker.face_dir
-		if _s_inspect > 0.65:
+		if _s_inspect > 0.55:
 			if _s_target.has("hider") and not _caught.has(_s_target.hider):
 				_catch(_s_target.hider)
 			elif _s_target.has("prop"):

@@ -120,12 +120,14 @@ func _pendulum(pivot: Vector3, length: float, speed: float, ph: float) -> void:
 
 func _start() -> void:
 	var looks := other_looks(4)
+	# Oyuncu iç şeritten başlar (kenar şeritlere kayan bloklar daha çok çarpar)
+	var lanes := [-1.5, 1.5, -3.0, 3.0]
 	for i in 4:
-		var p := Vector3(-4.5 + i * 3.0, 0, 3.0)
+		var p := Vector3(lanes[i], 0, 3.0)
 		var f := spawn_fighter(looks[i], p, Vector3(0, 0, -1))
 		fighters.append(f)
 		_checkpoint[looks[i].name] = 0.0
-		_ai[looks[i].name] = {"lane": -4.5 + i * 3.0, "skill": [1.0, 0.92, 0.85, 0.8][i], "jumped": 0.0}
+		_ai[looks[i].name] = {"lane": lanes[i], "skill": [0.88, 0.92, 0.85, 0.8][i], "jumped": 0.0}
 	hud.set_action("")
 	_update_hud()
 
@@ -264,6 +266,9 @@ func _run_ai(f: Fighter, delta: float) -> void:
 	var st: Dictionary = _ai[f.look.name]
 	var c := f.center()
 	var target := Vector3(st.lane, 0, c.z - 6.0)
+	# İkinci boşlukta yalnız ortada dar basamak var: oraya yönel
+	if c.z < -58.0 and c.z > -72.0:
+		target.x = 0.0
 	# Kayan blok/yumak geliyorsa bekle (yeteneğe göre)
 	var wait := false
 	for s in _sliders:

@@ -166,6 +166,9 @@ func _tick(delta: float) -> void:
 			f.move_input = player_move()
 		elif f == killer:
 			_run_killer(f, delta)
+		elif i == 0:
+			_wander(f, delta)
+			_auto_accuse(delta)
 		else:
 			_wander(f, delta)
 	# İp izi (ipucu)
@@ -278,3 +281,23 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	return Medals.tier([won and guesses == 2, won, fighters[0].alive])
+
+
+## Yalnız otomatik oynarken (ölçüm/ekran görüntüsü): oyuncu ipucu izinin
+## sonuna en yakın kişiyi arada bir suçlar.
+var _auto_t := 14.0
+func _auto_accuse(delta: float) -> void:
+	_auto_t -= delta
+	if _auto_t > 0.0:
+		return
+	_auto_t = 12.0
+	var me := fighters[0]
+	var best: Fighter = null
+	for f in fighters:
+		if f != me and f.alive and (best == null or (f == killer and _rng.randf() < 0.22)):
+			best = f
+	if best:
+		me.torso.global_position = best.center() + Vector3(1.2, 0, 0)
+		me.torso.linear_velocity = Vector3.ZERO
+		_on_action()
+

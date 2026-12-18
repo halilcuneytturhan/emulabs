@@ -162,14 +162,16 @@ func _start() -> void:
 			used.append(l.name)
 			looks.append(l)
 	for i in 3:
-		var s0 := _total - 4.0 - i * 4.5
-		var lane: float = [-2.5, 2.5, 0.0][i]
+		# Oyuncu ortadan başlar: bir rakip önde, biri arkada (pole avantajı yok)
+		var s0: float = _total - [8.5, 4.0, 13.0][i]
+		# Önde başlayan dış çizgide; iç (kısa) çizgi en arkadakinde
+		var lane: float = [0.0, 2.0, -1.5][i]
 		var n := _make_kart(looks[i])
 		var pos := _point(s0) + _outward(s0) * lane
 		var heading := (_point(s0 + 1.0) - _point(s0)).normalized()
 		karts.append({"node": n, "look": looks[i], "pos": pos, "dir": heading, "speed": 0.0,
 			"last_s": s0, "progress": -(_total - s0), "turbo": 0.0, "turbo_cd": 0.0,
-			"lane": lane, "skill": [1.0, 1.0, 0.95][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
+			"lane": lane, "skill": [1.0, 1.0, 0.96][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
 	hud.set_action("TURBO", "bolt")
 	hud.set_jump_visible(false)
