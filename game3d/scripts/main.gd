@@ -155,8 +155,38 @@ func _rival(look_index: int) -> Dictionary:
 	return Plush.LOOKS[others.pick_random()]
 
 
-## Parti sonu ekranı: hangi oyunu kazandın, toplam skor.
+const WINNER := preload("res://scripts/winner.gd")
+
+
+## Parti sonu: birinci olan peluş kürsüde dans eder.
 func _show_results() -> void:
+	var wins := _party_results.count(true)
+	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
+	var me: Dictionary = Plush.LOOKS[_look]
+	var others: Array = []
+	for l in Plush.LOOKS:
+		if l != me:
+			others.append(l)
+	others.shuffle()
+	var podium: Array = [others[0], others[1]]
+	podium.insert(place - 1, me)
+	var w := WINNER.new()
+	w.champion = podium[0]
+	w.second = podium[1]
+	w.third = podium[2]
+	w.player_place = place
+	w.party_ids = _party.duplicate()
+	w.party_results = _party_results.duplicate()
+	w.bonus = 100 if place == 1 else 0
+	if w.bonus > 0:
+		Profile.add_diamonds(w.bonus)
+	w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
+	w.to_menu.connect(show_menu)
+	_swap(w)
+
+
+## Eski sonuç listesi (kullanılmıyor).
+func _show_results_list() -> void:
 	var layer := Node.new()
 	_swap(layer)
 	var cl := CanvasLayer.new()
@@ -234,6 +264,16 @@ func _run_shots() -> void:
 		await _capture("1b_" + pop.substr(6))
 		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
 		await _wait(0.2)
+	if shot_mode == "winner":
+		_look = 0
+		_party = ["karolar", "kule", "futbol"]
+		_party_results = [true, false, true]
+		_show_results()
+		for i in 4:
+			await _wait([1.0, 1.6, 2.2, 1.8][i])
+			await _capture("w%d" % i)
+		get_tree().quit()
+		return
 	if shot_mode == "party":
 		current._open_modes()
 		await _wait(0.6)
