@@ -2,13 +2,13 @@ extends Node3D
 ## Ana menü (Emo uygulaması tarzı): üst bar, 3D karakter vitrini, oyun modu
 ## kartı, piksel emote paketi mağazası, HEMEN OYNA, alt gezinme çubuğu.
 
-signal play_requested(look_index: int)
+signal play_requested(look_index: int, mode_id: String)
 
 const MODES := [
-	{"name": "MIZRAK SAVAŞI", "sub": "Rakipler: 1 bot · Kolay", "ready": true},
-	{"name": "YUMAK FUTBOLU", "sub": "Yakında", "ready": false},
-	{"name": "ÖRGÜ YARIŞI", "sub": "Yakında", "ready": false},
-	{"name": "HALIDAN DÜŞME", "sub": "Yakında", "ready": false},
+	{"id": "mizrak", "name": "MIZRAK SAVAŞI", "sub": "1'e 1 · 3'te 2 raunt", "ready": true},
+	{"id": "minder", "name": "MİNDER KRALI", "sub": "Parlayan minderde 30 sn kal", "ready": true},
+	{"id": "dugme", "name": "DÜĞME AVI", "sub": "25 altın düğme topla", "ready": true},
+	{"id": "soku", "name": "ÖRGÜ SÖKÜM", "sub": "Yakında", "ready": false},
 ]
 
 var index := 0
@@ -220,7 +220,7 @@ func _apply_mode() -> void:
 
 func _play() -> void:
 	if MODES[mode].ready:
-		play_requested.emit(index)
+		play_requested.emit(index, MODES[mode].id)
 	else:
 		UI.toast(_ui, "%s yakında geliyor!" % MODES[mode].name.capitalize())
 

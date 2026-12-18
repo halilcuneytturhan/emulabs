@@ -1,5 +1,8 @@
 extends Node3D
-## "Yün Düellosu": 3D arenada mızrak düellosu, 3'te 2.
+## 3D arenada mızraklı modlar:
+##  - mizrak: Mızrak Savaşı, 3'te 2 raunt
+##  - minder: Minder Kralı, parlayan minderde tek başına kalan puan toplar
+##  - dugme : Düğme Avı, altın düğmeleri topla; vurulan yarısını saçar
 
 signal exit_to_menu
 
@@ -7,12 +10,32 @@ enum Phase { INTRO, FIGHT, ROUND_OVER, MATCH_OVER }
 
 const WINS_NEEDED := 2
 const ROUND_TIME := 40.0
-const MODE_NAME := "Mızrak Savaşı"
+const MODE_INFO := {
+	"mizrak": {"name": "Mızrak Savaşı", "hint": "Mızraklarla savaş!"},
+	"minder": {"name": "Minder Kralı", "hint": "Parlayan minderde tek başına kal!", "goal": 30, "time": 90.0},
+	"dugme": {"name": "Düğme Avı", "hint": "Altın düğmeleri topla!", "goal": 25, "time": 90.0},
+}
+## Minderin dolaşacağı noktalar: orta + iç halkadaki 4 platformun üstü
+const ZONE_SPOTS := [Vector3(0, 0, 0), Vector3(9.9, 1.4, 9.9), Vector3(-9.9, 1.4, 9.9),
+	Vector3(-9.9, 1.4, -9.9), Vector3(9.9, 1.4, -9.9)]
+const ZONE_RADIUS := 2.8
+const ZONE_MOVE_EVERY := 20.0
+const BUTTON_COUNT := 22
 const HUD := preload("res://scripts/hud.gd")
 
 var player_look: Dictionary
 var enemy_look: Dictionary
 var autopilot := false ## ekran görüntüsü için oyuncuyu da yapay zekâ oynatır
+var mode := "mizrak"
+
+# Puanlı modlar
+var p_pts := 0.0
+var e_pts := 0.0
+var _zone: Node3D
+var _zone_idx := 0
+var _zone_timer := 0.0
+var _buttons: Array[Node3D] = []
+var _cam_dir := Vector3.FORWARD
 
 var phase := Phase.INTRO
 var phase_time := 0.0
@@ -41,13 +64,15 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
-	hud.setup(player_look, enemy_look, MODE_NAME)
+	hud.setup(player_look, enemy_look, MODE_INFO[mode].name)
 	hud.emote_pressed.connect(func(e): player.show_emote(e))
 	hud.buy_pressed.connect(_on_buy)
 	hud.jump_pressed.connect(_on_jump)
 	hud.attack_pressed.connect(_on_attack)
 	hud.restart_pressed.connect(restart_match)
 	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; get_tree().paused = false; exit_to_menu.emit())
+	if mode == "minder":
+		_build_zone()
 	_reset_round()
 	_update_camera(1.0, true)
 
@@ -70,12 +95,30 @@ func _reset_round() -> void:
 	round_left = ROUND_TIME
 	_count_shown = -1
 	hud.set_hp(Fighter.MAX_HP, Fighter.MAX_HP)
-	hud.set_score(p_wins, e_wins)
-	hud.set_round(round_no, 3)
-	hud.set_timer(round_left)
 	hud.show_end(false)
-	hud.show_banner("RAUNT %d" % round_no, HUD.ACCENT)
-	hud.show_hint("Mızraklarla savaş!")
+	hud.show_hint(MODE_INFO[mode].hint)
+	if mode == "mizrak":
+		hud.time_total = ROUND_TIME
+		hud.set_score(p_wins, e_wins)
+		hud.set_round(round_no, 3)
+		hud.show_banner("RAUNT %d" % round_no, HUD.ACCENT)
+	else:
+		round_left = MODE_INFO[mode].time
+		hud.time_total = round_left
+		p_pts = 0.0
+		e_pts = 0.0
+		hud.set_score(0, 0)
+		hud.set_info("HEDEF %d" % MODE_INFO[mode].goal)
+		hud.show_banner(MODE_INFO[mode].name.to_upper(), HUD.ACCENT)
+		if mode == "minder":
+			_place_zone(0)
+		elif mode == "dugme":
+			for b in _buttons:
+				b.queue_free()
+			_buttons.clear()
+			for i in BUTTON_COUNT:
+				_spawn_button(_random_spot(32.0))
+	hud.set_timer(round_left)
 
 
 func _new_ai() -> Dictionary:
@@ -133,6 +176,10 @@ func _physics_process(delta: float) -> void:
 				player.move_input = _player_move()
 			_run_ai(enemy, delta, 1.0)
 			_check_parry()
+			if mode == "minder":
+				_tick_zone(delta)
+			elif mode == "dugme":
+				_tick_buttons(delta)
 			round_left -= delta
 			hud.set_timer(round_left)
 			if round_left <= 0.0:
@@ -192,6 +239,14 @@ func _run_ai(me: Fighter, delta: float, aggression: float) -> void:
 	var dir := to.normalized() if dist > 0.01 else Vector3.FORWARD
 	var side := dir.cross(Vector3.UP)
 	st.think -= delta
+	var goal = _ai_goal(me)
+	if goal != null and dist > 4.5:
+		var g: Vector3 = goal - me.center()
+		g.y = 0
+		me.move_input = g.normalized() if g.length() > 0.6 else Vector3.ZERO
+		if _rng.randf() < 0.01:
+			me.jump_requested = true
+		return
 	if st.think <= 0.0:
 		st.think = _rng.randf_range(0.15, 0.4)
 		if dist > 3.4:
@@ -231,7 +286,20 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3) -> 
 	_burst(point, victim.look.color, 22)
 	_burst(point, Color(0.97, 0.96, 0.92), 12)
 	hud.set_hp(player.hp, enemy.hp)
+	if mode == "dugme":
+		_drop_buttons(victim)
 	if victim.alive:
+		return
+	if mode != "mizrak":
+		# Puanlı modlarda raunt bitmez: nakavt olan yeniden doğar
+		_burst(victim.center(), victim.look.color, 40)
+		hud.show_banner("NAKAVT!", HUD.ACCENT)
+		get_tree().create_timer(0.9).timeout.connect(func():
+			if phase == Phase.FIGHT:
+				hud.show_banner(""))
+		if attacker == enemy:
+			attacker.show_emote("haha")
+		get_tree().create_timer(2.5).timeout.connect(func(): _respawn(victim))
 		return
 	_win_round(attacker == player)
 	_burst(victim.center(), victim.look.color, 40)
@@ -257,6 +325,9 @@ func _win_round(player_won: bool) -> void:
 
 ## Süre bitince canı çok olan raundu alır; eşitse raunt tekrar oynanır.
 func _time_up() -> void:
+	if mode != "mizrak":
+		_end_points_match()
+		return
 	if player.hp == enemy.hp:
 		phase = Phase.ROUND_OVER
 		phase_time = 0.0
@@ -274,6 +345,201 @@ func _on_buy() -> void:
 		player.show_emote("havali")
 	else:
 		hud.toast("Yeterli elmas yok (%d / %d)" % [Profile.diamonds, Profile.EMOTE_PACK_PRICE])
+
+
+# ---------------------------------------------------------------- Puanlı modlar
+
+func _add_points(f: Fighter, n: float) -> void:
+	if f == player:
+		p_pts += n
+	else:
+		e_pts += n
+	hud.set_score(int(p_pts), int(e_pts))
+	var goal: int = MODE_INFO[mode].goal
+	if p_pts >= goal or e_pts >= goal:
+		_end_points_match()
+
+
+func _end_points_match() -> void:
+	if phase == Phase.MATCH_OVER:
+		return
+	phase = Phase.MATCH_OVER
+	player.move_input = Vector3.ZERO
+	enemy.move_input = Vector3.ZERO
+	var won := p_pts > e_pts
+	var draw := int(p_pts) == int(e_pts)
+	hud.show_banner("BERABERE" if draw else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
+	if won and not draw:
+		Profile.add_diamonds(50)
+		hud.refresh_shop()
+		hud.show_hint("+50 elmas")
+		player.show_emote("havali")
+	elif not draw:
+		enemy.show_emote("gg")
+	hud.show_end(true)
+
+
+## Nakavt olan dövüşçüyü rakibinden uzak bir yerde yeniden yarat.
+func _respawn(old: Fighter) -> void:
+	if phase != Phase.FIGHT or not is_instance_valid(old):
+		return
+	var other := old.enemy
+	var pos := _random_spot(26.0)
+	for i in 8:
+		if pos.distance_to(other.center()) > 12.0:
+			break
+		pos = _random_spot(26.0)
+	pos.y = 0.0
+	var f := Fighter.new().setup(old.look, pos, (other.center() - pos) * Vector3(1, 0, 1))
+	add_child(f)
+	f.enemy = other
+	other.enemy = f
+	f.hit_landed.connect(_on_hit)
+	_ai[f] = _new_ai()
+	_ai.erase(old)
+	if old == player:
+		player = f
+	else:
+		enemy = f
+	old.queue_free()
+	_burst(pos + Vector3.UP, f.look.color, 20)
+	hud.set_hp(player.hp, enemy.hp)
+
+
+## Arenada rastgele bir nokta; y = o noktadaki zeminin (platform dahil) yüksekliği.
+func _random_spot(radius: float) -> Vector3:
+	var a := _rng.randf() * TAU
+	var d := sqrt(_rng.randf()) * radius
+	var p := Vector3(sin(a) * d, 12.0, cos(a) * d)
+	var q := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 20.0, Fighter.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	p.y = hit.position.y if hit else 0.0
+	return p
+
+
+func _in_area(f: Fighter, at: Vector3, r: float) -> bool:
+	if not f.alive:
+		return false
+	var c := f.center()
+	return Vector2(c.x - at.x, c.z - at.z).length() < r and absf(c.y - at.y - Fighter.STAND_HEIGHT) < 1.6
+
+
+# --- Minder Kralı
+
+func _build_zone() -> void:
+	_zone = Node3D.new()
+	add_child(_zone)
+	var ring := TorusMesh.new()
+	ring.inner_radius = ZONE_RADIUS - 0.25
+	ring.outer_radius = ZONE_RADIUS + 0.1
+	ring.rings = 48
+	Plush.add_mesh(_zone, ring, Plush.wool(Color(1.0, 0.8, 0.25), 8.0, 0.6), Vector3(0, 0.12, 0))
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.85, 0.3, 0.25)
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var col := CylinderMesh.new()
+	col.top_radius = ZONE_RADIUS
+	col.bottom_radius = ZONE_RADIUS
+	col.height = 3.5
+	col.cap_top = false
+	col.cap_bottom = false
+	Plush.add_mesh(_zone, col, glow, Vector3(0, 1.75, 0))
+	var crown := Sprite3D.new()
+	crown.name = "Crown"
+	crown.texture = Pixel.icon("trophy")
+	crown.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	crown.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	crown.pixel_size = 0.09
+	crown.position = Vector3(0, 4.6, 0)
+	_zone.add_child(crown)
+
+
+func _place_zone(i: int) -> void:
+	_zone_idx = i
+	_zone_timer = ZONE_MOVE_EVERY
+	_zone.position = ZONE_SPOTS[i] + Vector3(0, 0.02, 0)
+
+
+func _tick_zone(delta: float) -> void:
+	_zone_timer -= delta
+	var crown := _zone.get_node("Crown") as Sprite3D
+	crown.position.y = 4.6 + sin(Time.get_ticks_msec() * 0.004) * 0.3
+	if _zone_timer <= 0.0:
+		var n := _zone_idx
+		while n == _zone_idx:
+			n = _rng.randi() % ZONE_SPOTS.size()
+		_place_zone(n)
+		hud.toast("Minder taşındı!")
+	var p_in := _in_area(player, _zone.position, ZONE_RADIUS)
+	var e_in := _in_area(enemy, _zone.position, ZONE_RADIUS)
+	if p_in != e_in:
+		_add_points(player if p_in else enemy, delta)
+	hud.show_hint("Minder senin!" if p_in and not e_in else ("Minder kapışmada!" if p_in and e_in else ""))
+
+
+# --- Düğme Avı
+
+func _spawn_button(at: Vector3) -> Node3D:
+	var b := Node3D.new()
+	add_child(b)
+	b.position = at + Vector3.UP * 0.7
+	var gold := Plush.flat(Color(1.0, 0.78, 0.2), 0.35)
+	gold.metallic = 0.5
+	Plush.add_mesh(b, Plush.cylinder(0.42, 0.12), gold, Vector3.ZERO, Vector3(PI / 2, 0, 0))
+	var dark := Plush.flat(Color(0.55, 0.35, 0.08), 0.6)
+	for h in [Vector2(-0.1, -0.1), Vector2(0.1, -0.1), Vector2(-0.1, 0.1), Vector2(0.1, 0.1)]:
+		Plush.add_mesh(b, Plush.cylinder(0.05, 0.14), dark, Vector3(h.x, h.y, 0), Vector3(PI / 2, 0, 0))
+	b.rotation.y = _rng.randf() * TAU
+	_buttons.append(b)
+	return b
+
+
+func _tick_buttons(delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	for b in _buttons.duplicate():
+		b.rotation.y += delta * 2.5
+		b.position.y += sin(t * 3.0 + b.position.x) * delta * 0.3
+		for f in [player, enemy]:
+			if _in_area(f, b.position - Vector3.UP * 0.7, 1.4):
+				_buttons.erase(b)
+				_burst(b.position, Color(1.0, 0.8, 0.25), 10)
+				b.queue_free()
+				_add_points(f, 1)
+				break
+	while _buttons.size() < BUTTON_COUNT:
+		_spawn_button(_random_spot(32.0))
+
+
+## Vurulan, cebindeki düğmelerin yarısını etrafa saçar.
+func _drop_buttons(victim: Fighter) -> void:
+	var have := int(p_pts if victim == player else e_pts)
+	var n := have / 2
+	if n <= 0:
+		return
+	_add_points(victim, -n)
+	var c := victim.center()
+	for i in n:
+		var a := _rng.randf() * TAU
+		var d := _rng.randf_range(2.5, 5.0)
+		var b := _spawn_button(Vector3(c.x + sin(a) * d, c.y - Fighter.STAND_HEIGHT, c.z + cos(a) * d))
+		b.scale = Vector3.ONE * 0.1
+		b.create_tween().tween_property(b, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+	hud.toast("%s %d düğme düşürdü!" % ["Sen" if victim == player else victim.look.name, n])
+
+
+## Yapay zekânın moddaki hedefi (yoksa null).
+func _ai_goal(me: Fighter) -> Variant:
+	if mode == "minder":
+		return _zone.position
+	if mode == "dugme" and not _buttons.is_empty():
+		var best: Node3D = _buttons[0]
+		for b in _buttons:
+			if b.position.distance_to(me.center()) < best.position.distance_to(me.center()):
+				best = b
+		return best.position
+	return null
 
 
 ## Yün parçacığı patlaması.
@@ -311,13 +577,20 @@ func _update_camera(delta: float, snap: bool) -> void:
 	var e := enemy.center()
 	var dir := e - p
 	dir.y = 0
-	if dir.length() < 0.5:
+	if dir.length() > 10.0:
+		# Rakip uzaktaysa kamera oyuncunun gittiği yöne bakar
+		var mv := player.torso.linear_velocity * Vector3(1, 0, 1)
+		if mv.length() > 1.0:
+			_cam_dir = _cam_dir.lerp(mv.normalized(), minf(1.0, delta * 1.5)).normalized()
+		dir = _cam_dir
+	elif dir.length() < 0.5:
 		dir = -cam.global_basis.z
 		dir.y = 0
 	dir = dir.normalized()
+	_cam_dir = dir
 	var side := dir.cross(Vector3.UP)
 	var target := p - dir * 5.2 + Vector3.UP * 3.0 - side * 1.4
 	var k: float = 1.0 if snap else minf(1.0, delta * 3.5)
 	cam.global_position = cam.global_position.lerp(target, k)
-	var look := p.lerp(e, 0.45) + Vector3.UP * 0.3
+	var look := (p.lerp(e, 0.45) if p.distance_to(e) < 10.0 else p + dir * 4.0) + Vector3.UP * 0.3
 	cam.look_at(look, Vector3.UP)

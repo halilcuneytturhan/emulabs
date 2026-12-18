@@ -235,7 +235,10 @@ func _physics_process(delta: float) -> void:
 	if enemy and attack_time < 0.0:
 		var d := enemy.center() - from
 		d.y = 0
-		if d.length() > 0.2:
+		var mv := Vector3(move_input.x, 0, move_input.z)
+		if d.length() > 8.0 and mv.length() > 0.1:
+			face_dir = face_dir.slerp(mv.normalized(), 0.15).normalized()  # uzaktaysa yürüdüğü yöne bak
+		elif d.length() > 0.2:
 			face_dir = d.normalized()
 
 	# Dik dur + yön: PD tork

@@ -7,6 +7,7 @@ const DUEL := preload("res://scripts/duel.gd")
 
 var current: Node
 var shot_dir := ""
+var shot_mode := "mizrak"
 
 
 func _ready() -> void:
@@ -15,6 +16,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot_dir = a.substr(7)
+		if a.begins_with("--mode="):
+			shot_mode = a.substr(7)
 	if shot_dir != "":
 		Profile.diamonds = 265
 		Profile.emote_pack = false
@@ -36,8 +39,9 @@ func show_menu() -> void:
 	_swap(m)
 
 
-func start_duel(look_index: int, autopilot := false) -> void:
+func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> void:
 	var d := DUEL.new()
+	d.mode = mode_id
 	d.player_look = Plush.LOOKS[look_index]
 	var others := range(Plush.LOOKS.size())
 	others.erase(look_index)
@@ -53,7 +57,7 @@ func _run_shots() -> void:
 	current._open_shop()
 	await _wait(0.8)
 	await _capture("1b_shop")
-	start_duel(0, true)
+	start_duel(0, shot_mode, true)
 	await _wait(1.5)
 	current.set_process(false)
 	current.cam.global_position = Vector3(0, 62, 58)

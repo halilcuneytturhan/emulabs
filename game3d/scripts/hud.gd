@@ -21,6 +21,7 @@ var _score_p: Label
 var _score_e: Label
 var _time_bar: ColorRect
 var _pause_layer: Control
+var time_total := 40.0
 var _round: Label
 var _timer: Label
 var _banner: Label
@@ -364,10 +365,14 @@ func set_round(n: int, total: int) -> void:
 	_round.text = "● RAUNT %d/%d" % [n, total] if UI.font().has_char(0x25CF) else "RAUNT %d/%d" % [n, total]
 
 
+func set_info(text: String) -> void:
+	_round.text = text
+
+
 func set_timer(sec: float) -> void:
 	var s := int(ceil(max(sec, 0.0)))
 	_timer.text = "%d:%02d" % [s / 60, s % 60]
-	var f := clampf(sec / 40.0, 0.0, 1.0)
+	var f := clampf(sec / time_total, 0.0, 1.0)
 	_time_bar.anchor_left = 0.5 - f * 0.45
 	_time_bar.anchor_right = 0.5 + f * 0.45
 	_time_bar.color = UI.GOLD if sec > 10.0 else UI.RED
