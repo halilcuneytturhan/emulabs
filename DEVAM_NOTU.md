@@ -65,6 +65,13 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 ## Kurallar / kararlar
 
 - Push yalnızca kullanıcı isteyince. Gizli anahtarları (service_role, Apple, imza) kullanıcı girer.
-- Gerçek parayla satış yok; elmaslar oyunla kazanılır. Reklam/analitik yok (gizlilik metni buna göre yazıldı;
-  eklenirse metin + App Privacy + yaş derecelendirmesi güncellenmeli).
+- Gerçek parayla satış yok; elmaslar oyunla kazanılır. Analitik yok.
+- **Reklam (karar 2026-12-18): Google AdMob, kişiselleştirilmiş (ATT izniyle), ödüllü + geçiş reklamı.**
+  Metinler buna göre güncellendi (docs/privacy.html, docs/terms.html, menu.gd Ayarlar gizlilik yazısı).
+  Kod henüz yazılmadı. Gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),
+  GADApplicationIdentifier + SKAdNetworkItems Info.plist, Google UMP (AB/UK izni), Codemagic'e gerçek
+  AdMob kimlikleri (emulabs_yayin), test kimliğiyle yayına çıkmama kontrolü (EmuAstro yaml'ı gibi).
+  App Privacy: Device ID + Advertising Data = Third-Party Advertising, takip EVET; Coarse Location,
+  Crash/Performance = reklam, bağlı değil. Age Rating: Advertising = Evet.
+- docs/ değişince canlı site (halilcuneytturhan.github.io reposu, emulabs/) ayrıca güncellenmeli.
 - Telif: başka oyunların adı/karakteri/görseli kullanılmaz; markalar EMU'ya özgü.

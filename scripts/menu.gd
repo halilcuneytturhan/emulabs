@@ -882,7 +882,7 @@ func _open_settings() -> void:
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 8)
 	priv.add_child(pv)
-	var pl := UI.label("Gizlilik: Reklam, analitik ve takip yok. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 20, UI.NAVY, false)
+	var pl := UI.label("Gizlilik: Analitik yok. Reklamlar Google AdMob ile gösterilir; kişiselleştirme\nyalnızca takip izni verirsen yapılır. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 20, UI.NAVY, false)
 	pv.add_child(pl)
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 10)
