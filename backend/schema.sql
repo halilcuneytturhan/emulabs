@@ -1,4 +1,4 @@
--- EMU Mini Oyunlar — online şeması (Supabase / PostgreSQL)
+-- EmuLabs — online şeması (Supabase / PostgreSQL)
 -- Supabase panelinde: SQL Editor -> New query -> bu dosyanın TAMAMINI yapıştır -> Run.
 -- Tekrar çalıştırmak güvenlidir (idempotent).
 --

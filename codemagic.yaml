@@ -1,5 +1,5 @@
 # ====================================================================
-# EMU MINI OYUNLAR (emulabs) — iOS App Store build (Codemagic, Mac gerekmez)
+# EMULABS — iOS App Store build (Codemagic, Mac gerekmez)
 # Diğer EMU uygulamalarıyla aynı düzen; fark: proje Flutter değil Godot.
 # Godot Xcode projesini üretir, Codemagic imzalayıp IPA'yı TestFlight'a yükler.
 #
@@ -83,7 +83,7 @@ workflows:
           set -e
           mkdir -p build/ios
           "$GODOT" --headless --import || true
-          "$GODOT" --headless --export-release "iOS" build/ios/EMUMiniOyunlar.ipa
+          "$GODOT" --headless --export-release "iOS" build/ios/EmuLabs.ipa
           ls build/ios
           # Yalnız HTTPS kullanılıyor: şifreleme beyanı gerekmez.
           INFO=$(ls build/ios/*/*-Info.plist | head -1)

@@ -1,4 +1,4 @@
-# EMU Mini Oyunlar (emulabs) — devam notu
+# EmuLabs — devam notu
 
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
@@ -63,6 +63,8 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 8. README'deki eski "Sıradaki işler" hâlâ geçerli (canlı çok oyunculu, madalyalar, iPhone denemesi).
 
 ## Kurallar / kararlar
+
+- **Uygulama adı: EmuLabs** (karar 2026-12-19; eski ad "EMU Mini Oyunlar"). Paket kimliği aynı: `com.emulabs.minioyunlar`.
 
 - Push yalnızca kullanıcı isteyince. Gizli anahtarları (service_role, Apple, imza) kullanıcı girer.
 - Gerçek parayla satış yok; elmaslar oyunla kazanılır. Analitik yok.

@@ -913,7 +913,7 @@ func _open_settings() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
-	var ver := UI.label("EMU Labs  ·  Sürüm %s" % ProjectSettings.get_setting("application/config/version", "1.0"), 18, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var ver := UI.label("EmuLabs  ·  Sürüm %s" % ProjectSettings.get_setting("application/config/version", "1.0"), 18, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	ver.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ver.size_flags_vertical = Control.SIZE_FILL
 	foot.add_child(ver)

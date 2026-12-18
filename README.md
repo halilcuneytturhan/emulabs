@@ -1,4 +1,4 @@
-# EMU Mini Oyunlar
+# EmuLabs
 
 EMU karakterleriyle (Emo) yün/peluş temalı 3D parti mini oyunları. Mobil uygulama; ilk hedef iOS (App Store).
 
