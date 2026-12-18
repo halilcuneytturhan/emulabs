@@ -132,32 +132,32 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_root.add_child(_controls)
 	stick = VirtualStick.new()
 	stick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	stick.offset_left = 40
-	stick.offset_top = -280
-	stick.offset_right = 280
-	stick.offset_bottom = -40
+	stick.offset_left = 50
+	stick.offset_top = -310
+	stick.offset_right = 310
+	stick.offset_bottom = -50
 	_controls.add_child(stick)
-	var jump := TouchBtn.new("ZIPLA", Color(1, 1, 1, 0.85), 66.0)
+	var jump := TouchBtn.new("ZIPLA", "green", 66.0, "jump", true)
 	jump.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	jump.offset_left = -390
-	jump.offset_top = -180
-	jump.offset_right = -250
-	jump.offset_bottom = -40
+	jump.offset_left = -420
+	jump.offset_top = -330
+	jump.offset_right = -270
+	jump.offset_bottom = -180
 	jump.pressed.connect(func(): jump_pressed.emit())
 	_controls.add_child(jump)
-	var atk := TouchBtn.new("SALDIR", Color(0.93, 0.37, 0.55, 0.92), 92.0)
+	var atk := TouchBtn.new("SALDIR", "gold", 92.0, "spear")
 	atk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	atk.offset_left = -234
-	atk.offset_top = -244
+	atk.offset_left = -250
+	atk.offset_top = -250
 	atk.offset_right = -40
-	atk.offset_bottom = -50
+	atk.offset_bottom = -40
 	atk.pressed.connect(func(): attack_pressed.emit())
 	_controls.add_child(atk)
 
 	# --- Sol alt (joystick'in üstü): elmas + emote paketi / Satın Al
 	var shop := VBoxContainer.new()
 	shop.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	shop.offset_left = 300
+	shop.offset_left = 330
 	shop.offset_top = -200
 	shop.offset_bottom = -30
 	shop.alignment = BoxContainer.ALIGNMENT_END
@@ -291,7 +291,7 @@ class Hearts extends Control:
 				draw_colored_polygon(p2, cc)
 
 
-## Sanal joystick (dokunmatik + fare).
+## Sanal joystick: zeytin yeşili piksel çerçeve + altın top (dokunmatik + fare).
 class VirtualStick extends Control:
 	var vector := Vector2.ZERO
 	var _touch := -2
@@ -318,7 +318,7 @@ class VirtualStick extends Control:
 
 	func _set_knob(p: Vector2) -> void:
 		var c := size / 2.0
-		var r := size.x * 0.4
+		var r := size.x * 0.3
 		_knob = (p - c).limit_length(r)
 		vector = Vector2(_knob.x, -_knob.y) / r
 		queue_redraw()
@@ -331,24 +331,57 @@ class VirtualStick extends Control:
 
 	func _draw() -> void:
 		var c := size / 2.0
-		draw_circle(c, size.x * 0.46, Color(0.11, 0.09, 0.19, 0.35))
-		draw_arc(c, size.x * 0.46, 0, TAU, 48, Color(1, 1, 1, 0.7), 4.0)
-		draw_circle(c + _knob, size.x * 0.2, Color(1, 1, 1, 0.9))
-		draw_arc(c + _knob, size.x * 0.2, 0, TAU, 32, Color(0.11, 0.09, 0.19), 4.0)
+		var R := size.x * 0.48
+		# Çerçeve
+		var frame := {
+			"outline": Color("1f1424"), "edge": Color("8a9a62"), "body": Color("2f4a2a"),
+			"shade": Color("26401f"), "light": Color("2f4a2a"), "base": Color("141c10"),
+		}
+		_disc(c, R, frame, 16, false, 2)
+		# İç kuyu
+		var well := {
+			"outline": Color("1a2a16"), "edge": Color("243a20"), "body": Color("1d321b"),
+			"shade": Color("1a2c18"), "light": Color("21391f"), "base": Color(0, 0, 0, 0),
+		}
+		_disc(c, R * 0.72, well, 12, false, 0)
+		# Dört yönde krem çentikler
+		var u := R / 16.0
+		for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var p: Vector2 = c + dir * R * 0.82
+			draw_rect(Rect2(p - Vector2(u, u) * 1.2, Vector2(u, u) * 2.4), Color("e8dcae"))
+			draw_rect(Rect2(p - Vector2(u, u) * 1.2, Vector2(u, u) * 2.4), Color("1f1424"), false, 2.0)
+		# Altın top
+		var gold := {
+			"outline": Color("3a2410"), "edge": Color("c98a1a"), "body": Color("f5c030"),
+			"shade": Color("dba223"), "light": Color("fff1a8"), "base": Color("6a4410"),
+		}
+		var held := _touch != -2
+		_disc(c + _knob + (Vector2(0, 2) if held else Vector2.ZERO), R * (0.4 if held else 0.42), gold, 9, false, 1 if held else 2)
+		# Parlama
+		var kp := c + _knob - Vector2(R * 0.16, R * 0.16)
+		draw_rect(Rect2(kp, Vector2(u, u) * 2.2), Color.WHITE)
+
+	func _disc(center: Vector2, radius: float, cols: Dictionary, cells: int, dotted: bool, depth: int) -> void:
+		HUDDraw.disc(self, center, radius, cols, cells, dotted, depth)
 
 
-## Yuvarlak dokunmatik buton.
+## Piksel buton: renkli disk + piksel ikon + kenarlı yazı.
 class TouchBtn extends Control:
 	signal pressed
 	var text := ""
-	var color := Color.WHITE
+	var pal := "gold"
 	var radius := 70.0
+	var icon_name := ""
+	var dotted := false
 	var _down := false
 
-	func _init(p_text: String, p_color: Color, p_radius: float) -> void:
+	func _init(p_text: String, p_pal: String, p_radius: float, p_icon := "", p_dotted := false) -> void:
 		text = p_text
-		color = p_color
+		pal = p_pal
 		radius = p_radius
+		icon_name = p_icon
+		dotted = p_dotted
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _gui_input(event: InputEvent) -> void:
 		var down_now := _down
@@ -364,12 +397,13 @@ class TouchBtn extends Control:
 		accept_event()
 
 	func _draw() -> void:
-		var c := size / 2.0
-		var r := radius * (0.92 if _down else 1.0)
-		draw_circle(c, r + 4, Color(0.11, 0.09, 0.19))
-		draw_circle(c, r, color)
-		var font := UI.font()
-		var fs := int(radius * 0.34)
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, c + Vector2(-w / 2.0, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			Color(0.11, 0.09, 0.19))
+		var shift := Vector2(0, radius * 0.1) if _down else Vector2.ZERO
+		var c := size / 2.0 + shift
+		HUDDraw.disc(self, c, radius, HUDDraw.palette(pal), 14, dotted, 1 if _down else 3)
+		if icon_name != "":
+			var tex := Pixel.icon(icon_name)
+			var s := radius * 0.8
+			var ts := tex.get_size()
+			var sz: Vector2 = ts * (s / maxf(ts.x, ts.y))
+			draw_texture_rect(tex, Rect2(c - Vector2(sz.x / 2.0, radius * 0.62), sz), false)
+		HUDDraw.text(self, text, c + Vector2(0, radius * 0.42), int(radius * 0.3))
