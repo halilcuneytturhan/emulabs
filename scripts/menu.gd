@@ -341,10 +341,13 @@ func _open_leaderboard() -> void:
 		h.add_theme_constant_override("separation", 14)
 		h.custom_minimum_size = Vector2(520, 0)
 		h.add_child(UI.label("%d." % n, 28, UI.GOLD.darkened(0.3), false))
-		var nm := UI.label(str(p.name), 28, UI.NAVY, false)
+		var pid := str(p.get("id", ""))
+		var nm := UI.label(Online.display_name(pid, str(p.name)), 28, UI.NAVY, false)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nm)
 		h.add_child(UI.label("%d kupa" % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
+		h.add_child(Online.player_menu_button(_ui, pid, str(p.name),
+			func(): nm.text = Online.display_name(pid, str(p.name))))
 		list.add_child(h)
 	v.add_child(list)
 
@@ -465,6 +468,10 @@ func _open_profile() -> void:
 			Profile.save())
 	row.add_child(name_edit)
 	v.add_child(row)
+	var nh := UI.label("Online'da diğer oyunculara görünür. Gerçek adını yazma; uygunsuz adlar \"Emuci\" olur.", 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	nh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nh.custom_minimum_size = Vector2(520, 0)
+	v.add_child(nh)
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 14)
 	var rate := 0 if Profile.played == 0 else int(100.0 * Profile.wins / Profile.played)
@@ -696,10 +703,14 @@ func _clan_view(v: VBoxContainer) -> void:
 		var me := HBoxContainer.new()
 		me.add_theme_constant_override("separation", 10)
 		me.add_child(Icons.View.new("person", 30, UI.PINK))
-		var ml := UI.label(str(mdat.name), 24, UI.NAVY, false)
+		var mid := str(mdat.get("id", ""))
+		var ml := UI.label(Online.display_name(mid, str(mdat.name)), 24, UI.NAVY, false)
 		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		me.add_child(ml)
 		me.add_child(UI.label(str(int(mdat.trophies)), 20, UI.GOLD.darkened(0.3), false))
+		if Online.enabled():
+			me.add_child(Online.player_menu_button(_ui, mid, str(mdat.name),
+				func(): ml.text = Online.display_name(mid, str(mdat.name))))
 		if shown == 1 and members.size() == 1:
 			me.add_child(UI.label("LİDER", 20, UI.ORANGE, false))
 		mv.add_child(me)
@@ -868,9 +879,25 @@ func _open_settings() -> void:
 	var ps := UI.box(Color("f6efe2"), 20, 0, Color("e2d6c0"))
 	ps.set_border_width_all(2)
 	priv.add_theme_stylebox_override("panel", ps)
-	var pl := UI.label("Gizlilik: Bu oyun kişisel veri toplamaz, reklam ve takip içermez.\nİlerlemen yalnızca bu cihazda saklanır.", 20, UI.NAVY, false)
-	priv.add_child(pl)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 8)
+	priv.add_child(pv)
+	var pl := UI.label("Gizlilik: Reklam, analitik ve takip yok. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 20, UI.NAVY, false)
+	pv.add_child(pl)
+	var links := HBoxContainer.new()
+	links.add_theme_constant_override("separation", 10)
+	for lk in [["Gizlilik Politikası", Online.PRIVACY_URL], ["Kullanım Koşulları", Online.TERMS_URL], ["Destek", Online.SUPPORT_MAIL]]:
+		var lb := UI.button(lk[0], Color("e8dfcf"), UI.NAVY, "", "", 18)
+		var url: String = lk[1]
+		lb.pressed.connect(func(): OS.shell_open(url))
+		links.add_child(lb)
+	pv.add_child(links)
 	v.add_child(priv)
+	if Online.enabled():
+		var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
+		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		del.pressed.connect(_confirm_delete_online)
+		v.add_child(del)
 	var reset := UI.button("İlerlemeyi sıfırla", Color("e8dfcf"), UI.NAVY, "", "", 22)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	reset.pressed.connect(func():
@@ -891,6 +918,24 @@ func _open_settings() -> void:
 	ver.size_flags_vertical = Control.SIZE_FILL
 	foot.add_child(ver)
 	v0.add_child(foot)
+
+
+## Sunucudaki anonim hesabı ve tüm online verileri kalıcı olarak siler.
+func _confirm_delete_online() -> void:
+	var v := UI.modal(_ui, "Verilerimi sil", UI.RED)
+	var t := UI.label("Sunucudaki anonim hesabın, oyuncu kaydın, kupa sıralaman,\nklan üyeliğin ve oda kayıtların kalıcı olarak silinir.\nCihazdaki ilerlemen (elmaslar, kıyafetler) kalır.", 22, UI.NAVY, false)
+	v.add_child(t)
+	var dim: Control = v.get_meta("dim")
+	var ok := UI.button("KALICI OLARAK SİL", UI.RED, Color.WHITE, "", "", 28)
+	ok.pressed.connect(func():
+		ok.disabled = true
+		var r: Dictionary = await Online.inst.delete_my_data()
+		if r.ok:
+			Profile.clan = {}
+			Profile.save()
+		UI.toast(_ui, "Online verilerin silindi" if r.ok else "Silinemedi: %s" % r.error)
+		dim.queue_free())
+	v.add_child(ok)
 
 
 ## Etiketli kaydırıcı: değişince Profile'a yazar.

@@ -13,6 +13,7 @@ var join_code := ""
 var room: Dictionary = {}
 
 var _cl: CanvasLayer
+var _overlay: Control  ## şikayet/engelle penceresi için
 var _title: Label
 var _status: Label
 var _code_box: PanelContainer
@@ -69,6 +70,10 @@ func _ready() -> void:
 	_timer.wait_time = 1.5
 	_timer.timeout.connect(_poll)
 	add_child(_timer)
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cl.add_child(_overlay)
 	_connect()
 
 
@@ -143,9 +148,12 @@ func _slot(p) -> Control:
 	dot.color = look.color
 	dot.custom_minimum_size = Vector2(36, 36)
 	h.add_child(dot)
-	var nm := UI.label(str(p.get("name", "?")), 30, UI.NAVY, false)
+	var pid := str(p.get("id", ""))
+	var nm := UI.label(Online.display_name(pid, str(p.get("name", "?"))), 30, UI.NAVY, false)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(nm)
+	h.add_child(Online.player_menu_button(_overlay, pid, str(p.get("name", "?")),
+		func(): nm.text = Online.display_name(pid, str(p.get("name", "?")))))
 	var tag := ""
 	if p.get("id", "") == Online.uid():
 		tag = "SEN"
