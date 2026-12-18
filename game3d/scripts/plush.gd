@@ -394,13 +394,50 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	var band := TorusMesh.new()
 	band.inner_radius = 0.1
 	band.outer_radius = 0.17
-	add_mesh(parent, band, shiny(c1), pos)
+	var strap_c: Color = it.get("strap", Color(0, 0, 0, 0))
+	add_mesh(parent, band, shiny(c1) if strap_c.a == 0.0 else flat(strap_c, 0.7), pos)
 	var face := Node3D.new()
 	face.position = pos + Vector3(side * 0.14, 0, 0)
 	face.rotation.z = side * PI / 2
 	parent.add_child(face)
 	face.scale = Vector3.ONE * 1.35
 	var wk := Shop.kind(it)
+	var ink := Color(0.1, 0.1, 0.12) if c2.get_luminance() > 0.45 else Color(0.95, 0.95, 0.92)
+	if wk in ["krono", "pirlanta", "yastik"]:
+		var c3: Color = it.get("c3", c2)
+		if wk == "yastik":
+			add_mesh(face, box(Vector3(0.24, 0.06, 0.23)), shiny(c1), Vector3.ZERO)
+			add_mesh(face, box(Vector3(0.18, 0.065, 0.17)), flat(c2, 0.25), Vector3(0, 0.003, 0))
+			for k in 6:
+				add_mesh(face, box(Vector3(0.17, 0.068, 0.008)), flat(c3, 0.2), Vector3(0, 0.004, -0.07 + k * 0.028))
+			for sx in [-1.0, 1.0]:
+				add_mesh(face, box(Vector3(0.03, 0.05, 0.05)), shiny(c1), Vector3(sx * 0.13, 0, 0))
+		else:
+			add_mesh(face, cylinder(0.12, 0.06), shiny(c1), Vector3.ZERO)
+			var bc: Color = it.get("bezel", c1)
+			var bz := TorusMesh.new()
+			bz.inner_radius = 0.09
+			bz.outer_radius = 0.125
+			add_mesh(face, bz, flat(bc, 0.3) if wk == "krono" else shiny(c1), Vector3(0, 0.03, 0))
+			add_mesh(face, cylinder(0.09, 0.066), flat(c2, 0.25), Vector3(0, 0.004, 0))
+			if wk == "pirlanta":
+				var gem := shiny(c3)
+				gem.emission_enabled = true
+				gem.emission = Color(0.8, 0.9, 1.0)
+				gem.emission_energy_multiplier = 0.6
+				for k in 20:
+					var a := TAU * k / 20.0
+					add_mesh(face, box(Vector3(0.022, 0.02, 0.012)), gem, Vector3(sin(a) * 0.107, 0.05, cos(a) * 0.107), Vector3(0, a, 0))
+				add_mesh(face, box(Vector3(0.05, 0.068, 0.02)), flat(Color.WHITE, 0.3), Vector3(0, 0.004, -0.055))
+			else:
+				for sd in [Vector3(-0.042, 0, 0), Vector3(0.042, 0, 0), Vector3(0, 0, 0.042)]:
+					add_mesh(face, cylinder(0.024, 0.068), flat(c3, 0.3), Vector3(0, 0.004, 0) + sd)
+				for pz in [-0.06, 0.06]:
+					add_mesh(face, cylinder(0.016, 0.04), shiny(c1), Vector3(0.12, 0, pz), Vector3(0, 0, PI / 2))
+			add_mesh(face, cylinder(0.018, 0.04), shiny(c1), Vector3(0.13, 0, 0), Vector3(0, 0, PI / 2))
+		add_mesh(face, box(Vector3(0.008, 0.01, 0.07)), flat(ink), Vector3(0, 0.045, -0.025))
+		add_mesh(face, box(Vector3(0.05, 0.01, 0.008)), flat(ink), Vector3(0.02, 0.045, 0))
+		return
 	if wk == "kare":
 		add_mesh(face, box(Vector3(0.19, 0.06, 0.21)), shiny(c1), Vector3.ZERO)
 		add_mesh(face, box(Vector3(0.15, 0.065, 0.17)), flat(c2, 0.3), Vector3(0, 0.005, 0))

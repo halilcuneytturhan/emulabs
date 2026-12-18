@@ -323,7 +323,7 @@ func _run_shots() -> void:
 			sh._set_tab(t)
 			await _wait(0.6)
 			await _capture("s_" + t)
-		for pair in [["hat", "tac"], ["watch", "dalgic"], ["shoes", "kecebot"], ["necklace", "gerdanlik"]]:
+		for pair in [["watch", "pistcelik"], ["watch", "pistturkuaz"], ["watch", "pirlantagun"], ["watch", "okyanus"]]:
 			sh._set_tab(pair[0])
 			sh._select(pair[1])
 			await _wait(0.6)

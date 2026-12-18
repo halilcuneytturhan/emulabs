@@ -9,6 +9,7 @@ var look_index := 0
 var tab := "hat"
 
 var _vp: SubViewport
+var _detail: _ItemIcon
 var _pivot: Node3D
 var _grid: GridContainer
 var _tabs: HBoxContainer
@@ -42,6 +43,20 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_vp)
 	_build_preview_scene()
+	# Saat seçilince sağ altta büyük kadran detayı
+	_detail = _ItemIcon.new()
+	_detail.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_detail.offset_left = -130
+	_detail.offset_top = -130
+	_detail.offset_right = -8
+	_detail.offset_bottom = -8
+	_detail.zoom = 1.35
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.visible = false
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(holder)
+	holder.add_child(_detail)
 	_brand_l = UI.label("", 22, UI.NAVY, false)
 	_brand_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(_brand_l)
@@ -184,6 +199,8 @@ func _set_tab(t: String) -> void:
 		_select("look:%d" % _first_locked())
 		return
 	var items := Shop.of_slot(t)
+	if t == "watch":
+		items.sort_custom(func(a, b): return a.price > b.price)
 	for it in items:
 		_grid.add_child(_item_card(it))
 	_select(items[0].id)
@@ -306,6 +323,11 @@ func _select(id: String) -> void:
 			st.shadow_size = 10 if c.get_meta("id") == id else 3
 			for k in ["normal", "hover", "pressed", "focus"]:
 				c.add_theme_stylebox_override(k, st)
+	var it := Shop.item(id)
+	_detail.visible = not it.is_empty() and it.slot == "watch"
+	if _detail.visible:
+		_detail.item = it
+		_detail.queue_redraw()
 	_rebuild_plush()
 	_refresh_action()
 
@@ -387,9 +409,14 @@ func _on_action() -> void:
 ## Ürün ikonu: kategoriye göre çizilen vektör şekil.
 class _ItemIcon extends Control:
 	var item: Dictionary
+	var zoom := 1.0
 
 	func _draw() -> void:
 		var c := size / 2.0
+		if zoom != 1.0:
+			draw_circle(c, minf(size.x, size.y) * 0.5, Color(1, 1, 1, 0.85))
+			draw_arc(c, minf(size.x, size.y) * 0.5 - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
+			draw_set_transform(c * (1.0 - zoom), 0.0, Vector2(zoom, zoom))
 		var c1: Color = item.c1
 		var c2: Color = item.c2
 		var dk := c1.darkened(0.35)
@@ -448,7 +475,31 @@ class _ItemIcon extends Control:
 						draw_circle(c + Vector2(0, 22), 8, c2)
 			"watch":
 				draw_rect(Rect2(c + Vector2(-14, -42), Vector2(28, 84)), c1)
-				if Shop.kind(item) == "kare":
+				var wk := Shop.kind(item)
+				var c3: Color = item.get("c3", c2)
+				var stc: Color = item.get("strap", Color(0, 0, 0, 0))
+				if stc.a > 0.0:
+					draw_rect(Rect2(c + Vector2(-16, -44), Vector2(32, 88)), stc)
+				if wk == "yastik":
+					draw_rect(Rect2(c - Vector2(34, 32), Vector2(68, 64)), c1.darkened(0.1))
+					draw_rect(Rect2(c - Vector2(25, 23), Vector2(50, 46)), c2)
+					for k in 6:
+						draw_line(c + Vector2(-23, -18 + k * 7), c + Vector2(23, -18 + k * 7), c3, 2)
+				elif wk == "krono" or wk == "pirlanta":
+					draw_circle(c, 33, c1.darkened(0.1))
+					draw_circle(c, 29, item.get("bezel", c1) if wk == "krono" else c1)
+					if wk == "pirlanta":
+						for k in 20:
+							var a := TAU * k / 20.0
+							draw_rect(Rect2(c + Vector2(cos(a), sin(a)) * 25 - Vector2(2.5, 2.5), Vector2(5, 5)), Color("dff4ff"))
+							draw_rect(Rect2(c + Vector2(cos(a), sin(a)) * 25 - Vector2(2.5, 2.5), Vector2(5, 5)), Color("8fb8d8"), false, 1.0)
+					draw_circle(c, 21, c2)
+					if wk == "krono":
+						for sd in [Vector2(-9, 0), Vector2(9, 0), Vector2(0, 9)]:
+							draw_circle(c + sd, 5.5, c3)
+						draw_rect(Rect2(c + Vector2(32, -16), Vector2(6, 7)), c1)
+						draw_rect(Rect2(c + Vector2(32, 9), Vector2(6, 7)), c1)
+				elif wk == "kare":
 					draw_rect(Rect2(c - Vector2(28, 32), Vector2(56, 64)), c1.darkened(0.15))
 					draw_rect(Rect2(c - Vector2(21, 25), Vector2(42, 50)), c2)
 				else:
@@ -458,8 +509,9 @@ class _ItemIcon extends Control:
 						draw_circle(c, 19, c2.darkened(0.6))
 					else:
 						draw_circle(c, 22, c2)
-				draw_line(c, c + Vector2(0, -15), Color(0.1, 0.1, 0.12), 3)
-				draw_line(c, c + Vector2(11, 0), Color(0.1, 0.1, 0.12), 3)
+				var hand := Color(0.1, 0.1, 0.12) if c2.get_luminance() > 0.45 else Color(0.95, 0.95, 0.92)
+				draw_line(c, c + Vector2(0, -15), hand, 3)
+				draw_line(c, c + Vector2(11, 0), hand, 3)
 			"shoes":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
 					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6)]), c1)
