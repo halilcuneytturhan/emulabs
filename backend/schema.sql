@@ -1,4 +1,4 @@
--- EMU Mini Oyunlar — online şeması (Supabase / PostgreSQL)
+-- EmuLabs — online şeması (Supabase / PostgreSQL)
 -- Supabase panelinde: SQL Editor -> New query -> bu dosyanın TAMAMINI yapıştır -> Run.
 -- Tekrar çalıştırmak güvenlidir (idempotent).
 --
@@ -13,6 +13,20 @@ create table if not exists public.players (
   look        int  not null default 0 check (look between 0 and 63),
   trophies    int  not null default 0 check (trophies between 0 and 100000),
   updated_at  timestamptz not null default now()
+);
+-- Moderasyon: gizlenen oyuncu liderlikte/klanda görünmez, adı "Emuci" olur.
+alter table public.players add column if not exists hidden boolean not null default false;
+alter table public.players add column if not exists trophy_at timestamptz not null default now();
+
+-- Oyuncu şikayetleri (Apple 1.2 / Google UGC kuralı). Supabase panelinden incelenir.
+create table if not exists public.reports (
+  id          bigserial primary key,
+  reporter    uuid not null,
+  reported    uuid not null,
+  reason      text not null check (char_length(reason) between 1 and 40),
+  name_seen   text,
+  created_at  timestamptz not null default now(),
+  unique (reporter, reported)
 );
 
 create table if not exists public.clans (
@@ -62,14 +76,15 @@ alter table public.clans         enable row level security;
 alter table public.clan_members  enable row level security;
 alter table public.rooms         enable row level security;
 alter table public.room_players  enable row level security;
+alter table public.reports       enable row level security;
 
 -- Liderlik tablosu için oyuncu adı/kupası herkese okunur; yazma yalnızca RPC ile.
+-- Tablolara doğrudan erişim yok (okuma dahil); her şey RPC ile.
 drop policy if exists players_read on public.players;
-create policy players_read on public.players for select to authenticated using (true);
 
-revoke all on public.players, public.clans, public.clan_members, public.rooms, public.room_players
-  from anon, authenticated;
-grant select on public.players to authenticated;
+revoke all on public.players, public.clans, public.clan_members, public.rooms, public.room_players,
+  public.reports from anon, authenticated;
+revoke all on sequence public.reports_id_seq from anon, authenticated;
 
 -- ============================================================ Yardımcılar
 
@@ -95,28 +110,73 @@ begin
   return uid;
 end $$;
 
+-- Uygunsuz ad filtresi (oyuncu adı, klan adı/etiketi). Uygunsuzsa null döner.
+create or replace function public._clean_name(p text, maxlen int) returns text
+language plpgsql immutable as $$
+declare
+  t text := left(trim(regexp_replace(coalesce(p, ''), '[[:cntrl:]]', '', 'g')), maxlen);
+  k text;
+  w text;
+  -- Ad içinde herhangi bir yerde geçerse reddedilir
+  inside constant text[] := array[
+    'orospu','oruspu','amcık','amcik','amına','amina','yarrak','pezevenk','kahpe',
+    'siktir','sikiş','sikis','sikerim','fuck','bitch','cunt','pussy','nigg','whore',
+    'porn','hitler','fetö','feto'];
+  -- Adın kendisi buysa ya da bununla başlıyorsa (kısa kelimeler, yanlış pozitif olmasın)
+  head constant text[] := array[
+    'amk','aq','piç','pic','sik','göt','got','ibne','gavat','taşak','tasak','yarak',
+    'shit','dick','fag','slut','sex','seks','nazi','isid','işid','pkk','admin','moderat'];
+begin
+  if t = '' then return null; end if;
+  k := lower(translate(t, '013457@$!', 'oieastasi'));
+  k := regexp_replace(k, '[^a-zçğıöşü]', '', 'g');
+  k := regexp_replace(k, '(.)\1+', '\1', 'g');
+  foreach w in array inside loop
+    if position(w in k) > 0 then return null; end if;
+  end loop;
+  foreach w in array head loop
+    if k = w or (k like w || '%' and length(k) <= length(w) + 2) then return null; end if;
+  end loop;
+  return t;
+end $$;
+
 -- ============================================================ Oyuncu
 
 create or replace function public.upsert_player(p_name text, p_look int, p_trophies int)
 returns public.players
 language plpgsql security definer set search_path = public as $$
-declare me uuid := public._me(); r public.players;
+declare me uuid := public._me(); r public.players; prev public.players; t int;
 begin
-  insert into public.players(id, name, look, trophies)
-  values (me, left(coalesce(nullif(trim(p_name), ''), 'Emuci'), 20),
-          greatest(0, least(coalesce(p_look, 0), 63)),
-          greatest(0, least(coalesce(p_trophies, 0), 100000)))
+  -- Kupa hilesine karşı: istemcinin söylediği kupa doğrudan yazılmaz. İlk kayıtta en
+  -- fazla 300; sonra her çağrıda en fazla +30 (parti birinciliği) ve 60 sn'de bir artış.
+  select * into prev from public.players where id = me;
+  t := greatest(0, least(coalesce(p_trophies, 0), 100000));
+  if prev.id is null then
+    t := least(t, 300);
+  elsif t > prev.trophies then
+    if now() - prev.trophy_at < interval '60 seconds' then
+      t := prev.trophies;
+    else
+      t := least(t, prev.trophies + 30);
+    end if;
+  end if;
+  insert into public.players(id, name, look, trophies, trophy_at)
+  values (me, coalesce(public._clean_name(p_name, 20), 'Emuci'),
+          greatest(0, least(coalesce(p_look, 0), 63)), t, now())
   on conflict (id) do update
-    set name = excluded.name, look = excluded.look,
-        trophies = excluded.trophies, updated_at = now()
+    set name = case when players.hidden then 'Emuci' else excluded.name end,
+        look = excluded.look, trophies = excluded.trophies, updated_at = now(),
+        trophy_at = case when excluded.trophies > players.trophies then now() else players.trophy_at end
   returning * into r;
   return r;
 end $$;
 
+drop function if exists public.leaderboard();
 create or replace function public.leaderboard()
-returns table(name text, look int, trophies int)
+returns table(id uuid, name text, look int, trophies int)
 language sql security definer set search_path = public as $$
-  select name, look, trophies from public.players
+  select id, name, look, trophies from public.players
+  where not hidden
   order by trophies desc, updated_at desc limit 20;
 $$;
 
@@ -132,7 +192,7 @@ language sql stable security definer set search_path = public as $$
                'id', p.id, 'name', p.name, 'look', p.look, 'trophies', p.trophies)
              order by p.trophies desc)
       from public.clan_members m join public.players p on p.id = m.player_id
-      where m.clan_id = c.id), '[]'::jsonb),
+      where m.clan_id = c.id and not p.hidden), '[]'::jsonb),
     'trophies', coalesce((
       select sum(p.trophies) from public.clan_members m
       join public.players p on p.id = m.player_id where m.clan_id = c.id), 0))
@@ -144,7 +204,13 @@ create or replace function public.create_clan(
 returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me uuid := public._me(); cid uuid; tries int := 0; c text;
+  nm text := public._clean_name(p_name, 18); tg text := upper(public._clean_name(p_tag, 4));
 begin
+  if nm is null or char_length(nm) < 3 or tg is null or char_length(tg) < 2 then
+    raise exception 'bu klan adı kullanılamaz';
+  end if;
+  if coalesce(p_icon, '') !~ '^[a-z_]{1,16}$' then p_icon := 'shield'; end if;
+  if coalesce(p_color, '') !~ '^[0-9a-fA-F]{6}$' then p_color := 'f27bb0'; end if;
   if exists (select 1 from public.clan_members where player_id = me) then
     raise exception 'zaten bir klandasın';
   end if;
@@ -152,8 +218,7 @@ begin
     c := public._code(6);
     begin
       insert into public.clans(code, name, tag, icon, color, owner)
-      values (c, trim(p_name), upper(trim(p_tag)), coalesce(p_icon, 'shield'),
-              coalesce(p_color, 'f27bb0'), me)
+      values (c, nm, tg, p_icon, p_color, me)
       returning id into cid;
       exit;
     exception when unique_violation then
@@ -232,7 +297,8 @@ begin
   delete from public.room_players rp using public.rooms r
    where rp.player_id = me and rp.room_id = r.id and r.status <> 'done' and r.id <> p_room;
   insert into public.room_players(room_id, player_id, name, look)
-  values (p_room, me, left(coalesce(nullif(trim(p_name), ''), 'Emuci'), 20),
+  values (p_room, me, coalesce((select 'Emuci' from public.players where id = me and hidden),
+                                public._clean_name(p_name, 20), 'Emuci'),
           greatest(0, least(coalesce(p_look, 0), 63)))
   on conflict (room_id, player_id) do update set name = excluded.name, look = excluded.look;
 end $$;
@@ -325,6 +391,10 @@ create or replace function public.start_room(p_room uuid, p_games text[]) return
 language plpgsql security definer set search_path = public as $$
 declare me uuid := public._me();
 begin
+  if coalesce(array_length(p_games, 1), 0) <> 3
+     or exists (select 1 from unnest(p_games) g where g !~ '^[a-z_]{1,24}$') then
+    raise exception 'geçersiz oyun listesi';
+  end if;
   update public.rooms
      set status = 'playing', games = p_games, started_at = now()
    where id = p_room and host = me and status = 'waiting';
@@ -349,7 +419,49 @@ begin
   return public._room_json(p_room);
 end $$;
 
+-- ============================================================ Şikayet / veri silme
+
+create or replace function public.report_player(p_player uuid, p_reason text, p_name text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := public._me();
+begin
+  if p_player is null or p_player = me then return; end if;
+  if (select count(*) from public.reports
+      where reporter = me and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'çok fazla şikayet';
+  end if;
+  insert into public.reports(reporter, reported, reason, name_seen)
+  values (me, p_player, left(coalesce(nullif(trim(p_reason), ''), 'uygunsuz ad'), 40), left(p_name, 40))
+  on conflict (reporter, reported) do nothing;
+  -- 3 farklı oyuncu şikayet ederse otomatik gizle (sonra panelden incelenir).
+  if (select count(distinct reporter) from public.reports where reported = p_player) >= 3 then
+    update public.players set hidden = true, name = 'Emuci' where id = p_player;
+    update public.room_players set name = 'Emuci' where player_id = p_player;
+  end if;
+end $$;
+
+-- Hesabı ve sunucudaki tüm verileri sil (Apple 5.1.1(v), Google veri silme şartı).
+create or replace function public.delete_my_data() returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := public._me(); r record;
+begin
+  perform public.leave_clan();
+  for r in select room_id from public.room_players where player_id = me loop
+    perform public.leave_room(r.room_id);
+  end loop;
+  delete from public.reports where reporter = me or reported = me;
+  delete from public.players where id = me;
+  delete from auth.users where id = me;
+end $$;
+
 -- ============================================================ İzinler
+
+-- Yardımcı fonksiyonlar dışarıdan çağrılamaz (aksi halde oda kontrolleri atlanabilir).
+revoke all on function
+  public._code(int), public._me(), public._clean_name(text, int),
+  public._clan_json(uuid), public._room_json(uuid), public._enter_room(uuid, text, int)
+  from public, anon, authenticated;
 
 revoke all on function
   public.upsert_player(text, int, int), public.leaderboard(),
@@ -357,7 +469,8 @@ revoke all on function
   public.my_clan(), public.leave_clan(),
   public.create_room(text, int, text), public.join_room(text, text, int),
   public.quick_match(text, int), public.room_state(uuid), public.leave_room(uuid),
-  public.start_room(uuid, text[]), public.submit_result(uuid, int, real)
+  public.start_room(uuid, text[]), public.submit_result(uuid, int, real),
+  public.report_player(uuid, text, text), public.delete_my_data()
   from public, anon;
 
 grant execute on function
@@ -366,5 +479,6 @@ grant execute on function
   public.my_clan(), public.leave_clan(),
   public.create_room(text, int, text), public.join_room(text, text, int),
   public.quick_match(text, int), public.room_state(uuid), public.leave_room(uuid),
-  public.start_room(uuid, text[]), public.submit_result(uuid, int, real)
+  public.start_room(uuid, text[]), public.submit_result(uuid, int, real),
+  public.report_player(uuid, text, text), public.delete_my_data()
   to authenticated;

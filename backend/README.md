@@ -51,3 +51,11 @@ python3 backend/dev/mock_server.py --port 8765 --db emutest
 ```
 
 Sonra `user://online.cfg` içine `url = "http://127.0.0.1:8765"` ve herhangi bir `anon_key` yaz.
+
+## Moderasyon ve mağaza uyumu
+
+- **Ad filtresi:** oyuncu, klan adı ve klan etiketi sunucuda `_clean_name` ile süzülür. Uygunsuz oyuncu adı "Emuci" olur, uygunsuz klan adıyla klan kurulamaz.
+- **Şikayet / engelle:** liderlikte, klan listesinde ve odada her adın yanında bayrak düğmesi var. Şikayetler `reports` tablosuna düşer. 3 farklı oyuncu şikayet edince ad otomatik gizlenir (`players.hidden`). Panelden **24 saat içinde** bak (Table Editor → `reports`). Gizlemeyi geri almak için `hidden = false` yap.
+- **Veri silme:** Ayarlar → "Online verilerimi sil" `delete_my_data` çağırır. Anonim kullanıcı dahil her şey silinir.
+- **Kupa hilesi:** `upsert_player` artışı en fazla +30 ve 60 sn'de bir kabul eder.
+- Gizlilik ve koşul sayfaları: `docs/privacy.html`, `docs/terms.html`. Bunlar `halilcuneytturhan.github.io/emulabs/` altına konmalıdır, çünkü oyun bu adrese bağlanıyor.

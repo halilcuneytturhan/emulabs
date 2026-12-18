@@ -11,6 +11,9 @@ extends Node
 ## Kurulum adımları: backend/README.md
 
 const SESSION_PATH := "user://online_session.cfg"
+const PRIVACY_URL := "https://halilcuneytturhan.github.io/emulabs/privacy.html"
+const TERMS_URL := "https://halilcuneytturhan.github.io/emulabs/terms.html"
+const SUPPORT_MAIL := "mailto:m.oglu34@icloud.com?subject=EMU%20Mini%20Oyunlar"
 
 static var inst: Online
 var url := ""
@@ -156,3 +159,63 @@ func join_room(code: String) -> Dictionary:
 func quick_match() -> Dictionary:
 	await sync_profile()
 	return await call_rpc("quick_match", {"p_name": Profile.player_name, "p_look": Profile.look_index})
+
+
+# ---------------------------------------------------------------- Moderasyon / veri
+
+## Engellenen oyuncunun adı hiçbir yerde gösterilmez.
+static func display_name(id: String, name: String) -> String:
+	if id != "" and Profile.blocked.has(id):
+		return "Engellendi"
+	return name
+
+
+static func block(id: String) -> void:
+	if id != "" and not Profile.blocked.has(id):
+		Profile.blocked.append(id)
+		Profile.save()
+
+
+## Oyuncu adının satırına konan "..." düğmesi: şikayet et / engelle.
+static func player_menu_button(parent: Control, id: String, name: String, on_change := Callable()) -> Control:
+	if id == "" or id == uid() or id == "me":
+		return Control.new()
+	var b := UI.icon_button("flag", Color("efe6d6"), UI.NAVY, 44)
+	b.tooltip_text = "Şikayet et / engelle"
+	b.pressed.connect(func(): _open_player_menu(parent, id, name, on_change))
+	return b
+
+
+static func _open_player_menu(parent: Control, id: String, name: String, on_change: Callable) -> void:
+	var v := UI.modal(parent, "Oyuncu", UI.RED)
+	v.add_child(UI.label(display_name(id, name), 30, UI.NAVY, false))
+	var dim: Control = v.get_meta("dim")
+	var rep := UI.button("UYGUNSUZ AD - ŞİKAYET ET", UI.RED, Color.WHITE, "", "flag", 26)
+	rep.pressed.connect(func():
+		rep.disabled = true
+		var r: Dictionary = await inst.call_rpc("report_player", {"p_player": id, "p_reason": "uygunsuz ad", "p_name": name})
+		block(id)
+		UI.toast(parent, "Şikayetin alındı, oyuncu engellendi" if r.ok else "Gönderilemedi: %s" % r.error)
+		if on_change.is_valid():
+			on_change.call()
+		dim.queue_free())
+	v.add_child(rep)
+	var blk := UI.button("ENGELLE", Color("e8dfcf"), UI.NAVY, "Adını bir daha görmezsin", "close", 26)
+	blk.pressed.connect(func():
+		block(id)
+		UI.toast(parent, "Oyuncu engellendi")
+		if on_change.is_valid():
+			on_change.call()
+		dim.queue_free())
+	v.add_child(blk)
+
+
+## Sunucudaki hesabı ve tüm online verileri siler, cihazdaki oturumu unutur.
+func delete_my_data() -> Dictionary:
+	var r := await call_rpc("delete_my_data")
+	if r.ok:
+		_token = ""
+		_refresh = ""
+		_uid = ""
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_PATH))
+	return r

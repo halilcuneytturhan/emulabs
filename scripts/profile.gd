@@ -1,7 +1,8 @@
 class_name Profile
 extends RefCounted
 ## Oyuncu verisi ve ayarlar: elmas, emote paketi, istatistik, ses/titreşim,
-## seçili karakter. Yalnızca cihazda (user://) saklanır, hiçbir yere gönderilmez.
+## seçili karakter. Cihazda (user://) saklanır. Online açıkken yalnızca oyuncu adı,
+## karakter ve kupa sunucuya gider (bkz. Online.sync_profile).
 
 const PATH := "user://profile.cfg"
 const EMOTE_PACK_PRICE := 200
@@ -22,8 +23,9 @@ static var stick_size := 1.0     ## 0.8 .. 1.3
 static var stick_dead := 0.12    ## ölü bölge
 static var stick_float := false  ## dokunduğun yerde beliren joystick
 static var trophies := 0
-static var clan := {}
-static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)             ## {name, tag, icon, color, code}
+static var clan := {}             ## {name, tag, icon, color, code}
+static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)
+static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
 static var _loaded := false
 
 
@@ -53,6 +55,7 @@ static func load_data() -> void:
 	owned = cfg.get_value("p", "owned", owned)
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 	medals = cfg.get_value("p", "medals", medals)
+	blocked = cfg.get_value("p", "blocked", blocked)
 
 
 static func save() -> void:
@@ -75,6 +78,7 @@ static func save() -> void:
 	cfg.set_value("p", "owned", owned)
 	cfg.set_value("p", "owned_looks", owned_looks)
 	cfg.set_value("p", "medals", medals)
+	cfg.set_value("p", "blocked", blocked)
 	cfg.save(PATH)
 
 
