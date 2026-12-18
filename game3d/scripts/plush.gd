@@ -229,7 +229,12 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 		return
 	var c1: Color = it.c1
 	var c2: Color = it.c2
-	match style:
+	match Shop.kind(it):
+		"bot":
+			add_mesh(parent, sphere(0.18), flat(c1, 0.5), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
+			add_mesh(parent, cylinder(0.15, 0.26), flat(c1, 0.5), pos + Vector3(0, 0.14, 0.03))
+			add_mesh(parent, cylinder(0.16, 0.06), wool(c2, 16.0), pos + Vector3(0, 0.28, 0.03))
+			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(c1.darkened(0.55), 0.7), pos + Vector3(0, -0.08, 0))
 		"altinspor":
 			add_mesh(parent, sphere(0.18), wool(c1, 20.0), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
 			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(Color(0.96, 0.95, 0.9), 0.6), pos + Vector3(0, -0.08, 0))
@@ -260,7 +265,23 @@ static func fashion_hat(root: Node3D, it: Dictionary) -> void:
 		return
 	var c1: Color = it.c1
 	var c2: Color = it.c2
-	match it.id:
+	match Shop.kind(it):
+		"beyzbol":
+			var cap := sphere(0.64)
+			cap.is_hemisphere = true
+			cap.height = 0.5
+			add_mesh(root, cap, wool(c1, 12.0), Vector3(0, 0.52, 0), Vector3.ZERO, Vector3(1.02, 0.9, 1.02))
+			add_mesh(root, cylinder(0.36, 0.04), flat(c1.darkened(0.1), 0.5), Vector3(0, 0.56, -0.66), Vector3(0.12, 0, 0), Vector3(1.0, 1, 1.25))
+			add_mesh(root, sphere(0.06), flat(c2, 0.5), Vector3(0, 0.98, 0))
+			add_mesh(root, cylinder(0.14, 0.02), flat(c2, 0.5), Vector3(0, 0.78, -0.55), Vector3(PI / 2 - 0.5, 0, 0))
+		"tac":
+			var g := shiny(c1)
+			add_mesh(root, cylinder(0.42, 0.42, 0.16), g, Vector3(0, 0.66, 0))
+			add_mesh(root, sphere(0.38), wool(c2, 12.0), Vector3(0, 0.74, 0), Vector3.ZERO, Vector3(1, 0.55, 1))
+			for k in 6:
+				var a := TAU * k / 6.0
+				add_mesh(root, cone(0.08, 0.24), g, Vector3(sin(a) * 0.4, 0.84, cos(a) * 0.4))
+				add_mesh(root, sphere(0.05), shiny(Color("ff4f7a") if k % 2 == 0 else Color("6fd3ff")), Vector3(sin(a) * 0.43, 0.68, cos(a) * 0.43))
 		"fotr":
 			add_mesh(root, cylinder(0.82, 0.05), wool(c1, 14.0), Vector3(0, 0.66, 0), Vector3(0.08, 0, 0))
 			add_mesh(root, cylinder(0.44, 0.44, 0.36), wool(c1, 14.0), Vector3(0, 0.9, 0))
@@ -288,15 +309,16 @@ static func glasses(root: Node3D, it: Dictionary) -> void:
 		return
 	var c1: Color = it.c1
 	var c2: Color = it.c2
-	var frame := shiny(c1) if it.id == "riviera" else flat(c1, 0.3)
+	var gk := Shop.kind(it)
+	var frame := shiny(c1) if gk == "riviera" or gk == "kalp" and it.id != "kalp" else flat(c1, 0.3)
 	var lens := StandardMaterial3D.new()
-	lens.albedo_color = Color(c2, 0.82 if it.id != "kalin" else 0.35)
+	lens.albedo_color = Color(c2, 0.82 if gk != "kalin" else 0.35)
 	lens.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lens.roughness = 0.1
 	lens.metallic = 0.3
 	for side in [-1.0, 1.0]:
 		var p := Vector3(side * 0.22, 0.31, -0.66)
-		match it.id:
+		match gk:
 			"kalin":
 				add_mesh(root, box(Vector3(0.32, 0.26, 0.05)), frame, p)
 				add_mesh(root, box(Vector3(0.24, 0.18, 0.02)), lens, p + Vector3(0, 0, -0.03))
@@ -329,7 +351,13 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 	n.position = Vector3(0, -0.02, 0)
 	n.rotation.x = 0.32
 	root.add_child(n)
-	match it.id:
+	match Shop.kind(it):
+		"gerdanlik":
+			var t0 := TorusMesh.new()
+			t0.inner_radius = 0.56
+			t0.outer_radius = 0.64
+			add_mesh(n, t0, flat(c1, 0.6), Vector3(0, 0.08, 0))
+			add_mesh(n, sphere(0.09), shiny(c2), Vector3(0, 0.02, -0.66), Vector3.ZERO, Vector3(1, 1.3, 0.6))
 		"zincir":
 			var g := shiny(c1)
 			for i in 22:
@@ -372,7 +400,19 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	face.rotation.z = side * PI / 2
 	parent.add_child(face)
 	face.scale = Vector3.ONE * 1.35
+	var wk := Shop.kind(it)
+	if wk == "kare":
+		add_mesh(face, box(Vector3(0.19, 0.06, 0.21)), shiny(c1), Vector3.ZERO)
+		add_mesh(face, box(Vector3(0.15, 0.065, 0.17)), flat(c2, 0.3), Vector3(0, 0.005, 0))
+		add_mesh(face, box(Vector3(0.012, 0.01, 0.06)), flat(Color(0.9, 0.8, 0.4) if c2.get_luminance() < 0.4 else Color(0.1, 0.1, 0.12)), Vector3(0, 0.04, -0.02))
+		return
 	add_mesh(face, cylinder(0.1, 0.06), shiny(c1), Vector3.ZERO)
+	if wk == "dalgic":
+		var bz := TorusMesh.new()
+		bz.inner_radius = 0.075
+		bz.outer_radius = 0.11
+		add_mesh(face, bz, flat(c2, 0.25), Vector3(0, 0.03, 0))
+		add_mesh(face, sphere(0.012), flat(Color(0.95, 0.95, 0.9)), Vector3(0, 0.05, -0.095))
 	var dial := flat(c2, 0.3)
 	dial.emission_enabled = true
 	dial.emission = c2

@@ -5,7 +5,9 @@ extends Node3D
 
 signal hit(shooter: Fighter, victim: Fighter, point: Vector3, dir: Vector3)
 
-const GRAVITY := 9.0
+const GRAVITY := 14.0
+const SPEED := 27.0
+const DRAG := 0.06
 
 var style := "spear" ## spear | pom
 var gravity := GRAVITY
@@ -17,6 +19,27 @@ var velocity := Vector3.ZERO
 var _life := 4.0
 var _stuck := false
 var _trail: CPUParticles3D
+var _spin := 0.0
+var _quiver := 0.0
+var _stuck_basis := Basis.IDENTITY
+var _victim: Fighter
+var _attach := Transform3D.IDENTITY
+
+
+## Balistik çözüm: verilen hızla hedefe ulaşan alçak yay yönü.
+static func solve(from: Vector3, to: Vector3, v: float) -> Vector3:
+	var d := to - from
+	var flat := Vector3(d.x, 0, d.z)
+	var x := flat.length()
+	if x < 0.01:
+		return d.normalized()
+	var y := d.y
+	var g := GRAVITY
+	var disc := v * v * v * v - g * (g * x * x + 2.0 * y * v * v)
+	var ang := PI / 4.0
+	if disc >= 0.0:
+		ang = atan((v * v - sqrt(disc)) / (g * x))
+	return (flat.normalized() * cos(ang) + Vector3.UP * sin(ang)).normalized()
 
 
 func setup(p_shooter: Fighter, origin: Vector3, vel: Vector3, p_targets: Array) -> SpearShot:
@@ -77,12 +100,25 @@ func _physics_process(delta: float) -> void:
 	if _life <= 0.0:
 		queue_free()
 		return
-	if _stuck:
+	if _victim:
+		# Rakibe saplanmış: onunla birlikte hareket eder
+		if is_instance_valid(_victim) and _victim.torso and not _victim.popped:
+			global_transform = _victim.torso.global_transform * _attach
+		else:
+			queue_free()
 		return
+	if _stuck:
+		# Saplanınca titreme (sönümlü salınım)
+		_quiver = maxf(0.0, _quiver - delta * 2.2)
+		var w := sin(_life * 55.0) * 0.12 * _quiver
+		global_basis = _stuck_basis * Basis(Vector3.RIGHT, w)
+		return
+	# Yerçekimi + hafif hava sürtünmesi
 	velocity.y -= gravity * delta
+	velocity -= velocity * DRAG * delta
 	var from := global_position
 	var to := from + velocity * delta
-	# Dövüşçüler
+	# Dövüşçüler (uç noktasının izlediği doğru parçası)
 	for f in targets:
 		if not is_instance_valid(f) or f == shooter or not f.alive:
 			continue
@@ -92,24 +128,50 @@ func _physics_process(delta: float) -> void:
 		var p := from + seg * t
 		if p.distance_to(c) < HIT_RADIUS:
 			hit.emit(shooter, f, p, velocity.normalized())
-			queue_free()
+			if style == "pom" or not f.alive or f.popped:
+				queue_free()
+				return
+			# Mızrak gövdeye saplanır, kısa süre sonra düşer
+			global_position = p - velocity.normalized() * 0.35
+			_victim = f
+			_attach = f.torso.global_transform.affine_inverse() * global_transform
+			_trail.emitting = false
+			_life = 0.9
+			var tw := create_tween()
+			tw.tween_interval(0.6)
+			tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.3)
 			return
 	# Dünya
 	var q := PhysicsRayQueryParameters3D.create(from, to + velocity.normalized() * 0.7, Fighter.LAYER_WORLD)
 	var w := get_world_3d().direct_space_state.intersect_ray(q)
 	if w:
-		global_position = w.position - velocity.normalized() * 0.5
-		_stuck = true
-		_trail.emitting = false
 		if style == "pom":
 			queue_free()
 			return
-		_life = 1.6
-		var tw := create_tween()
-		tw.tween_interval(1.1)
-		tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.4)
+		var n: Vector3 = w.normal
+		var vd := velocity.normalized()
+		# Çok sığ açıyla gelirse seker, yoksa hızına göre derin saplanır
+		if absf(vd.dot(n)) < 0.22 and velocity.length() > 8.0:
+			velocity = velocity.bounce(n) * 0.45
+			global_position = w.position + n * 0.1
+			_spin += 6.0
+			_orient()
+			return
+		var depth := clampf(velocity.length() / SPEED, 0.3, 1.0) * 0.55
+		global_position = w.position - vd * (0.7 - depth)
+		_stuck = true
+		_stuck_basis = global_basis
+		_quiver = 1.0
+		_trail.emitting = false
+		_life = 2.2
+		var tw2 := create_tween()
+		tw2.tween_interval(1.7)
+		tw2.tween_property(self, "scale", Vector3.ONE * 0.01, 0.45)
 		return
 	global_position = to
 	_orient()
+	# Uçuşta kendi ekseninde hafif dönüş
+	_spin += delta * 9.0
+	rotate_object_local(Vector3.FORWARD, _spin)
 	if global_position.y < -30.0:
 		queue_free()

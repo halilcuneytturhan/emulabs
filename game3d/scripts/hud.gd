@@ -72,10 +72,10 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	var bs := UI.box(UI.NAVY, 34, 0)
 	bs.set_border_width_all(3)
 	bs.border_color = Color("4a4466")
-	bs.content_margin_left = 16
-	bs.content_margin_right = 16
-	bs.content_margin_top = 10
-	bs.content_margin_bottom = 8
+	bs.content_margin_left = 10
+	bs.content_margin_right = 10
+	bs.content_margin_top = 5
+	bs.content_margin_bottom = 5
 	board.add_theme_stylebox_override("panel", bs)
 	board.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	board.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -85,24 +85,24 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	bcol.add_theme_constant_override("separation", 6)
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	brow.add_theme_constant_override("separation", 14)
+	brow.add_theme_constant_override("separation", 8)
 	brow.add_child(Avatar.new(player_look, UI.RED, true))
-	brow.add_child(UI.label(Profile.player_name.to_upper(), 30, Color.WHITE, false))
+	brow.add_child(UI.label(Profile.player_name.to_upper(), 18, Color.WHITE, false))
 	_score_p = _score_box()
 	brow.add_child(_score_p.get_parent())
 	var mid := VBoxContainer.new()
 	mid.add_theme_constant_override("separation", -6)
-	mid.custom_minimum_size = Vector2(120, 0)
-	_timer = UI.label("", 34, UI.GOLD, false)
+	mid.custom_minimum_size = Vector2(86, 0)
+	_timer = UI.label("", 24, UI.GOLD, false)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_timer)
-	_round = UI.label("", 18, Color(1, 1, 1, 0.75), false)
+	_round = UI.label("", 13, Color(1, 1, 1, 0.75), false)
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_round)
 	brow.add_child(mid)
 	_score_e = _score_box()
 	brow.add_child(_score_e.get_parent())
-	brow.add_child(UI.label("BOT", 30, Color.WHITE, false))
+	brow.add_child(UI.label("BOT", 18, Color.WHITE, false))
 	brow.add_child(Avatar.new(enemy_look, UI.BLUE, false))
 	bcol.add_child(brow)
 	# Kalan süre çubuğu
@@ -118,10 +118,10 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	bcol.add_child(track)
 	board.add_child(bcol)
 	_root.add_child(board)
-	var mode := UI.label(mode_name, 34)
+	var mode := UI.label(mode_name, 20)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mode.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	mode.offset_top = 128
+	mode.offset_top = 82
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(mode)
 
@@ -131,7 +131,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	left.offset_left = 24
 	left.offset_top = 16
 	left.add_theme_constant_override("separation", 10)
-	var close := UI.icon_button("close", UI.PAPER, UI.NAVY, 72)
+	var close := UI.icon_button("close", UI.PAPER, UI.NAVY, 52)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): menu_pressed.emit())
 	left.add_child(close)
@@ -149,7 +149,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	right.alignment = BoxContainer.ALIGNMENT_BEGIN
 	right.add_theme_constant_override("separation", 10)
 	var pause := PauseBtn.new()
-	pause.custom_minimum_size = Vector2(76, 76)
+	pause.custom_minimum_size = Vector2(54, 54)
 	pause.size_flags_horizontal = Control.SIZE_SHRINK_END
 	pause.pressed.connect(_toggle_pause)
 	right.add_child(pause)
@@ -163,13 +163,13 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_banner.set_anchors_preset(Control.PRESET_CENTER)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_banner.label_settings = UI.ls(96, Color.WHITE)
+	_banner.label_settings = UI.ls(80, Color.WHITE)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_banner)
-	_hint = UI.label("", 40)
+	_hint = UI.label("", 26)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_hint.offset_top = 210
+	_hint.offset_top = 120
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_hint)
 
@@ -235,14 +235,14 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	var shop := VBoxContainer.new()
 	shop.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	shop.offset_left = 330
-	shop.offset_top = -200
+	shop.offset_top = -150
 	shop.offset_bottom = -30
 	shop.alignment = BoxContainer.ALIGNMENT_END
 	shop.add_theme_constant_override("separation", 6)
 	var gem_row := HBoxContainer.new()
 	gem_row.add_theme_constant_override("separation", 10)
-	gem_row.add_child(Icons.View.new("gem", 44, UI.SKY))
-	_gems = UI.label("", 44)
+	gem_row.add_child(Icons.View.new("gem", 26, UI.SKY))
+	_gems = UI.label("", 24)
 	gem_row.add_child(_gems)
 	shop.add_child(gem_row)
 	_shop_box = HBoxContainer.new()
@@ -260,13 +260,13 @@ func _panel(title: String, color: Color, team: Color, align_end: bool) -> VBoxCo
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UI.label(title, 30, team.lightened(0.35))
+	var l := UI.label(title, 18, team.lightened(0.35))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
 	box.add_child(l)
 	var h := Hearts.new()
 	h.color = color
 	h.align_end = align_end
-	h.custom_minimum_size = Vector2(150, 44)
+	h.custom_minimum_size = Vector2(90, 26)
 	box.add_child(h)
 	box.set_meta("hearts", h)
 	return box
@@ -278,14 +278,14 @@ func _score_box() -> Label:
 	var st := UI.box(Color("24203a"), 14, 0)
 	st.set_border_width_all(2)
 	st.border_color = Color("4a4466")
-	st.content_margin_left = 16
-	st.content_margin_right = 16
+	st.content_margin_left = 8
+	st.content_margin_right = 8
 	st.content_margin_top = 0
 	st.content_margin_bottom = 0
 	p.add_theme_stylebox_override("panel", st)
-	var l := UI.label("0", 50, Color.WHITE, false)
+	var l := UI.label("0", 28, Color.WHITE, false)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size = Vector2(36, 0)
+	l.custom_minimum_size = Vector2(24, 0)
 	p.add_child(l)
 	return l
 
@@ -296,24 +296,25 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	var cs := UI.box(Color(UI.NAVY, 0.9), 22, 0)
 	cs.set_border_width_all(2)
 	cs.border_color = Color("4a4466")
-	cs.content_margin_top = 6
-	cs.content_margin_bottom = 6
-	cs.content_margin_left = 10
-	cs.content_margin_right = 16
+	cs.content_margin_top = 4
+	cs.content_margin_bottom = 4
+	cs.content_margin_left = 6
+	cs.content_margin_right = 10
 	chip.add_theme_stylebox_override("panel", cs)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var av := Avatar.new(look, team, false)
+	av.custom_minimum_size = Vector2(38, 38)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", -2)
-	var name := UI.label(look.name + ("" if align_end else " (Sen)"), 26, Color.WHITE, false)
+	var name := UI.label(look.name + ("" if align_end else " (Sen)"), 16, Color.WHITE, false)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(name)
 	var h := Hearts.new()
 	h.color = look.color
 	h.align_end = align_end
-	h.custom_minimum_size = Vector2(150, 40)
+	h.custom_minimum_size = Vector2(80, 22)
 	col.add_child(h)
 	if align_end:
 		row.add_child(col)
@@ -381,14 +382,14 @@ func refresh_shop() -> void:
 	if Profile.emote_pack:
 		for e in ["haha", "kizgin", "kalp", "gg"]:
 			var b := Button.new()
-			var img := Pixel.rect(Pixel.emote(e), 56)
+			var img := Pixel.rect(Pixel.emote(e), 36)
 			img.set_anchors_preset(Control.PRESET_FULL_RECT)
-			img.offset_left = 8
-			img.offset_top = 8
-			img.offset_right = -8
-			img.offset_bottom = -8
+			img.offset_left = 6
+			img.offset_top = 6
+			img.offset_right = -6
+			img.offset_bottom = -6
 			b.add_child(img)
-			b.custom_minimum_size = Vector2(72, 72)
+			b.custom_minimum_size = Vector2(48, 48)
 			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			b.add_theme_stylebox_override("normal", UI.box(Color(0, 0, 0, 0.35), 18, 0))
 			b.add_theme_stylebox_override("hover", UI.box(Color(0, 0, 0, 0.5), 18, 0))
@@ -397,7 +398,7 @@ func refresh_shop() -> void:
 			b.pressed.connect(func(): emote_pressed.emit(e))
 			_shop_box.add_child(b)
 	else:
-		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, "%d elmas" % Profile.EMOTE_PACK_PRICE, "bag", 24)
+		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, "%d elmas" % Profile.EMOTE_PACK_PRICE, "bag", 16)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func(): buy_pressed.emit())
 		_shop_box.add_child(b)
@@ -464,7 +465,7 @@ class Avatar extends Control:
 		look = p_look
 		ring = p_ring
 		alien = p_alien
-		custom_minimum_size = Vector2(66, 66)
+		custom_minimum_size = Vector2(40, 40)
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -529,14 +530,15 @@ class Hearts extends Control:
 	var align_end := false
 
 	func _draw() -> void:
-		var r := 13.0
+		var r := size.y * 0.27
+		var step := r * 4.3
 		for i in Fighter.MAX_HP:
-			var x := (size.x - (i + 1) * 54.0 + 27.0) if align_end else (27.0 + i * 54.0)
-			var c := Vector2(x, 22)
+			var x := (size.x - (i + 0.5) * step) if align_end else ((i + 0.5) * step)
+			var c := Vector2(x, size.y * 0.48)
 			var col := color if i < value else Color(0, 0, 0, 0.3)
 			var pts := PackedVector2Array([c + Vector2(-r * 1.9, -2), c + Vector2(r * 1.9, -2), c + Vector2(0, r * 1.9)])
 			for pass_ in 2:
-				var grow := 3.0 if pass_ == 0 else 0.0
+				var grow := 2.0 if pass_ == 0 else 0.0
 				var cc := Color(0.11, 0.09, 0.19) if pass_ == 0 else col
 				draw_circle(c + Vector2(-r, -4), r + grow, cc)
 				draw_circle(c + Vector2(r, -4), r + grow, cc)

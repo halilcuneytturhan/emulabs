@@ -395,7 +395,15 @@ class _ItemIcon extends Control:
 		var dk := c1.darkened(0.35)
 		match item.slot:
 			"hat":
-				if item.id == "fotr":
+				if Shop.kind(item) == "tac":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 24), c + Vector2(44, 24), c + Vector2(48, -24), c + Vector2(24, 0), c + Vector2(0, -32), c + Vector2(-24, 0), c + Vector2(-48, -24)]), c1)
+					draw_circle(c + Vector2(0, 12), 7, c2)
+				elif Shop.kind(item) == "beyzbol":
+					draw_circle(c + Vector2(-6, 14), 38, c1)
+					draw_rect(Rect2(c + Vector2(-50, 14), Vector2(110, 22)), Color(0, 0, 0, 0))
+					draw_rect(Rect2(c + Vector2(-6, 10), Vector2(62, 10)), dk)
+					draw_circle(c + Vector2(-6, -8), 10, c2)
+				elif Shop.kind(item) == "fotr":
 					draw_rect(Rect2(c + Vector2(-58, 14), Vector2(116, 12)), c1)
 					draw_colored_polygon(PackedVector2Array([c + Vector2(-34, 16), c + Vector2(34, 16), c + Vector2(28, -30), c + Vector2(-28, -30)]), c1)
 					draw_rect(Rect2(c + Vector2(-33, 2), Vector2(66, 10)), c2)
@@ -403,18 +411,18 @@ class _ItemIcon extends Control:
 					draw_circle(c + Vector2(0, 14), 40, c1)
 					draw_rect(Rect2(c + Vector2(-46, 14), Vector2(92, 22)), Color(0, 0, 0, 0))
 					draw_rect(Rect2(c + Vector2(-44, 12), Vector2(88, 14)), dk)
-					if item.id == "kasket":
+					if Shop.kind(item) == "kasket":
 						draw_rect(Rect2(c + Vector2(-60, 20), Vector2(52, 8)), dk)
 					else:
 						draw_circle(c + Vector2(0, -30), 12, c2)
 			"glasses":
 				for s in [-1.0, 1.0]:
 					var p := c + Vector2(s * 28, 0)
-					if item.id == "kalp":
+					if Shop.kind(item) == "kalp":
 						draw_circle(p + Vector2(-8, -6), 12, c1)
 						draw_circle(p + Vector2(8, -6), 12, c1)
 						draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(20, -2), p + Vector2(0, 20)]), c1)
-					elif item.id == "kalin":
+					elif Shop.kind(item) == "kalin":
 						draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 36)), c1)
 						draw_rect(Rect2(p - Vector2(17, 11), Vector2(34, 22)), Color(c2, 0.7))
 					else:
@@ -426,29 +434,43 @@ class _ItemIcon extends Control:
 				for i in 25:
 					var a := PI * i / 24.0
 					pts.append(c + Vector2(cos(a) * 50, sin(a) * 30 - 18))
-				if item.id == "inci":
+				if Shop.kind(item) == "inci":
 					for p in pts:
 						draw_circle(p, 5.5, c1)
 						draw_arc(p, 5.5, 0, TAU, 12, Color(0, 0, 0, 0.15), 1.0)
+				elif Shop.kind(item) == "gerdanlik":
+					draw_polyline(pts, c1, 12.0, true)
+					draw_circle(c + Vector2(0, 14), 9, c2)
 				else:
 					draw_polyline(pts, c1, 7.0, true)
 					draw_circle(c + Vector2(0, 22), 14, c1)
-					if item.id == "madalyon":
+					if Shop.kind(item) == "madalyon":
 						draw_circle(c + Vector2(0, 22), 8, c2)
 			"watch":
 				draw_rect(Rect2(c + Vector2(-14, -42), Vector2(28, 84)), c1)
-				draw_circle(c, 28, c1.darkened(0.15))
-				draw_circle(c, 22, c2)
+				if Shop.kind(item) == "kare":
+					draw_rect(Rect2(c - Vector2(28, 32), Vector2(56, 64)), c1.darkened(0.15))
+					draw_rect(Rect2(c - Vector2(21, 25), Vector2(42, 50)), c2)
+				else:
+					draw_circle(c, 28, c1.darkened(0.15))
+					if Shop.kind(item) == "dalgic":
+						draw_circle(c, 26, c2.darkened(0.2))
+						draw_circle(c, 19, c2.darkened(0.6))
+					else:
+						draw_circle(c, 22, c2)
 				draw_line(c, c + Vector2(0, -15), Color(0.1, 0.1, 0.12), 3)
 				draw_line(c, c + Vector2(11, 0), Color(0.1, 0.1, 0.12), 3)
 			"shoes":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
 					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6)]), c1)
-				draw_rect(Rect2(c + Vector2(-52, 14), Vector2(106, 12)), c2 if item.id != "loafer" else dk)
-				if item.id == "altinspor":
+				draw_rect(Rect2(c + Vector2(-52, 14), Vector2(106, 12)), c2 if Shop.kind(item) != "loafer" else dk)
+				if Shop.kind(item) == "altinspor":
 					draw_line(c + Vector2(-30, -16), c + Vector2(-10, 4), c2, 4)
 					draw_line(c + Vector2(-10, -16), c + Vector2(-30, 4), c2, 4)
-				if item.id == "loafer":
+				if Shop.kind(item) == "bot":
+					draw_rect(Rect2(c + Vector2(-46, -56), Vector2(42, 40)), c1)
+					draw_rect(Rect2(c + Vector2(-48, -60), Vector2(46, 10)), c2)
+				if Shop.kind(item) == "loafer":
 					draw_rect(Rect2(c + Vector2(4, -8), Vector2(18, 6)), c2)
 				draw_polyline(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
 					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6), c + Vector2(-50, 16)]), dk, 2.0, true)

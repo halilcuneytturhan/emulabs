@@ -275,21 +275,22 @@ func _run_ai(me: Fighter, delta: float, aggression: float) -> void:
 
 ## Mızrak elden çıktı: hedefe yardımlı nişan (hareketi öngörür, düşüşü dengeler).
 func _on_threw(f: Fighter, origin: Vector3) -> void:
-	var speed := 26.0
-	var dir := f.face_dir
+	var speed := SpearShot.SPEED
+	var dir := (f.face_dir + Vector3.UP * 0.18).normalized()
 	var target := f.enemy
 	if target and target.alive:
 		var to := target.center() - origin
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() < 32.0 and flat.normalized().dot(f.face_dir) > cos(deg_to_rad(45.0)):
-			var t := flat.length() / speed
-			var aim := target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * t * 0.8
-			aim.y += 0.5 * SpearShot.GRAVITY * t * t
+		if flat.length() < 34.0 and flat.normalized().dot(f.face_dir) > cos(deg_to_rad(45.0)):
+			# Hedefin hareketini önceden kestir (2 tur), sonra balistik açıyı çöz
+			var aim := target.center()
+			for k in 2:
+				var d2 := Vector3(aim.x - origin.x, 0, aim.z - origin.z).length()
+				var tt := d2 / (speed * 0.95)
+				aim = target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * tt * 0.85
 			if f != player or autopilot:
-				aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 0.7
-			dir = (aim - origin).normalized()
-	else:
-		dir = (dir + Vector3.UP * 0.12).normalized()
+				aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * 0.8
+			dir = SpearShot.solve(origin, aim, speed)
 	Sfx.play("throw", -10.0)
 	var shot := SpearShot.new().setup(f, origin, dir * speed, [player, enemy])
 	shot.hit.connect(_on_spear_hit)

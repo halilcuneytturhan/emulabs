@@ -299,12 +299,12 @@ func name_tag(f: Fighter, color := Color.WHITE) -> Label3D:
 	var l := Label3D.new()
 	l.text = f.look.name
 	l.font = UI.font()
-	l.font_size = 64
+	l.font_size = 40
 	l.outline_size = 14
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.pixel_size = 0.009
+	l.pixel_size = 0.006
 	l.position = Vector3(0, 1.55, 0)
 	f.torso.add_child(l)
 	return l

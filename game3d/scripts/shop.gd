@@ -9,6 +9,8 @@ const BRANDS := {
 	"makara": {"name": "MAKARA", "city": "Genève", "color": Color("0f3a5f"), "accent": Color("d9b45a")},
 	"ilmek": {"name": "ILMEK ATELIER", "city": "İstanbul", "color": Color("7a2a3a"), "accent": Color("f0d9a8")},
 	"dikis": {"name": "DİKİŞ ROMA", "city": "Roma", "color": Color("3d3d3d"), "accent": Color("ff8fb1")},
+	"pamuk": {"name": "PAMUK & CO", "city": "New York", "color": Color("1e4d8c"), "accent": Color("ffffff")},
+	"kece": {"name": "KEÇE TOKYO", "city": "Tokyo", "color": Color("b23a48"), "accent": Color("ffe3e8")},
 }
 
 const SLOTS := ["hat", "glasses", "necklace", "watch", "shoes"]
@@ -31,6 +33,27 @@ const ITEMS := [
 	{"id": "altinspor", "slot": "shoes", "brand": "dikis", "name": "Altın Dikiş Spor", "price": 450, "c1": Color("fbfbf7"), "c2": Color("e9b93a")},
 	{"id": "loafer", "slot": "shoes", "brand": "yumak", "name": "Lacivert Loafer", "price": 350, "c1": Color("23264a"), "c2": Color("e9c46a")},
 	{"id": "platform", "slot": "shoes", "brand": "dikis", "name": "Pembe Platform", "price": 300, "c1": Color("ff9ec0"), "c2": Color("fbfbf7")},
+	{"id": "kremfotr", "kind": "fotr", "slot": "hat", "brand": "yumak", "name": "Krem Fötr", "price": 320, "c1": Color("efe2c8"), "c2": Color("2b2a4c")},
+	{"id": "beyzbol", "kind": "beyzbol", "slot": "hat", "brand": "pamuk", "name": "Kolej Kep", "price": 220, "c1": Color("1e4d8c"), "c2": Color("ffffff")},
+	{"id": "kirmizikep", "kind": "beyzbol", "slot": "hat", "brand": "pamuk", "name": "Kırmızı Kep", "price": 220, "c1": Color("d63a3a"), "c2": Color("fbf6ee")},
+	{"id": "tac", "kind": "tac", "slot": "hat", "brand": "ilmek", "name": "Kadife Taç", "price": 800, "c1": Color("ffc93c"), "c2": Color("8a2be2")},
+	{"id": "mintbere", "kind": "ponbere", "slot": "hat", "brand": "kece", "name": "Mint Ponpon", "price": 200, "c1": Color("7fd8be"), "c2": Color("fbf6ee")},
+	{"id": "pilot", "kind": "riviera", "slot": "glasses", "brand": "pamuk", "name": "Gece Pilot", "price": 380, "c1": Color("c9ced6"), "c2": Color("2a3a5a")},
+	{"id": "retro", "kind": "kalin", "slot": "glasses", "brand": "kece", "name": "Retro Kahve", "price": 220, "c1": Color("6b3e26"), "c2": Color("ffd9a0")},
+	{"id": "altinkalp", "kind": "kalp", "slot": "glasses", "brand": "ilmek", "name": "Altın Kalp", "price": 450, "c1": Color("ffc93c"), "c2": Color("ff5c93")},
+	{"id": "gerdanlik", "kind": "gerdanlik", "slot": "necklace", "brand": "kece", "name": "Kadife Gerdanlık", "price": 280, "c1": Color("2a1a3a"), "c2": Color("e9c46a")},
+	{"id": "gumuszincir", "kind": "zincir", "slot": "necklace", "brand": "pamuk", "name": "Gümüş Zincir", "price": 380, "c1": Color("d5dae2"), "c2": Color("d5dae2")},
+	{"id": "pembeinci", "kind": "inci", "slot": "necklace", "brand": "ilmek", "name": "Pembe İnci", "price": 420, "c1": Color("ffd1e3"), "c2": Color("ffd1e3")},
+	{"id": "dalgic", "kind": "dalgic", "slot": "watch", "brand": "makara", "name": "Derin Mavi Dalgıç", "price": 850, "c1": Color("c9ced6"), "c2": Color("123a8e")},
+	{"id": "yesildalgic", "kind": "dalgic", "slot": "watch", "brand": "makara", "name": "Zümrüt Dalgıç", "price": 880, "c1": Color("c9ced6"), "c2": Color("0f6b3a")},
+	{"id": "karealtin", "kind": "kare", "slot": "watch", "brand": "makara", "name": "Kare Altın", "price": 750, "c1": Color("ffc93c"), "c2": Color("fbf6ee")},
+	{"id": "karesiyah", "kind": "kare", "slot": "watch", "brand": "kece", "name": "Gece Kare", "price": 500, "c1": Color("2a2a30"), "c2": Color("1a1a1e")},
+	{"id": "platin", "kind": "gulaltin", "slot": "watch", "brand": "makara", "name": "Buzlu Platin", "price": 950, "c1": Color("e6ecf2"), "c2": Color("bfe3ff")},
+	{"id": "kecebot", "kind": "bot", "slot": "shoes", "brand": "kece", "name": "Keçe Bot", "price": 400, "c1": Color("8a5a3a"), "c2": Color("efe2c8")},
+	{"id": "siyahbot", "kind": "bot", "slot": "shoes", "brand": "yumak", "name": "Gece Bot", "price": 500, "c1": Color("23232b"), "c2": Color("e9c46a")},
+	{"id": "mintspor", "kind": "altinspor", "slot": "shoes", "brand": "pamuk", "name": "Mint Koşu", "price": 330, "c1": Color("fbfbf7"), "c2": Color("3ccfa0")},
+	{"id": "bordoloafer", "kind": "loafer", "slot": "shoes", "brand": "ilmek", "name": "Bordo Loafer", "price": 380, "c1": Color("6e1f2e"), "c2": Color("e9c46a")},
+	{"id": "lilaplatform", "kind": "platform", "slot": "shoes", "brand": "kece", "name": "Lila Platform", "price": 300, "c1": Color("c3a6ff"), "c2": Color("fbfbf7")},
 ]
 
 const LOOK_PRICE := 500
@@ -42,6 +65,11 @@ static func rarity(price: int) -> Dictionary:
 	if price >= 350:
 		return {"name": "EPİK", "color": Color("9b6cf0")}
 	return {"name": "NADİR", "color": Color("3a9be0")}
+
+
+## Ürünün çizim şekli (renk varyantları aynı şekli paylaşır).
+static func kind(it: Dictionary) -> String:
+	return it.get("kind", it.get("id", ""))
 
 
 static func item(id: String) -> Dictionary:
