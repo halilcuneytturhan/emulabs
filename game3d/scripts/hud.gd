@@ -60,12 +60,18 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	# iPhone çentiği / Dynamic Island için güvenli alan
+	var ins := UI.safe_insets(get_viewport())
+	_root.offset_left = ins.x
+	_root.offset_top = ins.y
+	_root.offset_right = -ins.z
+	_root.offset_bottom = -ins.w
 
 	# --- Üst orta: skor tabelası
 	var board := PanelContainer.new()
-	var bs := UI.box(Color("15121c"), 34, 0)
+	var bs := UI.box(UI.NAVY, 34, 0)
 	bs.set_border_width_all(3)
-	bs.border_color = Color("3a3346")
+	bs.border_color = Color("4a4466")
 	bs.content_margin_left = 16
 	bs.content_margin_right = 16
 	bs.content_margin_top = 10
@@ -125,8 +131,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	left.offset_left = 24
 	left.offset_top = 16
 	left.add_theme_constant_override("separation", 10)
-	var close := UI.button("X", Color("2a2433"), Color.WHITE, "", "", 26)
-	close.custom_minimum_size = Vector2(76, 76)
+	var close := UI.icon_button("close", UI.PAPER, UI.NAVY, 72)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): menu_pressed.emit())
 	left.add_child(close)
@@ -176,9 +181,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_end_box.offset_bottom = -70
 	_end_box.add_theme_constant_override("separation", 40)
 	_end_box.visible = false
-	var again := UI.button("TEKRAR", UI.MINT, Color("1e4a3c"), "", "", 40)
+	var again := UI.button("TEKRAR", UI.GREEN, Color.WHITE, "", "play", 40)
 	again.pressed.connect(func(): restart_pressed.emit())
-	var menu := UI.button("MENÜ", UI.CREAM, UI.DARK, "", "house", 40)
+	var menu := UI.button("MENÜ", UI.PAPER, UI.NAVY, "", "home", 40)
 	menu.pressed.connect(func(): menu_pressed.emit())
 	_end_box.add_child(again)
 	_end_box.add_child(menu)
@@ -225,7 +230,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	shop.add_theme_constant_override("separation", 6)
 	var gem_row := HBoxContainer.new()
 	gem_row.add_theme_constant_override("separation", 10)
-	gem_row.add_child(Pixel.rect(Pixel.icon("gem"), 44))
+	gem_row.add_child(Icons.View.new("gem", 44, UI.SKY))
 	_gems = UI.label("", 44)
 	gem_row.add_child(_gems)
 	shop.add_child(gem_row)
@@ -259,9 +264,9 @@ func _panel(title: String, color: Color, team: Color, align_end: bool) -> VBoxCo
 ## Paket varsa emote butonlarını, yoksa "Satın Al · fiyat 200" butonunu gösterir.
 func _score_box() -> Label:
 	var p := PanelContainer.new()
-	var st := UI.box(Color("0b0910"), 14, 0)
+	var st := UI.box(Color("24203a"), 14, 0)
 	st.set_border_width_all(2)
-	st.border_color = Color("3a3346")
+	st.border_color = Color("4a4466")
 	st.content_margin_left = 16
 	st.content_margin_right = 16
 	st.content_margin_top = 0
@@ -277,9 +282,9 @@ func _score_box() -> Label:
 ## Futbol oyunundaki oyuncu kartı gibi: avatar + isim + canlar.
 func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var cs := UI.box(Color("15121c", 0.88), 22, 0)
+	var cs := UI.box(Color(UI.NAVY, 0.9), 22, 0)
 	cs.set_border_width_all(2)
-	cs.border_color = Color("3a3346")
+	cs.border_color = Color("4a4466")
 	cs.content_margin_top = 6
 	cs.content_margin_bottom = 6
 	cs.content_margin_left = 10
@@ -320,32 +325,42 @@ func _toggle_pause() -> void:
 		return
 	tree.paused = true
 	_pause_layer = ColorRect.new()
-	_pause_layer.color = Color(0.05, 0.03, 0.08, 0.6)
+	_pause_layer.color = Color(0.12, 0.1, 0.2, 0.55)
 	_pause_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_pause_layer)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UI.card(40))
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_pause_layer.add_child(panel)
 	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	v.grow_vertical = Control.GROW_DIRECTION_BOTH
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 22)
-	var t := UI.label("DURAKLATILDI", 72, UI.GOLD)
+	v.custom_minimum_size = Vector2(440, 0)
+	v.add_theme_constant_override("separation", 16)
+	panel.add_child(v)
+	var t := UI.label("Duraklatıldı", 48, UI.NAVY, false)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var cont := UI.button("DEVAM ET", UI.MINT, Color("1e4a3c"), "", "", 40)
+	var cont := UI.button("DEVAM ET", UI.GREEN, Color.WHITE, "", "play", 38)
 	cont.pressed.connect(_toggle_pause)
 	v.add_child(cont)
-	var again := UI.button("BAŞTAN BAŞLA", UI.GOLD, UI.DARK, "", "", 32)
+	var again := UI.button("Baştan başla", UI.SKY, Color.WHITE, "", "", 30)
 	again.pressed.connect(func():
 		_toggle_pause()
 		restart_pressed.emit())
 	v.add_child(again)
-	var menu := UI.button("MENÜYE DÖN", UI.CREAM, UI.DARK, "", "house", 32)
+	var menu := UI.button("Ana menü", UI.PAPER, UI.NAVY, "", "home", 30)
 	menu.pressed.connect(func():
 		_toggle_pause()
 		menu_pressed.emit())
 	v.add_child(menu)
-	_pause_layer.add_child(v)
+	# Ses aç/kapa kısayolu
+	var snd := UI.button("Ses: " + ("Açık" if Profile.sound else "Kapalı"), Color("efe6d6"), UI.NAVY, "", "sound", 24)
+	snd.pressed.connect(func():
+		Profile.sound = not Profile.sound
+		Profile.save()
+		(snd.get_meta("title") as Label).text = "Ses: " + ("Açık" if Profile.sound else "Kapalı"))
+	v.add_child(snd)
 
 
 func refresh_shop() -> void:
@@ -371,7 +386,7 @@ func refresh_shop() -> void:
 			b.pressed.connect(func(): emote_pressed.emit(e))
 			_shop_box.add_child(b)
 	else:
-		var b := UI.button("Satın Al", UI.GOLD, UI.DARK, "fiyat 200", "chest", 26)
+		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, "%d elmas" % Profile.EMOTE_PACK_PRICE, "bag", 24)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func(): buy_pressed.emit())
 		_shop_box.add_child(b)
@@ -487,17 +502,13 @@ class PauseBtn extends Control:
 		accept_event()
 
 	func _draw() -> void:
-		var off := Vector2(0, 3) if _down else Vector2.ZERO
-		var r := Rect2(Vector2(4, 4) + off, size - Vector2(8, 10))
-		draw_rect(Rect2(r.position + Vector2(0, 6 - off.y), r.size), Color("5a3a10"))
-		draw_rect(r, Color("1f1424"))
-		draw_rect(r.grow(-4), Color("f2b630"))
-		draw_rect(r.grow(-9), Color("15121c"))
-		var bw := r.size.x * 0.14
-		var bh := r.size.y * 0.42
-		var cc := r.get_center()
-		for sx in [-1.0, 1.0]:
-			draw_rect(Rect2(cc + Vector2(sx * bw * 0.9 - bw / 2.0, -bh / 2.0), Vector2(bw, bh)), Color.WHITE)
+		var r := minf(size.x, size.y) / 2.0 - 4.0
+		var c := size / 2.0 + (Vector2(0, 3) if _down else Vector2.ZERO)
+		if not _down:
+			draw_circle(size / 2.0 + Vector2(0, 5), r, UI.NAVY.darkened(0.35))
+		draw_circle(c, r, UI.NAVY)
+		draw_arc(c, r - 2.0, 0, TAU, 40, Color(1, 1, 1, 0.18), 3.0, true)
+		Icons.draw(self, "pause", c, r * 1.15, Color.WHITE)
 
 
 ## Kalp şeklinde can göstergesi.
@@ -564,38 +575,33 @@ class VirtualStick extends Control:
 
 	func _draw() -> void:
 		var c := size / 2.0
-		var R := size.x * 0.48
-		# Çerçeve
-		var frame := {
-			"outline": Color("1f1424"), "edge": Color("8a9a62"), "body": Color("2f4a2a"),
-			"shade": Color("26401f"), "light": Color("2f4a2a"), "base": Color("141c10"),
-		}
-		_disc(c, R, frame, 16, false, 2)
-		# İç kuyu
-		var well := {
-			"outline": Color("1a2a16"), "edge": Color("243a20"), "body": Color("1d321b"),
-			"shade": Color("1a2c18"), "light": Color("21391f"), "base": Color(0, 0, 0, 0),
-		}
-		_disc(c, R * 0.72, well, 12, false, 0)
-		# Dört yönde krem çentikler
-		var u := R / 16.0
-		for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			var p: Vector2 = c + dir * R * 0.82
-			draw_rect(Rect2(p - Vector2(u, u) * 1.2, Vector2(u, u) * 2.4), Color("e8dcae"))
-			draw_rect(Rect2(p - Vector2(u, u) * 1.2, Vector2(u, u) * 2.4), Color("1f1424"), false, 2.0)
-		# Altın top
-		var gold := {
-			"outline": Color("3a2410"), "edge": Color("c98a1a"), "body": Color("f5c030"),
-			"shade": Color("dba223"), "light": Color("fff1a8"), "base": Color("6a4410"),
-		}
+		var R := size.x * 0.46
 		var held := _touch != -2
-		_disc(c + _knob + (Vector2(0, 2) if held else Vector2.ZERO), R * (0.4 if held else 0.42), gold, 9, false, 1 if held else 2)
-		# Parlama
-		var kp := c + _knob - Vector2(R * 0.16, R * 0.16)
-		draw_rect(Rect2(kp, Vector2(u, u) * 2.2), Color.WHITE)
-
-	func _disc(center: Vector2, radius: float, cols: Dictionary, cells: int, dotted: bool, depth: int) -> void:
-		HUDDraw.disc(self, center, radius, cols, cells, dotted, depth)
+		# Taban: yarı saydam krem örgü disk + lacivert halka
+		draw_circle(c + Vector2(0, 6), R, Color(0.1, 0.08, 0.15, 0.18))
+		draw_circle(c, R, Color(1.0, 0.98, 0.94, 0.62))
+		draw_arc(c, R - 3.0, 0, TAU, 64, Color(UI.NAVY, 0.55), 5.0, true)
+		draw_arc(c, R * 0.7, 0, TAU, 48, Color(UI.NAVY, 0.14), 3.0, true)
+		# Yön okları
+		for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var p: Vector2 = c + d * R * 0.84
+			var side: Vector2 = Vector2(-d.y, d.x)
+			draw_colored_polygon(PackedVector2Array([p + d * R * 0.07, p - d * R * 0.03 + side * R * 0.08, p - d * R * 0.03 - side * R * 0.08]), Color(UI.NAVY, 0.45))
+		# Basılı yöndeki vurgu yayı
+		if held and _knob.length() > 4.0:
+			var a := _knob.angle()
+			draw_arc(c, R - 3.0, a - 0.5, a + 0.5, 16, UI.GREEN, 8.0, true)
+		# Yumak topuz (analog: konum = itme miktarı)
+		var k := c + _knob
+		var kr := R * (0.4 if held else 0.42)
+		draw_circle(k + Vector2(0, 6), kr, UI.SKY.darkened(0.3))
+		draw_circle(k, kr, UI.SKY)
+		# yün sarım çizgileri
+		for i in 3:
+			var off := (i - 1) * kr * 0.38
+			draw_arc(k + Vector2(off, -off * 0.3), kr * 0.82, PI * 0.15, PI * 0.85, 18, Color(1, 1, 1, 0.22), 4.0, true)
+		draw_arc(k, kr - 1.5, 0, TAU, 40, UI.SKY.lightened(0.25), 3.0, true)
+		draw_circle(k + Vector2(-kr * 0.35, -kr * 0.38), kr * 0.18, Color(1, 1, 1, 0.55))
 
 
 ## Piksel buton: renkli disk + piksel ikon + kenarlı yazı.
@@ -630,13 +636,21 @@ class TouchBtn extends Control:
 		accept_event()
 
 	func _draw() -> void:
-		var shift := Vector2(0, radius * 0.1) if _down else Vector2.ZERO
+		var col: Color = {"green": UI.GREEN, "gold": UI.ORANGE, "red": UI.PINK, "blue": UI.SKY, "olive": UI.NAVY}.get(pal, UI.ORANGE)
+		var shift := Vector2(0, 5) if _down else Vector2.ZERO
 		var c := size / 2.0 + shift
-		HUDDraw.disc(self, c, radius, HUDDraw.palette(pal), 14, dotted, 1 if _down else 3)
+		draw_circle(size / 2.0 + Vector2(0, 7), radius, Color(0.1, 0.08, 0.15, 0.2))
+		if not _down:
+			draw_circle(size / 2.0 + Vector2(0, 6), radius, col.darkened(0.28))
+		draw_circle(c, radius, col if not _down else col.darkened(0.05))
+		draw_arc(c, radius - 4.0, PI * 1.1, PI * 1.9, 24, Color(1, 1, 1, 0.35), 5.0, true)
+		draw_arc(c, radius - 1.0, 0, TAU, 48, col.darkened(0.15), 3.0, true)
 		if icon_name != "":
-			var tex := Pixel.icon(icon_name)
-			var s := radius * 0.8
-			var ts := tex.get_size()
-			var sz: Vector2 = ts * (s / maxf(ts.x, ts.y))
-			draw_texture_rect(tex, Rect2(c - Vector2(sz.x / 2.0, radius * 0.62), sz), false)
-		HUDDraw.text(self, text, c + Vector2(0, radius * 0.42), int(radius * 0.3))
+			var n: String = {"chest": "bag", "coin": "star", "swords": "spear", "alien": "person"}.get(icon_name, icon_name)
+			Icons.draw(self, n, c - Vector2(0, radius * 0.16), radius * 0.78, Color.WHITE)
+		var f := UI.font_bold()
+		var fs := int(radius * 0.27)
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pos := c + Vector2(-w / 2.0, radius * 0.6)
+		draw_string_outline(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, col.darkened(0.45))
+		draw_string(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)

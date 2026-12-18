@@ -95,9 +95,11 @@ func _physics_process(delta: float) -> void:
 			if phase_time > 1.2 and c != _count_shown and c < 3:
 				_count_shown = c
 				hud.show_banner(str(3 - c))
+				Sfx.play("beep")
 			if phase_time > 3.0:
 				phase = Phase.PLAY
 				hud.show_banner("BAŞLA!", HUD.ACCENT)
+				Sfx.play("go")
 				hud.show_hint("")
 				get_tree().create_timer(0.7).timeout.connect(func():
 					if phase == Phase.PLAY:
@@ -122,6 +124,9 @@ func end_game(won: bool, text := "") -> void:
 	if phase == Phase.OVER:
 		return
 	phase = Phase.OVER
+	Profile.record_game(won)
+	Sfx.play("win" if won else "lose")
+	Sfx.buzz(60)
 	hud.show_banner(text if text != "" else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
 	if won:
 		Profile.add_diamonds(50)
@@ -257,6 +262,7 @@ func spawn_fighter(look: Dictionary, pos: Vector3, face: Vector3, weapon := "") 
 
 ## Engel çarpması: savrulma + kısa kontrol kaybı.
 func knock(f: Fighter, dir: Vector3, power := 30.0) -> void:
+	Sfx.play("hit", -8.0)
 	f.stun = 0.8
 	f.hurt = 1.0
 	f.torso.apply_central_impulse(dir.normalized() * power + Vector3.UP * power * 0.3)

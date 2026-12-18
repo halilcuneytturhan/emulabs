@@ -27,6 +27,7 @@ var _party_results: Array = []
 
 func _ready() -> void:
 	get_window().theme = UI.theme()
+	Sfx.init(self)
 	Profile.load_data()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -135,7 +136,7 @@ func _show_results() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 20)
 		var g := MiniGames.info(_party[i])
-		h.add_child(Pixel.rect(Pixel.icon(g.icon), 56))
+		h.add_child(UI.icon_view(g.icon, 56, g.color))
 		var nl := UI.label(g.name.to_upper(), 34)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.custom_minimum_size.x = 420
@@ -179,9 +180,12 @@ func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> voi
 func _run_shots() -> void:
 	await _wait(2.0)
 	await _capture("1_menu")
-	current._open_shop()
-	await _wait(0.8)
-	await _capture("1b_shop")
+	for pop in ["_open_shop", "_open_settings", "_open_profile"]:
+		current.call(pop)
+		await _wait(0.6)
+		await _capture("1b_" + pop.substr(6))
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		await _wait(0.2)
 	if GAMES.has(shot_mode):
 		await _shots_game()
 		return

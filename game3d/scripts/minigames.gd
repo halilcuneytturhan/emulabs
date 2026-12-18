@@ -4,18 +4,18 @@ extends RefCounted
 ## rastgele 3 tanesini seçer.
 
 const LIST := [
-	{"id": "mizrak", "name": "Mızrak Savaşı", "sub": "Fırlat, 2 vuruşta patlat", "icon": "spear", "color": Color("ff7a6b"), "ready": true},
-	{"id": "karolar", "name": "Sökülen Karolar", "sub": "3 basışta düşen karolar", "icon": "star", "color": Color("ffc94d"), "ready": true},
-	{"id": "sis", "name": "Dönen Şiş", "sub": "Dönen şişten zıpla", "icon": "jump", "color": Color("7ad9a0"), "ready": true},
-	{"id": "ralli", "name": "Makara Rallisi", "sub": "Makara araba, 3 tur", "icon": "bolt", "color": Color("7ab8ff"), "ready": true},
-	{"id": "minder", "name": "Minder Kralı", "sub": "Minderde kal, puan topla", "icon": "trophy", "color": Color("c58cff"), "ready": true},
-	{"id": "dugme", "name": "Düğme Avı", "sub": "25 altın düğme topla", "icon": "coin", "color": Color("ffa25c"), "ready": true},
-	{"id": "futbol", "name": "Yumak Futbolu", "sub": "2'ye 2 yumakla maç", "icon": "coin", "color": Color("5fcf8a"), "ready": true},
-	{"id": "parkur", "name": "Yün Parkuru", "sub": "Engelleri aş, ilk bitir", "icon": "jump", "color": Color("ff9ec4"), "ready": true},
-	{"id": "ponpon", "name": "Ponpon Savaşı", "sub": "Ponpon tabancası, 4 kişi", "icon": "swords", "color": Color("ff6b6b"), "ready": true},
-	{"id": "makasci", "name": "Makasçı Kim?", "sub": "Gizli makasçıyı bul", "icon": "swords", "color": Color("8a6bd6"), "ready": true},
-	{"id": "kule", "name": "Yumak Kulesi", "sub": "Kakao yükseliyor, tırman", "icon": "house", "color": Color("d98a5c"), "ready": true},
-	{"id": "kalkan", "name": "Kalkan Kapmaca", "sub": "Kalkanı kap, 30 sn tut", "icon": "star", "color": Color("4fb3d9"), "ready": true},
+	{"id": "mizrak", "name": "Mızrak Savaşı", "sub": "Fırlat, 2 vuruşta patlat", "icon": "spear", "color": Color("ee7e32"), "ready": true},
+	{"id": "karolar", "name": "Sökülen Karolar", "sub": "3 basışta düşen karolar", "icon": "grid", "color": Color("f7b733"), "ready": true},
+	{"id": "sis", "name": "Dönen Şiş", "sub": "Dönen şişten zıpla", "icon": "jump", "color": Color("34c474"), "ready": true},
+	{"id": "ralli", "name": "Makara Rallisi", "sub": "Makara araba, 3 tur", "icon": "bolt", "color": Color("3a9be0"), "ready": true},
+	{"id": "minder", "name": "Minder Kralı", "sub": "Minderde kal, puan topla", "icon": "trophy", "color": Color("8b6cf0"), "ready": true},
+	{"id": "dugme", "name": "Düğme Avı", "sub": "25 altın düğme topla", "icon": "star", "color": Color("f2a33a"), "ready": true},
+	{"id": "futbol", "name": "Yumak Futbolu", "sub": "2'ye 2 yumakla maç", "icon": "ball", "color": Color("2fb36a"), "ready": true},
+	{"id": "parkur", "name": "Yün Parkuru", "sub": "Engelleri aş, ilk bitir", "icon": "flag", "color": Color("f27bb0"), "ready": true},
+	{"id": "ponpon", "name": "Ponpon Savaşı", "sub": "Ponpon tabancası, 4 kişi", "icon": "target", "color": Color("ef5a5a"), "ready": true},
+	{"id": "makasci", "name": "Makasçı Kim?", "sub": "Gizli makasçıyı bul", "icon": "scissors", "color": Color("5a4f8c"), "ready": true},
+	{"id": "kule", "name": "Yumak Kulesi", "sub": "Kakao yükseliyor, tırman", "icon": "tower", "color": Color("c9773e"), "ready": true},
+	{"id": "kalkan", "name": "Kalkan Kapmaca", "sub": "Kalkanı kap, 30 sn tut", "icon": "shield", "color": Color("2f8fd0"), "ready": true},
 ]
 
 const DUEL_MODES := ["mizrak", "minder", "dugme"]

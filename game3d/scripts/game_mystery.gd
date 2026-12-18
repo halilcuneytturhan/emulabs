@@ -231,6 +231,7 @@ func _isolated(v: Fighter, k: Fighter) -> bool:
 
 func _cut(k: Fighter, v: Fighter) -> void:
 	var at := v.center()
+	Sfx.play("pop", -4.0, 0.8)
 	v.pop()
 	burst(at, v.look.color, 50, 7.0)
 	burst(at, Color(0.98, 0.97, 0.94), 30, 5.0)

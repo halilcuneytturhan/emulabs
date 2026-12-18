@@ -190,6 +190,7 @@ func _tick(delta: float) -> void:
 		if f.center().z < FINISH_Z and f.center().y > -1.0:
 			_finished.append(f.look.name)
 			burst(f.center() + Vector3.UP, f.look.color, 40, 8.0)
+			Sfx.play("coin", -6.0)
 			if i == 0:
 				var r := _finished.size()
 				end_game(r == 1, "1. OLDUN!" if r == 1 else "%d. OLDUN" % r)

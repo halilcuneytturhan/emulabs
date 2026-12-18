@@ -183,6 +183,7 @@ func _kick(f: Fighter) -> void:
 	aim.y = 0
 	var dir := (f.face_dir * 0.3 + aim.normalized() * 0.7).normalized()
 	ball.linear_velocity = dir * 20.0 + Vector3.UP * 4.0
+	Sfx.play("hit", -6.0, 1.3)
 	burst(ball.global_position, Color(1, 0.95, 0.8), 10, 4.0)
 	f.torso.apply_central_impulse(f.face_dir * 4.0)
 	if f == fighters[0]:
@@ -238,6 +239,7 @@ func _check_goal() -> void:
 		hud.set_score(score[0], score[1])
 		hud.set_info("GOL %d - %d" % [score[0], score[1]])
 		hud.show_banner("GOOOL!", HUD.ACCENT)
+		Sfx.play("win", -4.0)
 		burst(b, Color(1, 0.85, 0.3), 50, 9.0)
 		burst(b, Color(1, 1, 1), 30, 7.0)
 		shake(0.6)

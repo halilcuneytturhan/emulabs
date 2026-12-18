@@ -187,6 +187,8 @@ func _turbo(k: Dictionary) -> void:
 	if k.turbo_cd > 0.0:
 		return
 	k.turbo = 1.6
+	if k == karts[0]:
+		Sfx.play("whoosh")
 	k.turbo_cd = 4.0
 	burst(k.pos + Vector3.UP, Color(1, 0.85, 0.3), 16, 4.0)
 	if k == karts[0]:

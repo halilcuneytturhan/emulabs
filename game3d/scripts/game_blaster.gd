@@ -129,6 +129,7 @@ func _on_fire(f: Fighter, origin: Vector3) -> void:
 			if f != fighters[0] or autopilot:
 				aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 1.1
 			dir = (aim - origin).normalized()
+	Sfx.play("throw", -16.0, 1.6)
 	var shot := SpearShot.new().setup(f, origin, dir * speed, fighters.duplicate())
 	shot.style = "pom"
 	shot.gravity = 2.0
@@ -142,6 +143,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 		return
 	dir.y = 0
 	victim.take_hit(dir.normalized(), false)
+	Sfx.play("hit", -8.0)
 	burst(point, victim.look.color, 16, 5.0)
 	if victim == fighters[0]:
 		shake(0.3)
@@ -150,6 +152,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 		return
 	# Patlama
 	var at := victim.center()
+	Sfx.play("pop", -3.0)
 	victim.pop()
 	burst(at, victim.look.color, 60, 9.0)
 	burst(at, Color(0.98, 0.97, 0.94), 36, 7.0)

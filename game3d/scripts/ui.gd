@@ -1,29 +1,58 @@
 class_name UI
 extends RefCounted
-## Emo uygulamasının görsel dili: sıcak turuncu-mor arka plan, kalın yazı,
-## alt kenarı gölgeli "tombul" butonlar, piksel ikonlu hap (pill) göstergeler.
+## EMU Labs görsel dili: krem örgü zemin, logodaki yün renkleri (pembe, mavi,
+## turuncu, yeşil, lacivert), yuvarlak Fredoka yazı, alt dudaklı tombul butonlar.
 
-const DARK := Color("1f1424")
-const BROWN := Color("5a2f2c")
-const GOLD := Color("f5c451")
-const MINT := Color("8fe8cf")
-const PURPLE := Color("9b7cf2")
-const CREAM := Color("fbe7c6")
-const RED := Color("e5484d")
-const BLUE := Color("4aa3ff")
-const BG_TOP := Color("d9774a")
-const BG_BOTTOM := Color("6b2d4e")
+# Marka renkleri (logodan ölçüldü)
+const NAVY := Color("322e4d")
+const PINK := Color("f27bb0")
+const SKY := Color("3a9be0")
+const ORANGE := Color("ee7e32")
+const GREEN := Color("34c474")
+const KNIT := Color("e8e0cc")
+const PAPER := Color("fffaf0")
+
+# Eski adlar (oyun içi kodlar kullanıyor) marka renklerine bağlı
+const DARK := NAVY
+const BROWN := Color("4a4466")
+const GOLD := Color("f7b733")
+const MINT := GREEN
+const PURPLE := Color("8b6cf0")
+const CREAM := PAPER
+const RED := Color("ef5a5a")
+const BLUE := SKY
+const BG_TOP := KNIT
+const BG_BOTTOM := Color("d9ceb4")
 
 static var _font: FontVariation
+static var _font_bold: FontVariation
+static var _knit: Texture2D
 
 
 static func font() -> FontVariation:
 	if _font == null:
-		_font = FontVariation.new()
-		_font.base_font = load("res://fonts/Nunito.ttf")
-		var ts := TextServerManager.get_primary_interface()
-		_font.variation_opentype = {ts.name_to_tag("wght"): 850}
+		_font = _variation(600)
 	return _font
+
+
+static func font_bold() -> FontVariation:
+	if _font_bold == null:
+		_font_bold = _variation(700)
+	return _font_bold
+
+
+static func _variation(weight: int) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load("res://fonts/Fredoka.ttf")
+	var ts := TextServerManager.get_primary_interface()
+	f.variation_opentype = {ts.name_to_tag("wght"): weight}
+	return f
+
+
+static func knit_texture() -> Texture2D:
+	if _knit == null:
+		_knit = load("res://assets/knit.png")
+	return _knit
 
 
 static func theme() -> Theme:
@@ -33,14 +62,17 @@ static func theme() -> Theme:
 	return t
 
 
+## Yazı ayarı. outline=true: oyun sahnesi üstünde okunur beyaz + lacivert kontur.
 static func ls(size: int, color := Color.WHITE, outline := true) -> LabelSettings:
 	var s := LabelSettings.new()
-	s.font = font()
+	s.font = font_bold() if size >= 40 else font()
 	s.font_size = size
 	s.font_color = color
 	if outline:
 		s.outline_size = max(6, size / 5)
-		s.outline_color = DARK
+		s.outline_color = NAVY
+		s.shadow_color = Color(0, 0, 0, 0.18)
+		s.shadow_offset = Vector2(0, maxf(2.0, size / 18.0))
 	return s
 
 
@@ -52,114 +84,256 @@ static func label(text: String, size: int, color := Color.WHITE, outline := true
 	return l
 
 
+## Yuvarlak kutu; bottom = alt "dudak" kalınlığı (3B basılabilir his).
 static func box(color: Color, radius := 28, bottom := 8, border_color := Color(0, 0, 0, 0)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
 	s.border_width_bottom = bottom
-	s.border_color = color.darkened(0.3) if border_color.a == 0 else border_color
+	s.border_color = color.darkened(0.22) if border_color.a == 0 else border_color
 	s.content_margin_left = 22
 	s.content_margin_right = 22
 	s.content_margin_top = 12
 	s.content_margin_bottom = 12 + bottom
-	s.shadow_color = Color(0, 0, 0, 0.25)
-	s.shadow_size = 6
-	s.shadow_offset = Vector2(0, 4)
+	s.shadow_color = Color(0.2, 0.15, 0.1, 0.16)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(0, 5)
+	s.anti_aliasing = true
 	return s
 
 
-## Tombul buton: başlık + isteğe bağlı alt yazı ve piksel ikon.
-static func button(title: String, color: Color, text_color := DARK, sub := "", icon_name := "",
+## Beyaz kart (menü panelleri).
+static func card(radius := 34) -> StyleBoxFlat:
+	var s := box(PAPER, radius, 6, Color("e6dccb"))
+	s.set_border_width_all(2)
+	s.border_width_bottom = 6
+	s.content_margin_left = 30
+	s.content_margin_right = 30
+	s.content_margin_top = 24
+	s.content_margin_bottom = 28
+	s.shadow_size = 22
+	s.shadow_color = Color(0.25, 0.18, 0.1, 0.14)
+	s.shadow_offset = Vector2(0, 10)
+	return s
+
+
+const _PIXEL_TO_VECTOR := {"chest": "bag", "house": "home", "alien": "person", "coin": "star", "swords": "spear"}
+
+
+static func icon_view(name: String, size: float, color: Color) -> Control:
+	var n: String = _PIXEL_TO_VECTOR.get(name, name)
+	return Icons.View.new(n, size, color)
+
+
+## Tombul buton: başlık + isteğe bağlı alt yazı ve ikon. Basınca tık sesi.
+static func button(title: String, color: Color, text_color := Color.WHITE, sub := "", icon_name := "",
 		title_size := 40) -> Button:
 	var b := Button.new()
 	b.add_theme_stylebox_override("normal", box(color))
-	b.add_theme_stylebox_override("hover", box(color.lightened(0.08)))
-	var pressed := box(color.darkened(0.05), 28, 2)
+	b.add_theme_stylebox_override("hover", box(color.lightened(0.06)))
+	var pressed := box(color.darkened(0.04), 28, 2)
 	pressed.content_margin_top = 18
+	pressed.shadow_size = 4
 	b.add_theme_stylebox_override("pressed", pressed)
+	var dis := box(color.lerp(Color(0.8, 0.78, 0.74), 0.6))
+	b.add_theme_stylebox_override("disabled", dis)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.offset_bottom = -8
+	var light_text := text_color.get_luminance() > 0.6
 	if icon_name != "":
-		row.add_child(Pixel.rect(Pixel.icon(icon_name), title_size * 1.4))
+		row.add_child(icon_view(icon_name, title_size * 1.15, text_color))
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", -4)
-	col.add_child(label(title, title_size, text_color, false))
+	col.add_theme_constant_override("separation", -6)
+	var tl := label(title, title_size, text_color, false)
+	if light_text:
+		tl.label_settings.outline_size = maxi(4, title_size / 7)
+		tl.label_settings.outline_color = color.darkened(0.35)
+	col.add_child(tl)
 	if sub != "":
-		col.add_child(label(sub, int(title_size * 0.55), text_color.lerp(color, 0.25), false))
+		var sl := label(sub, int(title_size * 0.5), text_color, false)
+		sl.modulate.a = 0.85
+		col.add_child(sl)
 	row.add_child(col)
 	b.add_child(row)
-	b.set_meta("title", col.get_child(0))
-	# İçeriğe göre en küçük boyut (çocuk düzen butonu kendiliğinden büyütmez)
-	var f := font()
+	b.set_meta("title", tl)
+	b.pressed.connect(func():
+		Sfx.play("click")
+		Sfx.buzz(10))
+	var f := font_bold() if title_size >= 40 else font()
 	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
 	var h := f.get_height(title_size)
 	if sub != "":
-		w = max(w, f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(title_size * 0.55)).x)
-		h += f.get_height(int(title_size * 0.55)) - 4
+		w = max(w, font().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(title_size * 0.5)).x)
+		h += font().get_height(int(title_size * 0.5)) - 6
 	if icon_name != "":
-		w += title_size * 1.4 + 18
-	b.custom_minimum_size = Vector2(w + 56, h + 34)
+		w += title_size * 1.15 + 14
+	b.custom_minimum_size = Vector2(w + 56, h + 30)
 	return b
 
 
-## Hap gösterge: [ikon  metin  +]
-static func pill(icon_name: String, text: String, plus := true) -> PanelContainer:
+## Yuvarlak ikon butonu (kapat, ayar, ok...).
+static func icon_button(icon_name: String, color: Color, icon_color := Color.WHITE, size := 72.0) -> Button:
+	var b := Button.new()
+	var r := int(size / 2)
+	var n := box(color, r, 6)
+	n.set_content_margin_all(0)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", n)
+	var p := box(color.darkened(0.05), r, 2)
+	p.set_content_margin_all(0)
+	b.add_theme_stylebox_override("pressed", p)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.custom_minimum_size = Vector2(size, size + 6)
+	var iv := icon_view(icon_name, size * 0.55, icon_color)
+	iv.custom_minimum_size = Vector2.ZERO
+	iv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	iv.offset_left = size * 0.22
+	iv.offset_right = -size * 0.22
+	iv.offset_top = size * 0.2
+	iv.offset_bottom = -size * 0.2 - 6
+	b.add_child(iv)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func():
+		Sfx.play("click")
+		Sfx.buzz(10))
+	return b
+
+
+## Hap gösterge: [ikon  metin]
+static func pill(icon_name: String, text: String, _plus := true) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(BROWN.darkened(0.15), 40, 0)
-	s.border_width_top = 3
-	s.border_width_left = 3
-	s.border_width_right = 3
-	s.border_width_bottom = 3
-	s.border_color = Color("8a4a3a")
+	var s := box(PAPER, 40, 4, Color("e2d6c0"))
+	s.set_border_width_all(2)
+	s.border_width_bottom = 4
+	s.content_margin_left = 14
+	s.content_margin_right = 24
 	s.content_margin_top = 6
-	s.content_margin_bottom = 6
+	s.content_margin_bottom = 8
+	s.shadow_size = 6
 	p.add_theme_stylebox_override("panel", s)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.add_child(Pixel.rect(Pixel.icon(icon_name), 40))
-	var l := label(text, 34, CREAM, false)
+	row.add_theme_constant_override("separation", 10)
+	var ic := Control.new()
+	ic.custom_minimum_size = Vector2(44, 44)
+	var bg := Icons.View.new(icon_name if icon_name != "gem" else "gem", 40, SKY if icon_name == "gem" else ORANGE)
+	ic.add_child(bg)
+	row.add_child(ic)
+	var l := label(text, 32, NAVY, false)
 	row.add_child(l)
-	if plus:
-		row.add_child(label("+", 38, Color("5fd068"), false))
 	p.add_child(row)
 	p.set_meta("label", l)
 	return p
 
 
-## Turuncudan mora dikey arka plan.
-static func background() -> TextureRect:
+## Krem örgü zemin (logodaki doku), hafif sıcak gölgeli kenarlar.
+static func background() -> Control:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := TextureRect.new()
+	r.texture = knit_texture()
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(r)
+	# Kenar gölgesi
 	var g := Gradient.new()
-	g.set_color(0, BG_TOP)
-	g.set_color(1, BG_BOTTOM)
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.set_color(1, Color(0.45, 0.35, 0.25, 0.28))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	var r := TextureRect.new()
-	r.texture = gt
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.45)
+	gt.fill_to = Vector2(1.15, 1.15)
+	var v := TextureRect.new()
+	v.texture = gt
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	v.stretch_mode = TextureRect.STRETCH_SCALE
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(v)
+	return root
 
 
-## Ekranın ortasında kısa süreli bilgi balonu.
+## Çentik/ada için güvenli alan payları (tuval birimi): x=sol, y=üst, z=sağ, w=alt.
+static func safe_insets(vp: Viewport) -> Vector4:
+	var win := DisplayServer.window_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	if win.x <= 0 or safe.size.x <= 0:
+		return Vector4.ZERO
+	var k := vp.get_visible_rect().size.x / float(win.x)
+	var l := maxf(0.0, safe.position.x) * k
+	var t := maxf(0.0, safe.position.y) * k
+	var r := maxf(0.0, win.x - safe.end.x) * k
+	var b := maxf(0.0, win.y - safe.end.y) * k
+	return Vector4(minf(l, 140), minf(t, 80), minf(r, 140), minf(b, 60))
+
+
+## Karartılmış arka plan + beyaz kart penceresi. İçeriği eklemek için
+## dönen VBoxContainer'ı kullan; kapatmak için meta "dim".queue_free().
+static func modal(parent: Control, title: String, accent := SKY) -> VBoxContainer:
+	var dim := ColorRect.new()
+	dim.color = Color(0.12, 0.1, 0.2, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", card(40))
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	dim.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 18)
+	panel.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	var bar := ColorRect.new()
+	bar.color = accent
+	bar.custom_minimum_size = Vector2(10, 44)
+	head.add_child(bar)
+	var tl := label(title, 44, NAVY, false)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(tl)
+	var close := icon_button("close", Color("efe6d6"), NAVY, 64)
+	close.pressed.connect(dim.queue_free)
+	head.add_child(close)
+	v.add_child(head)
+	v.set_meta("dim", dim)
+	panel.scale = Vector2.ONE * 0.9
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween().set_parallel()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.15)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	panel.resized.connect(func(): panel.pivot_offset = panel.size / 2.0)
+	return v
+
+
+## Ekranın altında kısa süreli bilgi balonu.
 static func toast(parent: Node, text: String) -> void:
-	var l := label(text, 34)
-	l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	l.offset_top = -150
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	parent.add_child(l)
-	var tw := l.create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+	var p := PanelContainer.new()
+	var s := box(NAVY, 30, 0)
+	s.content_margin_left = 30
+	s.content_margin_right = 30
+	s.content_margin_top = 10
+	s.content_margin_bottom = 12
+	p.add_theme_stylebox_override("panel", s)
+	p.add_child(label(text, 28, Color.WHITE, false))
+	p.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.offset_bottom = -170
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_interval(1.5)
+	tw.tween_property(p, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(p.queue_free)

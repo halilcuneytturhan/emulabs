@@ -171,6 +171,7 @@ func _give(f: Fighter) -> void:
 	var prev := holder
 	holder = f
 	_immune = 1.2
+	Sfx.play("coin", -6.0)
 	burst(f.center() + Vector3.UP, Color(1, 0.85, 0.3), 24, 6.0)
 	if prev:
 		prev.stun = 0.5

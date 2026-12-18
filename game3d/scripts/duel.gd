@@ -165,9 +165,11 @@ func _physics_process(delta: float) -> void:
 			if phase_time > 1.0 and c != _count_shown and c < 3:
 				_count_shown = c
 				hud.show_banner(str(3 - c))
+				Sfx.play("beep")
 			if phase_time > 2.8:
 				phase = Phase.FIGHT
 				hud.show_banner("BAŞLA!", HUD.ACCENT)
+				Sfx.play("go")
 				hud.show_hint("")
 				get_tree().create_timer(0.7).timeout.connect(func():
 					if phase == Phase.FIGHT:
@@ -288,6 +290,7 @@ func _on_threw(f: Fighter, origin: Vector3) -> void:
 			dir = (aim - origin).normalized()
 	else:
 		dir = (dir + Vector3.UP * 0.12).normalized()
+	Sfx.play("throw", -10.0)
 	var shot := SpearShot.new().setup(f, origin, dir * speed, [player, enemy])
 	shot.hit.connect(_on_spear_hit)
 	add_child(shot)
@@ -302,6 +305,8 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 		return
 	dir.y = 0
 	victim.take_hit(dir.normalized(), head)
+	Sfx.play("hit")
+	Sfx.buzz(25)
 	_shake(0.25)
 	if attacker == player:
 		Profile.add_diamonds(5)
@@ -622,6 +627,8 @@ func _update_camera(delta: float, snap: bool) -> void:
 ## Yün patlaması: peluş tüy, pamuk dolgu ve ip parçalarına ayrılır.
 func _wool_pop(victim: Fighter) -> void:
 	var at := victim.center()
+	Sfx.play("pop", -2.0)
+	Sfx.buzz(70)
 	victim.pop()
 	var col: Color = victim.look.color
 	_burst(at, col, 70)
@@ -675,6 +682,8 @@ func _shake(amount: float) -> void:
 
 
 func _finish(won: bool) -> void:
+	Profile.record_game(won)
+	Sfx.play("win" if won else "lose")
 	if party:
 		hud.show_hint("Sıradaki oyun geliyor...")
 		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
