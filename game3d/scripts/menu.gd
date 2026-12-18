@@ -243,7 +243,33 @@ func _game_badge(g: Dictionary, size: float) -> Control:
 func _play() -> void:
 	Profile.look_index = index
 	Profile.save()
-	play_requested.emit(index, "party")
+	_open_modes()
+
+
+## OYNA'ya basınca: Online / Arkadaşlarla / Botlara Karşı seçimi.
+func _open_modes() -> void:
+	var v := UI.modal(_ui, "Nasıl oynamak istersin?", UI.GREEN)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	v.add_child(row)
+	var opts := [
+		["online", "ONLINE", "Dünyadan oyunculara karşı", UI.GREEN, "star"],
+		["friends", "ARKADAŞLARLA", "Oda kur, kodla davet et", UI.PINK, "person"],
+		["bots", "BOTLARA KARŞI", "Çevrim dışı, hemen başla", UI.SKY, "gear"],
+	]
+	for o in opts:
+		var b := UI.button(o[1], o[3], Color.WHITE, o[2], o[4], 30)
+		b.custom_minimum_size = Vector2(330, 230)
+		var mid: String = o[0]
+		b.pressed.connect(func(): _start_mode(mid))
+		row.add_child(b)
+	var note := UI.label("Her turdan önce rulet döner ve 3 mini oyun seçer.", 24, UI.NAVY.lerp(UI.KNIT, 0.3), false)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+
+func _start_mode(mid: String) -> void:
+	play_requested.emit(index, "party:" + mid)
 
 
 func _refresh_gems() -> void:

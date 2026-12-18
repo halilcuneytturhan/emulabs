@@ -23,6 +23,13 @@ var _look := 0
 var _party: Array = []
 var _party_i := 0
 var _party_results: Array = []
+var _party_mode := "bots"
+const ROULETTE := preload("res://scripts/roulette.gd")
+const PARTY_MODES := {
+	"online": ["ONLINE", "star"],
+	"friends": ["ARKADAŞLARLA", "person"],
+	"bots": ["BOTLARA KARŞI", "gear"],
+}
 
 
 func _ready() -> void:
@@ -57,8 +64,9 @@ func show_menu() -> void:
 
 func _on_play(look_index: int, id: String) -> void:
 	_look = look_index
-	if id == "party":
-		_party = MiniGames.party_pick(3)
+	if id.begins_with("party"):
+		_party_mode = id.get_slice(":", 1) if id.contains(":") else _party_mode
+		_party = []
 		_party_i = 0
 		_party_results.clear()
 		_next_party_game()
@@ -68,10 +76,23 @@ func _on_play(look_index: int, id: String) -> void:
 
 
 func _next_party_game() -> void:
-	if _party_i >= _party.size():
+	if _party_i >= 3:
 		_show_results()
 		return
-	start_game(_look, _party[_party_i], false, true)
+	# Her turdan önce rulet döner ve bir oyunda durur.
+	var r := ROULETTE.new()
+	r.round_i = _party_i
+	r.round_n = 3
+	r.mode_title = PARTY_MODES[_party_mode][0]
+	r.mode_icon = PARTY_MODES[_party_mode][1]
+	r.exclude = _party.duplicate()
+	for i in _party.size():
+		r.history.append({"id": _party[i], "won": _party_results[i] if i < _party_results.size() else false})
+	r.autopilot = false
+	r.done.connect(func(gid: String):
+		_party.append(gid)
+		start_game(_look, gid, shot_dir != "", true))
+	_swap(r)
 
 
 func _on_finished(won: bool) -> void:
@@ -98,7 +119,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.replay.connect(func(): start_game(look_index, id, autopilot))
 	_swap(g)
 	if party:
-		g.hud.toast("PARTİ  ·  OYUN %d / %d" % [_party_i + 1, _party.size()])
+		g.hud.toast("TUR %d / 3" % (_party_i + 1))
 
 
 func _rival(look_index: int) -> Dictionary:
@@ -156,7 +177,7 @@ func _show_results() -> void:
 	br.alignment = BoxContainer.ALIGNMENT_CENTER
 	br.add_theme_constant_override("separation", 30)
 	var again := UI.button("YENİ PARTİ", UI.MINT, Color("1e4a3c"), "", "", 40)
-	again.pressed.connect(func(): _on_play(_look, "party"))
+	again.pressed.connect(func(): _on_play(_look, "party:" + _party_mode))
 	br.add_child(again)
 	var menu := UI.button("MENÜ", UI.CREAM, UI.DARK, "", "", 40)
 	menu.pressed.connect(show_menu)
@@ -186,6 +207,23 @@ func _run_shots() -> void:
 		await _capture("1b_" + pop.substr(6))
 		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
 		await _wait(0.2)
+	if shot_mode == "party":
+		current._open_modes()
+		await _wait(0.6)
+		await _capture("2_modes")
+		_look = 0
+		_party_mode = "online"
+		_party = ["karolar"]
+		_party_results = [true]
+		_party_i = 1
+		_next_party_game()
+		current.autopilot = false
+		await _wait(1.2)
+		await _capture("3_spin")
+		await _wait(3.8)
+		await _capture("4_landed")
+		get_tree().quit()
+		return
 	if GAMES.has(shot_mode):
 		await _shots_game()
 		return
