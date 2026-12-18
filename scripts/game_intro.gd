@@ -14,7 +14,8 @@ var _wait_label: Label
 var _t := 0.0
 var _finished := false
 var _fill: ColorRect
-var _fill_w := 520.0
+var _fill_w := 560.0
+var _count_label: Label
 
 
 func _ready() -> void:
@@ -206,7 +207,17 @@ func _ready() -> void:
 	_wait_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wait_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wait_label.offset_left = 28
+	_wait_label.offset_right = -120
+	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_wait_label.clip_text = true
 	track.add_child(_wait_label)
+	_count_label = UI.label("", 26, UI.NAVY, false)
+	_count_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_count_label.offset_right = -28
+	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	track.add_child(_count_label)
 	Sfx.play("whoosh", -4.0)
 
 
@@ -228,11 +239,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	var k := clampf(_t / wait_time, 0.0, 1.0)
 	var joined := mini(player_count, 1 + int(k * 1.25 * (player_count - 1)))
-	var dots := ".".repeat(1 + int(_t * 2.0) % 3)
-	if joined < player_count:
-		_wait_label.text = "Oyuncular bekleniyor%s  %d/%d" % [dots, joined, player_count]
-	else:
-		_wait_label.text = "Herkes hazır!  %d/%d" % [player_count, player_count]
+	_wait_label.text = "Oyuncular bekleniyor" if joined < player_count else "Herkes hazır!"
+	_count_label.text = "%d/%d" % [joined, player_count]
 	_fill.size.x = _fill_w * k
 	if _t >= wait_time:
 		_finished = true
