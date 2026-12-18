@@ -5,6 +5,8 @@ extends Node3D
 ##  - dugme : Düğme Avı, altın düğmeleri topla; vurulan yarısını saçar
 
 signal exit_to_menu
+signal finished(player_won: bool)
+signal replay
 
 enum Phase { INTRO, FIGHT, ROUND_OVER, MATCH_OVER }
 
@@ -27,6 +29,7 @@ var player_look: Dictionary
 var enemy_look: Dictionary
 var autopilot := false ## ekran görüntüsü için oyuncuyu da yapay zekâ oynatır
 var mode := "mizrak"
+var party := false
 
 # Puanlı modlar
 var p_pts := 0.0
@@ -195,7 +198,7 @@ func _physics_process(delta: float) -> void:
 						Profile.add_diamonds(50)
 						hud.refresh_shop()
 						hud.show_hint("+50 elmas")
-					hud.show_end(true)
+					_finish(won)
 				else:
 					round_no += 1
 					_reset_round()
@@ -393,7 +396,7 @@ func _end_points_match() -> void:
 		player.show_emote("havali")
 	elif not draw:
 		enemy.show_emote("gg")
-	hud.show_end(true)
+	_finish(won and not draw)
 
 
 ## Nakavt olan dövüşçüyü rakibinden uzak bir yerde yeniden yarat.
@@ -669,3 +672,11 @@ var _shake_amt := 0.0
 
 func _shake(amount: float) -> void:
 	_shake_amt = maxf(_shake_amt, amount)
+
+
+func _finish(won: bool) -> void:
+	if party:
+		hud.show_hint("Sıradaki oyun geliyor...")
+		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
+	else:
+		hud.show_end(true)

@@ -39,6 +39,7 @@ var grounded := false
 var armed := true ## mızraksız mini oyunlarda false
 var reload := 0.0
 var popped := false
+var stun := 0.0 ## >0 iken kontrol zayıf (savrulma)
 
 var torso: RigidBody3D
 var spear_pivot: Node3D
@@ -160,7 +161,8 @@ func take_hit(dir: Vector3, _head: bool) -> void:
 	hp = max(0, hp - 1)
 	hurt = 1.0
 	if hp > 0:
-		torso.apply_central_impulse(dir * 8.0 + Vector3.UP * 2.0)
+		stun = 0.35
+		torso.apply_central_impulse(dir * 12.0 + Vector3.UP * 3.0)
 		torso.apply_torque_impulse(dir.cross(Vector3.UP) * -1.5)
 	else:
 		knock_out(dir)
@@ -281,7 +283,8 @@ func _physics_process(delta: float) -> void:
 	var hv := Vector3(v.x, 0, v.z)
 	var mi := Vector3(move_input.x, 0, move_input.z).limit_length(1.0)
 	var desired := mi * MOVE_SPEED
-	var acc := (desired - hv) * (9.0 if grounded else 2.0)
+	stun = maxf(0.0, stun - delta)
+	var acc := (desired - hv) * (9.0 if grounded else 2.0) * (0.06 if stun > 0.0 else 1.0)
 	torso.apply_force(acc * torso.mass, torso.global_basis.y * 0.2)
 
 	# Bacakları yürüme ritmiyle salla

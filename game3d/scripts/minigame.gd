@@ -1,0 +1,246 @@
+class_name MiniGame
+extends Node3D
+## Ayrı arenalı mini oyunların ortak temeli: geri sayım, kamera takibi,
+## joystick/klavye, HUD, bitiş ve parti akışı (finished sinyali).
+
+signal exit_to_menu
+signal finished(player_won: bool)
+signal replay
+
+const HUD := preload("res://scripts/hud.gd")
+enum Phase { INTRO, PLAY, OVER }
+
+var player_look: Dictionary
+var rival_look: Dictionary
+var autopilot := false
+var party := false
+var title := "Mini Oyun"
+var hint := ""
+var time_limit := 60.0
+
+var hud
+var cam: Camera3D
+var phase := Phase.INTRO
+var phase_time := 0.0
+var time_left := 60.0
+var _count_shown := -1
+var _shake_amt := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	Arena.build_environment(self)
+	cam = Camera3D.new()
+	cam.fov = 60
+	add_child(cam)
+	_build_world()
+	hud = HUD.new()
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(hud)
+	hud.setup(player_look, rival_look, title)
+	hud.emote_pressed.connect(func(e): _emote(e))
+	hud.buy_pressed.connect(func():
+		if Profile.buy_emote_pack():
+			hud.refresh_shop()
+			hud.toast("Piksel emote paketi açıldı!")
+		else:
+			hud.toast("Yeterli elmas yok (%d / %d)" % [Profile.diamonds, Profile.EMOTE_PACK_PRICE]))
+	hud.jump_pressed.connect(func(): if phase == Phase.PLAY: _on_jump())
+	hud.attack_pressed.connect(func(): if phase == Phase.PLAY: _on_action())
+	hud.restart_pressed.connect(func(): replay.emit())
+	hud.menu_pressed.connect(func():
+		Engine.time_scale = 1.0
+		get_tree().paused = false
+		exit_to_menu.emit())
+	hud.set_hearts_visible(false)
+	time_left = time_limit
+	hud.time_total = time_limit
+	hud.set_timer(time_left)
+	hud.set_score(0, 0)
+	_start()
+	hud.show_banner(title.to_upper(), HUD.ACCENT)
+	hud.show_hint(hint)
+	_update_camera(1.0, true)
+
+
+# --- Alt sınıfların dolduracağı kancalar
+func _build_world() -> void: pass
+func _start() -> void: pass
+func _tick(_delta: float) -> void: pass
+func _on_jump() -> void: pass
+func _on_action() -> void: pass
+func _emote(_name: String) -> void: pass
+func _camera_target() -> Vector3: return Vector3.ZERO
+func _camera_offset() -> Vector3: return Vector3(0, 9, 12)
+func _time_up() -> void: end_game(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.PLAY:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE:
+				_on_jump()
+			KEY_J, KEY_ENTER:
+				_on_action()
+
+
+func _physics_process(delta: float) -> void:
+	phase_time += delta
+	match phase:
+		Phase.INTRO:
+			var c := int((phase_time - 1.2) / 0.6)
+			if phase_time > 1.2 and c != _count_shown and c < 3:
+				_count_shown = c
+				hud.show_banner(str(3 - c))
+			if phase_time > 3.0:
+				phase = Phase.PLAY
+				hud.show_banner("BAŞLA!", HUD.ACCENT)
+				hud.show_hint("")
+				get_tree().create_timer(0.7).timeout.connect(func():
+					if phase == Phase.PLAY:
+						hud.show_banner(""))
+			_tick(0.0)
+		Phase.PLAY:
+			_tick(delta)
+			if phase == Phase.PLAY:
+				time_left -= delta
+				hud.set_timer(time_left)
+				if time_left <= 0.0:
+					_time_up()
+		Phase.OVER:
+			_tick(0.0)
+
+
+func _process(delta: float) -> void:
+	_update_camera(delta, false)
+
+
+func end_game(won: bool, text := "") -> void:
+	if phase == Phase.OVER:
+		return
+	phase = Phase.OVER
+	hud.show_banner(text if text != "" else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
+	if won:
+		Profile.add_diamonds(50)
+		hud.refresh_shop()
+		hud.show_hint("+50 elmas")
+	if party:
+		hud.show_hint(hud._hint.text + ("   ·   " if won else "") + "Sıradaki oyun geliyor...")
+		get_tree().create_timer(3.0).timeout.connect(func(): finished.emit(won))
+	else:
+		hud.show_end(true)
+
+
+## Joystick + WASD, kameraya göre dünya yönü.
+func player_move() -> Vector3:
+	var v: Vector2 = hud.stick.vector
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		v.y += 1
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		v.y -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		v.x += 1
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		v.x -= 1
+	v = v.limit_length(1.0)
+	var fwd := -cam.global_basis.z
+	fwd.y = 0
+	var right := cam.global_basis.x
+	right.y = 0
+	return right.normalized() * v.x + fwd.normalized() * v.y
+
+
+func steer_input() -> float:
+	var x: float = hud.stick.vector.x
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		x -= 1
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		x += 1
+	return clampf(x, -1, 1)
+
+
+func shake(a: float) -> void:
+	_shake_amt = maxf(_shake_amt, a)
+
+
+func _update_camera(delta: float, snap: bool) -> void:
+	var t := _camera_target()
+	var k: float = 1.0 if snap else minf(1.0, delta * 3.0)
+	cam.global_position = cam.global_position.lerp(t + _camera_offset(), k)
+	cam.look_at(t + Vector3.UP * 0.5, Vector3.UP)
+	if _shake_amt > 0.01:
+		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
+		_shake_amt = maxf(0.0, _shake_amt - delta * 2.5)
+
+
+## Yün parçacık patlaması.
+func burst(at: Vector3, color: Color, amount: int, speed := 6.0) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = amount
+	p.lifetime = 1.2
+	p.mesh = Plush.sphere(0.08)
+	p.material_override = Plush.wool(color, 40.0)
+	p.spread = 180.0
+	p.initial_velocity_min = speed * 0.35
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -6, 0)
+	p.damping_min = 2.0
+	p.damping_max = 4.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+
+## Uzakta dönen dekor: dev yün yel değirmeni.
+func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.position = at
+	root.scale = Vector3.ONE * size
+	Plush.add_mesh(root, Plush.cylinder(0.8, 9.0), Plush.wool(Color(0.96, 0.93, 0.86), 6.0), Vector3(0, 4.5, 0))
+	var hub := Node3D.new()
+	hub.name = "Hub"
+	hub.position = Vector3(0, 9.0, 1.0)
+	root.add_child(hub)
+	Plush.add_mesh(hub, Plush.sphere(0.9), Plush.wool(color.darkened(0.2), 8.0))
+	for i in 4:
+		var blade := Node3D.new()
+		blade.rotation.z = i * PI / 2
+		hub.add_child(blade)
+		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1, 0.97, 0.9), 6.0), Vector3(0, 2.8, 0))
+	root.set_meta("spin", randf_range(0.6, 1.2))
+	return root
+
+
+func spin_decor(delta: float) -> void:
+	for c in get_children():
+		if c.has_meta("spin"):
+			var h := c.get_node_or_null("Hub") as Node3D
+			if h:
+				h.rotation.z += delta * float(c.get_meta("spin"))
+			else:
+				c.rotation.y += delta * float(c.get_meta("spin"))
+
+
+## Altta süzülen pamuk bulutlar (boşluğun üstünde yüzen arenalar için).
+func clouds(count: int, radius: float, y: float) -> void:
+	var white := Plush.wool(Color(1, 1, 1), 4.0, 0.6, 0.2)
+	for i in count:
+		var a := _rng.randf() * TAU
+		var d := _rng.randf_range(radius * 0.4, radius)
+		var c := Node3D.new()
+		add_child(c)
+		c.position = Vector3(sin(a) * d, y + _rng.randf_range(-6, 4), cos(a) * d)
+		for k in 4:
+			Plush.add_mesh(c, Plush.sphere(_rng.randf_range(2.0, 3.6)), white,
+				Vector3(_rng.randf_range(-3, 3), _rng.randf_range(-0.6, 0.8), _rng.randf_range(-2, 2)))

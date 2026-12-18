@@ -4,10 +4,19 @@ extends Node
 
 const MENU := preload("res://scripts/menu.gd")
 const DUEL := preload("res://scripts/duel.gd")
+const GAMES := {
+	"karolar": preload("res://scripts/game_tiles.gd"),
+	"sis": preload("res://scripts/game_sweeper.gd"),
+	"ralli": preload("res://scripts/game_race.gd"),
+}
 
 var current: Node
 var shot_dir := ""
 var shot_mode := "mizrak"
+var _look := 0
+var _party: Array = []
+var _party_i := 0
+var _party_results: Array = []
 
 
 func _ready() -> void:
@@ -35,8 +44,117 @@ func _swap(n: Node) -> void:
 
 func show_menu() -> void:
 	var m := MENU.new()
-	m.play_requested.connect(start_duel)
+	m.play_requested.connect(_on_play)
 	_swap(m)
+
+
+func _on_play(look_index: int, id: String) -> void:
+	_look = look_index
+	if id == "party":
+		_party = MiniGames.party_pick(3)
+		_party_i = 0
+		_party_results.clear()
+		_next_party_game()
+	else:
+		_party.clear()
+		start_game(look_index, id)
+
+
+func _next_party_game() -> void:
+	if _party_i >= _party.size():
+		_show_results()
+		return
+	start_game(_look, _party[_party_i], false, true)
+
+
+func _on_finished(won: bool) -> void:
+	_party_results.append(won)
+	_party_i += 1
+	_next_party_game()
+
+
+func start_game(look_index: int, id: String, autopilot := false, party := false) -> void:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	if MiniGames.DUEL_MODES.has(id):
+		start_duel(look_index, id, autopilot)
+		current.party = party
+		current.finished.connect(_on_finished)
+		return
+	var g = GAMES[id].new()
+	g.player_look = Plush.LOOKS[look_index]
+	g.rival_look = _rival(look_index)
+	g.autopilot = autopilot
+	g.party = party
+	g.exit_to_menu.connect(show_menu)
+	g.finished.connect(_on_finished)
+	g.replay.connect(func(): start_game(look_index, id, autopilot))
+	_swap(g)
+	if party:
+		g.hud.toast("PARTİ  ·  OYUN %d / %d" % [_party_i + 1, _party.size()])
+
+
+func _rival(look_index: int) -> Dictionary:
+	var others := range(Plush.LOOKS.size())
+	others.erase(look_index)
+	return Plush.LOOKS[others.pick_random()]
+
+
+## Parti sonu ekranı: hangi oyunu kazandın, toplam skor.
+func _show_results() -> void:
+	var layer := Node.new()
+	_swap(layer)
+	var cl := CanvasLayer.new()
+	layer.add_child(cl)
+	var bg := UI.background()
+	cl.add_child(bg)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.add_theme_constant_override("separation", 18)
+	cl.add_child(v)
+	var wins := _party_results.count(true)
+	var head := UI.label("PARTİ BİTTİ!", 72, UI.GOLD)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	for i in _party.size():
+		var row := PanelContainer.new()
+		var won: bool = _party_results[i] if i < _party_results.size() else false
+		var bx := UI.box(Color("2b1d1d"), 22, 6, (UI.MINT if won else UI.RED).darkened(0.3))
+		bx.set_border_width_all(3)
+		bx.content_margin_left = 24
+		bx.content_margin_right = 24
+		row.add_theme_stylebox_override("panel", bx)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 20)
+		var g := MiniGames.info(_party[i])
+		h.add_child(Pixel.rect(Pixel.icon(g.icon), 56))
+		var nl := UI.label(g.name.to_upper(), 34)
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.custom_minimum_size.x = 420
+		h.add_child(nl)
+		h.add_child(UI.label("KAZANDIN" if won else "KAYBETTİN", 30, UI.MINT if won else Color("ff8a80")))
+		row.add_child(h)
+		v.add_child(row)
+	var total := UI.label("%d / %d GALİBİYET%s" % [wins, _party.size(), "  ·  ŞAMPİYON!" if wins >= 2 else ""], 40, Color.WHITE)
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(total)
+	if wins >= 2:
+		Profile.add_diamonds(100)
+		var bonus := UI.label("+100 elmas parti bonusu", 28, UI.GOLD)
+		bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(bonus)
+	var br := HBoxContainer.new()
+	br.alignment = BoxContainer.ALIGNMENT_CENTER
+	br.add_theme_constant_override("separation", 30)
+	var again := UI.button("YENİ PARTİ", UI.MINT, Color("1e4a3c"), "", "", 40)
+	again.pressed.connect(func(): _on_play(_look, "party"))
+	br.add_child(again)
+	var menu := UI.button("MENÜ", UI.CREAM, UI.DARK, "", "", 40)
+	menu.pressed.connect(show_menu)
+	br.add_child(menu)
+	v.add_child(br)
 
 
 func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> void:
@@ -49,6 +167,7 @@ func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> voi
 	d.autopilot = autopilot
 	d.exit_to_menu.connect(show_menu)
 	_swap(d)
+	d.replay.connect(func(): start_game(look_index, mode_id, autopilot))
 
 
 func _run_shots() -> void:
@@ -57,6 +176,9 @@ func _run_shots() -> void:
 	current._open_shop()
 	await _wait(0.8)
 	await _capture("1b_shop")
+	if GAMES.has(shot_mode):
+		await _shots_game()
+		return
 	start_duel(0, shot_mode, true)
 	await _wait(1.5)
 	current.set_process(false)
@@ -89,3 +211,18 @@ func _capture(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot_dir.path_join(name + ".png"))
 	print("shot ", name)
+
+
+func _shots_game() -> void:
+	current._open_picker()
+	await _wait(0.8)
+	await _capture("1d_picker")
+	start_game(0, shot_mode, true)
+	var t := 0.0
+	var n := 2
+	for wait in [1.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]:
+		await _wait(wait)
+		t += wait
+		await _capture("%d_game_%ds" % [n, int(t)])
+		n += 1
+	get_tree().quit()

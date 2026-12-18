@@ -4,15 +4,8 @@ extends Node3D
 
 signal play_requested(look_index: int, mode_id: String)
 
-const MODES := [
-	{"id": "mizrak", "name": "MIZRAK SAVAŞI", "sub": "1'e 1 · 3'te 2 raunt", "ready": true},
-	{"id": "minder", "name": "MİNDER KRALI", "sub": "Parlayan minderde 30 sn kal", "ready": true},
-	{"id": "dugme", "name": "DÜĞME AVI", "sub": "25 altın düğme topla", "ready": true},
-	{"id": "soku", "name": "ÖRGÜ SÖKÜM", "sub": "Yakında", "ready": false},
-]
 
 var index := 0
-var mode := 0
 var _display: Node3D
 var _name: Label
 var _ui: Control
@@ -147,14 +140,14 @@ func _build_ui() -> void:
 	var ccol := VBoxContainer.new()
 	ccol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ccol.add_theme_constant_override("separation", -2)
-	ccol.add_child(UI.label("O Y U N   M O D U", 20, UI.GOLD, false))
+	ccol.add_child(UI.label("P A R T İ   M O D U", 20, UI.GOLD, false))
 	_mode_title = UI.label("", 40, Color.WHITE, false)
 	ccol.add_child(_mode_title)
 	_mode_sub = UI.label("", 20, Color(1, 1, 1, 0.75), false)
 	ccol.add_child(_mode_sub)
 	crow.add_child(ccol)
-	var change := UI.button("DEĞİŞTİR", UI.GOLD, UI.DARK, "", "", 24)
-	change.pressed.connect(_next_mode)
+	var change := UI.button("OYUN SEÇ", UI.GOLD, UI.DARK, "", "", 24)
+	change.pressed.connect(_open_picker)
 	crow.add_child(change)
 	card.add_child(crow)
 	col.add_child(card)
@@ -208,21 +201,88 @@ func _build_ui() -> void:
 	_apply_mode()
 
 
-func _next_mode() -> void:
-	mode = (mode + 1) % MODES.size()
-	_apply_mode()
-
-
 func _apply_mode() -> void:
-	_mode_title.text = MODES[mode].name
-	_mode_sub.text = MODES[mode].sub
+	var ready := 0
+	for g in MiniGames.LIST:
+		if g.ready:
+			ready += 1
+	_mode_title.text = "3 RASTGELE OYUN"
+	_mode_sub.text = "%d mini oyundan 3'ü seçilir" % MiniGames.LIST.size()
 
 
 func _play() -> void:
-	if MODES[mode].ready:
-		play_requested.emit(index, MODES[mode].id)
-	else:
-		UI.toast(_ui, "%s yakında geliyor!" % MODES[mode].name.capitalize())
+	play_requested.emit(index, "party")
+
+
+## 10 mini oyunun ızgarası: istediğini tek başına oyna.
+func _open_picker() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(dim)
+	var panel := PanelContainer.new()
+	var ps := UI.box(Color("2b1d1d"), 36, 12, UI.GOLD.darkened(0.35))
+	ps.set_border_width_all(5)
+	ps.border_width_bottom = 14
+	ps.content_margin_left = 26
+	ps.content_margin_right = 26
+	ps.content_margin_top = 14
+	ps.content_margin_bottom = 26
+	panel.add_theme_stylebox_override("panel", ps)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	dim.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	panel.add_child(v)
+	var head := UI.label("OYUN SEÇ", 46, UI.GOLD)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	for g in MiniGames.LIST:
+		var card := Button.new()
+		card.custom_minimum_size = Vector2(212, 176)
+		var col: Color = g.color
+		for st in ["normal", "hover", "pressed", "focus"]:
+			var bx := UI.box(col if st != "pressed" else col.darkened(0.15), 24, 8, col.darkened(0.45))
+			if st == "hover":
+				bx.bg_color = col.lightened(0.1)
+			card.add_theme_stylebox_override(st, bx)
+		var cv := VBoxContainer.new()
+		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_theme_constant_override("separation", 2)
+		var ic := Pixel.rect(Pixel.icon(g.icon), 64)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not g.ready:
+			ic.modulate = Color(1, 1, 1, 0.45)
+		cv.add_child(ic)
+		var nl := UI.label(g.name.to_upper(), 20)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(nl)
+		var sl := UI.label(g.sub if g.ready else "YAKINDA", 15, Color(1, 1, 1, 0.9) if g.ready else UI.DARK, g.ready)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(sl)
+		card.add_child(cv)
+		var id: String = g.id
+		var ok: bool = g.ready
+		card.pressed.connect(func():
+			if ok:
+				play_requested.emit(index, id)
+			else:
+				UI.toast(dim, "%s yakında geliyor!" % MiniGames.info(id).name))
+		grid.add_child(card)
+	v.add_child(grid)
+	var close := UI.button("KAPAT", UI.CREAM, UI.DARK, "", "", 30)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(dim.queue_free)
+	v.add_child(close)
 
 
 func _update_pack_button() -> void:
