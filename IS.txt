@@ -1,0 +1,9 @@
+EmuLabs - YAPILACAK ISLER
+(Tum sohbetlerden buraya eklenir. Yapilan isin basina [x] konur, satir silinmez.)
+
+[ ] YARIN: AdMob - panelden uygulama + odullu + gecis reklam birimi, gizlilik mesajlari (GDPR, ATT), app-ads.txt
+[ ] YARIN: AdMob kodu (eklenti, ATT penceresi, Info.plist, UMP izni, reklam yerlesimi, Codemagic test-kimligi kontrolu)
+[ ] GitHub'da eski dali sil: claude/emulabs-fixes-1797593318 (Branches sayfasindan)
+[ ] Codemagic iOS build'i baslat, hata olursa logu Claude'a ver
+[ ] App Store Connect bilgileri (diger sohbette)
+[ ] Gercek cihazda test
