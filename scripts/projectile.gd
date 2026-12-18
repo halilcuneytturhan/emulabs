@@ -6,7 +6,7 @@ extends Node3D
 signal hit(shooter: Fighter, victim: Fighter, point: Vector3, dir: Vector3)
 
 const GRAVITY := 14.0
-const SPEED := 27.0
+const SPEED := 24.0
 const DRAG := 0.06
 
 var style := "spear" ## spear | pom
@@ -66,7 +66,7 @@ func _ready() -> void:
 		Vector3(0, 0, -0.68), Vector3(-PI / 2, 0, 0))
 	# Arkasından uçuşan yün tüyleri
 	_trail = CPUParticles3D.new()
-	_trail.amount = 28
+	_trail.amount = 40
 	_trail.lifetime = 0.45
 	_trail.local_coords = false
 	_trail.gravity = Vector3(0, -1.5, 0)
@@ -76,8 +76,8 @@ func _ready() -> void:
 	_trail.scale_amount_min = 0.6
 	_trail.scale_amount_max = 1.2
 	var m := SphereMesh.new()
-	m.radius = 0.07
-	m.height = 0.14
+	m.radius = 0.12
+	m.height = 0.24
 	m.radial_segments = 6
 	m.rings = 3
 	_trail.mesh = m

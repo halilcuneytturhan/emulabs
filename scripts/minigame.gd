@@ -212,7 +212,7 @@ func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
 	add_child(root)
 	root.position = at
 	root.scale = Vector3.ONE * size
-	Plush.add_mesh(root, Plush.cylinder(0.8, 9.0), Plush.wool(Color(0.96, 0.93, 0.86), 6.0), Vector3(0, 4.5, 0))
+	Plush.add_mesh(root, Plush.cylinder(0.8, 9.0), Plush.wool(Color(0.86, 0.66, 0.48), 6.0), Vector3(0, 4.5, 0))
 	var hub := Node3D.new()
 	hub.name = "Hub"
 	hub.position = Vector3(0, 9.0, 1.0)
@@ -222,7 +222,7 @@ func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
 		var blade := Node3D.new()
 		blade.rotation.z = i * PI / 2
 		hub.add_child(blade)
-		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1, 0.97, 0.9), 6.0), Vector3(0, 2.8, 0))
+		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1.0, 0.82, 0.38), 6.0), Vector3(0, 2.8, 0))
 	root.set_meta("spin", randf_range(0.6, 1.2))
 	return root
 
@@ -239,7 +239,7 @@ func spin_decor(delta: float) -> void:
 
 ## Altta süzülen pamuk bulutlar (boşluğun üstünde yüzen arenalar için).
 func clouds(count: int, radius: float, y: float) -> void:
-	var white := Plush.wool(Color(1, 1, 1), 4.0, 0.6, 0.2)
+	var white := Plush.wool(Color(0.86, 0.92, 1.0), 4.0, 0.6, 0.2)
 	for i in count:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(radius * 0.4, radius)
@@ -272,7 +272,7 @@ func knock(f: Fighter, dir: Vector3, power := 30.0) -> void:
 func other_looks(n: int) -> Array:
 	var looks := [player_look, rival_look]
 	var names := [player_look.name, rival_look.name]
-	for l in Plush.LOOKS:
+	for l in Plush.unlocked_looks():
 		if not names.has(l.name):
 			names.append(l.name)
 			looks.append(l)
@@ -292,6 +292,38 @@ func solid(pos: Vector3, size: Vector3, mat: Material) -> StaticBody3D:
 	add_child(b)
 	b.position = pos
 	return b
+
+
+## Fizik gövdesiz, sabit gösterim karakteri (boling, pasta yığma gibi sıra tabanlı oyunlar).
+## Yüzü -Z'ye bakar; face_y ile döndürülür.
+func avatar(look: Dictionary, pos: Vector3, face_y := 0.0, s := 1.0) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.position = pos
+	root.rotation.y = face_y
+	root.scale = Vector3.ONE * s
+	var body := Node3D.new()
+	body.position.y = Fighter.STAND_HEIGHT
+	root.add_child(body)
+	Plush.build_body(body, look)
+	Plush.build_display_limbs(body, look)
+	return root
+
+
+## Yerde duran düz yazı (3B etiket).
+func floor_label(text: String, pos: Vector3, color := Color.WHITE, size := 56) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UI.font()
+	l.font_size = size
+	l.outline_size = 16
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.008
+	add_child(l)
+	l.position = pos
+	return l
 
 
 ## Başın üstünde isim etiketi.

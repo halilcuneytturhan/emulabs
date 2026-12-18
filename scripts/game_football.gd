@@ -4,7 +4,7 @@ extends MiniGame
 
 const HALF_L := 22.0  ## saha yarı uzunluğu (x)
 const HALF_W := 13.0  ## saha yarı genişliği (z)
-const GOAL_W := 5.0   ## kale yarı genişliği
+const GOAL_W := 6.5   ## kale yarı genişliği (geniş: gol atmak kolay)
 const LAYER_BALL := 8
 
 var fighters: Array[Fighter] = []   ## 0 = sen, 1 = takım arkadaşın, 2-3 rakip
@@ -17,7 +17,7 @@ var _reset_t := -1.0
 
 func _init() -> void:
 	title = "Yumak Futbolu"
-	hint = "Yumağa yaklaş, ŞUT'a bas! Sağdaki kaleye gol at."
+	hint = "Yumağı sür, ŞUT'a bas! Sağdaki geniş kaleye gol at."
 	time_limit = 90.0
 
 
@@ -59,8 +59,8 @@ func _build_world() -> void:
 		Plush.add_mesh(self, Plush.box(Vector3(0.18, 0.05, GOAL_W * 2 + 4)), line, Vector3(sx * (HALF_L - 5.0), 0.03, 0))
 	# Şişme kenar duvarları (kale ağızları açık)
 	var wall_mat := Plush.wool(Color(1.0, 0.62, 0.72), 6.0, 0.4)
-	_wall(Vector3(0, 1, -HALF_W - 0.6), Vector3(HALF_L * 2 + 2.4, 2, 1.2), wall_mat)
-	_wall(Vector3(0, 1, HALF_W + 0.6), Vector3(HALF_L * 2 + 2.4, 2, 1.2), wall_mat)
+	_wall(Vector3(0, 2, -HALF_W - 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat)
+	_wall(Vector3(0, 2, HALF_W + 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat)
 	for sx in [-1.0, 1.0]:
 		var seg := (HALF_W - GOAL_W)
 		_wall(Vector3(sx * (HALF_L + 0.6), 1, -(GOAL_W + seg / 2.0)), Vector3(1.2, 2, seg), wall_mat)
@@ -70,14 +70,15 @@ func _build_world() -> void:
 		_wall(Vector3(sx * (HALF_L + 3.6), 1.5, 0), Vector3(0.6, 3, GOAL_W * 2 + 1), Plush.wool(team_col.lightened(0.3), 10.0, 0.5))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, -GOAL_W - 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, GOAL_W + 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
-		var post := Plush.wool(Color(1, 1, 1), 10.0)
+		var post := Plush.wool(Color(1.0, 0.85, 0.4), 10.0)
 		for sz in [-1.0, 1.0]:
 			Plush.add_mesh(self, Plush.cylinder(0.25, 3.4), post, Vector3(sx * HALF_L, 1.7, sz * GOAL_W))
 		Plush.add_mesh(self, Plush.cylinder(0.25, GOAL_W * 2), post, Vector3(sx * HALF_L, 3.4, 0), Vector3(PI / 2, 0, 0))
 		Plush.add_mesh(self, Plush.box(Vector3(3.2, 0.2, GOAL_W * 2)), Plush.wool(team_col.lightened(0.3), 10.0), Vector3(sx * (HALF_L + 1.8), 3.3, 0))
 	# Tribün: maçı izleyen dev peluşlar ve yel değirmenleri
 	for i in 10:
-		var l: Dictionary = Plush.LOOKS[i % Plush.LOOKS.size()]
+		var pool := Plush.unlocked_looks()
+		var l: Dictionary = pool[i % pool.size()]
 		var fan := Node3D.new()
 		add_child(fan)
 		var x := -HALF_L + 2.0 + i * (HALF_L * 2 - 4) / 9.0
@@ -173,16 +174,21 @@ func _emote(e: String) -> void:
 func _kick(f: Fighter) -> void:
 	if _kick_cd.get(f, 0.0) > 0.0 or not ball:
 		return
-	_kick_cd[f] = 0.45
+	var is_player := f == fighters[0]
+	_kick_cd[f] = 0.3
 	var to := ball.global_position - f.center()
 	to.y = 0
-	if to.length() > 3.0:
+	if to.length() > (5.0 if is_player else 3.0):
 		return
 	var goal := Vector3(_goal_x(_team(f)), 0, 0)
+	# Oyuncu için güçlü yardımlı nişan: kale ağzının içinde en yakın noktaya at
+	var gz := clampf(ball.global_position.z, -GOAL_W * 0.6, GOAL_W * 0.6)
+	goal.z = gz if is_player else 0.0
 	var aim := (goal - ball.global_position)
 	aim.y = 0
-	var dir := (f.face_dir * 0.3 + aim.normalized() * 0.7).normalized()
-	ball.linear_velocity = dir * 20.0 + Vector3.UP * 4.0
+	var w_aim := 0.9 if is_player else 0.7
+	var dir := (f.face_dir * (1.0 - w_aim) + aim.normalized() * w_aim).normalized()
+	ball.linear_velocity = dir * (24.0 if is_player else 20.0) + Vector3.UP * 1.5
 	Sfx.play("hit", -6.0, 1.3)
 	burst(ball.global_position, Color(1, 0.95, 0.8), 10, 4.0)
 	f.torso.apply_central_impulse(f.face_dir * 4.0)
@@ -193,12 +199,16 @@ func _kick(f: Fighter) -> void:
 func _camera_target() -> Vector3:
 	var p := fighters[0].center()
 	if ball:
-		return p.lerp(ball.global_position, 0.4)
+		p = p.lerp(ball.global_position, 0.4)
+	# Kamera sahanın içinde kalsın: tribün/duvar görüşü kapatmasın
+	p.x = clampf(p.x, -HALF_L + 8.0, HALF_L - 8.0)
+	p.z = clampf(p.z, -7.0, 7.0)
+	p.y = 0.0
 	return p
 
 
 func _camera_offset() -> Vector3:
-	return Vector3(0, 13, 15)
+	return Vector3(0, 17, 14)
 
 
 func _tick(delta: float) -> void:
@@ -223,14 +233,28 @@ func _tick(delta: float) -> void:
 		if i == 0 and not autopilot:
 			f.move_input = player_move()
 			f.enemy = null
+			_dribble(f)
 		else:
 			_run_ai(f)
+			if i >= 2:
+				f.move_input *= 0.8   # rakipler biraz yavaş
 	_check_goal()
+
+
+## Sürme: topa yakınken ilerlersen yumağı önünde taşırsın (ŞUT'a basmadan da oynanır).
+func _dribble(f: Fighter) -> void:
+	if not ball or f.move_input.length() < 0.2:
+		return
+	var to := ball.global_position - f.center()
+	to.y = 0
+	if to.length() < 2.4 and to.normalized().dot(f.move_input.normalized()) > 0.3:
+		ball.apply_central_force(f.move_input.normalized() * 55.0)
 
 
 func _check_goal() -> void:
 	var b := ball.global_position
-	if b.y < -5.0:
+	# Top sahadan çıktıysa (duvarın üstünden vb.) ortadan yeniden başlasın
+	if b.y < -5.0 or absf(b.z) > HALF_W + 1.0 or absf(b.x) > HALF_L + 5.0 or b.y > 9.0:
 		_make_ball()
 		return
 	if absf(b.x) > HALF_L + 0.9 and absf(b.z) < GOAL_W:
@@ -274,6 +298,9 @@ func _run_ai(f: Fighter) -> void:
 			_kick(f)
 		if not wrong_side:
 			target = Vector3(b.x, 0, b.z)
+	# Hedef sahanın içinde kalsın (duvara yürüyüp takılmasınlar)
+	target.x = clampf(target.x, -HALF_L + 1.5, HALF_L - 1.5)
+	target.z = clampf(target.z, -HALF_W + 1.5, HALF_W - 1.5)
 	var mv := target - c
 	mv.y = 0
 	f.move_input = mv.normalized() if mv.length() > 0.5 else Vector3.ZERO

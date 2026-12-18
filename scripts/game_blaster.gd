@@ -31,7 +31,7 @@ func _build_world() -> void:
 	add_child(ground)
 	for x in 6:
 		for z in 6:
-			var c := Color(0.98, 0.86, 0.6) if (x + z) % 2 == 0 else Color(0.95, 0.7, 0.55)
+			var c := Color(1.0, 0.75, 0.35) if (x + z) % 2 == 0 else Color(0.95, 0.5, 0.4)
 			var size := (HALF * 2 + 2) / 6.0
 			Plush.add_mesh(ground, Plush.box(Vector3(size, 1, size)), Plush.wool(c, 3.0, 0.2, 0.35),
 				Vector3(-HALF - 1 + size * (x + 0.5), -0.5, -HALF - 1 + size * (z + 0.5)))
@@ -58,7 +58,7 @@ func _build_world() -> void:
 			add_child(top)
 			top.position = Vector3(sx * (HALF + 6), 0, sz * (HALF + 6))
 			Plush.add_mesh(top, Plush.cone(2.5, 4.0), Plush.wool(pal[int(sx + sz + 2) % 4], 5.0), Vector3(0, 2.6, 0), Vector3(PI, 0, 0))
-			Plush.add_mesh(top, Plush.cylinder(0.3, 2.0), Plush.wool(Color(1, 1, 1), 8.0), Vector3(0, 5.2, 0))
+			Plush.add_mesh(top, Plush.cylinder(0.3, 2.0), Plush.wool(Color(1.0, 0.85, 0.5), 8.0), Vector3(0, 5.2, 0))
 			top.set_meta("spin", 2.0)
 	clouds(16, 60.0, 14.0)
 
@@ -159,10 +159,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 	shake(0.5 if attacker == fighters[0] or victim == fighters[0] else 0.15)
 	kills[attacker.look.name] += 1
 	if attacker == fighters[0]:
-		hud.show_banner("PATLADI!", HUD.ACCENT)
-		get_tree().create_timer(0.8).timeout.connect(func():
-			if phase == Phase.PLAY:
-				hud.show_banner(""))
+		hud.pop_text("PATLADI!", HUD.ACCENT)
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
 	elif victim == fighters[0]:

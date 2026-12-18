@@ -104,17 +104,17 @@ static func box(color: Color, radius := 28, bottom := 8, border_color := Color(0
 
 
 ## Beyaz kart (menü panelleri).
-static func card(radius := 34) -> StyleBoxFlat:
-	var s := box(PAPER, radius, 6, Color("e6dccb"))
+static func card(radius := 38) -> StyleBoxFlat:
+	var s := box(PAPER, radius, 6, Color("eadfcb"))
 	s.set_border_width_all(2)
 	s.border_width_bottom = 6
 	s.content_margin_left = 30
 	s.content_margin_right = 30
 	s.content_margin_top = 24
 	s.content_margin_bottom = 28
-	s.shadow_size = 22
-	s.shadow_color = Color(0.25, 0.18, 0.1, 0.14)
-	s.shadow_offset = Vector2(0, 10)
+	s.shadow_size = 32
+	s.shadow_color = Color(0.3, 0.2, 0.1, 0.16)
+	s.shadow_offset = Vector2(0, 14)
 	return s
 
 
@@ -124,6 +124,40 @@ const _PIXEL_TO_VECTOR := {"chest": "bag", "house": "home", "alien": "person", "
 static func icon_view(name: String, size: float, color: Color) -> Control:
 	var n: String = _PIXEL_TO_VECTOR.get(name, name)
 	return Icons.View.new(n, size, color)
+
+
+## Butonun üst yarısına yumuşak parlama: tatlı, "ıslak" bir dolgunluk hissi verir.
+static func _gloss(parent: Control, radius: int) -> void:
+	var g := Panel.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(1, 1, 1, 0.2)
+	s.corner_radius_top_left = radius
+	s.corner_radius_top_right = radius
+	s.corner_radius_bottom_left = int(radius * 0.7)
+	s.corner_radius_bottom_right = int(radius * 0.7)
+	s.anti_aliasing = true
+	g.add_theme_stylebox_override("panel", s)
+	g.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	g.anchor_bottom = 0.5
+	g.offset_left = radius * 0.4
+	g.offset_right = -radius * 0.4
+	g.offset_top = 4
+	g.offset_bottom = 0
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(g)
+	parent.move_child(g, 0)
+
+
+## Canlı his: üstüne gelince hafif büyür, basınca yumuşakça çöker.
+static func _juice(b: Control, hover := 1.04) -> void:
+	b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
+	var to := func(s: float, t: float):
+		if is_instance_valid(b):
+			b.create_tween().tween_property(b, "scale", Vector2.ONE * s, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	b.mouse_entered.connect(func(): to.call(hover, 0.12))
+	b.mouse_exited.connect(func(): to.call(1.0, 0.12))
+	b.button_down.connect(func(): to.call(0.95, 0.07))
+	b.button_up.connect(func(): to.call(hover if b.is_hovered() else 1.0, 0.14))
 
 
 ## Tombul buton: başlık + isteğe bağlı alt yazı ve ikon. Basınca tık sesi.
@@ -139,6 +173,8 @@ static func button(title: String, color: Color, text_color := Color.WHITE, sub :
 	var dis := box(color.lerp(Color(0.8, 0.78, 0.74), 0.6))
 	b.add_theme_stylebox_override("disabled", dis)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_gloss(b, 28)
+	_juice(b)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -158,8 +194,8 @@ static func button(title: String, color: Color, text_color := Color.WHITE, sub :
 		tl.label_settings.outline_color = color.darkened(0.35)
 	col.add_child(tl)
 	if sub != "":
-		var sl := label(sub, int(title_size * 0.5), text_color, false)
-		sl.modulate.a = 0.85
+		var sl := label(sub, maxi(20, int(title_size * 0.56)), text_color, false)
+		sl.modulate.a = 0.92
 		col.add_child(sl)
 	row.add_child(col)
 	b.add_child(row)
@@ -171,8 +207,8 @@ static func button(title: String, color: Color, text_color := Color.WHITE, sub :
 	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
 	var h := f.get_height(title_size)
 	if sub != "":
-		w = max(w, font().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(title_size * 0.5)).x)
-		h += font().get_height(int(title_size * 0.5)) - 6
+		w = max(w, font().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(20, int(title_size * 0.56))).x)
+		h += font().get_height(maxi(20, int(title_size * 0.56))) - 6
 	if icon_name != "":
 		w += title_size * 1.15 + 14
 	b.custom_minimum_size = Vector2(w + 56, h + 30)
@@ -192,6 +228,8 @@ static func icon_button(icon_name: String, color: Color, icon_color := Color.WHI
 	b.add_theme_stylebox_override("pressed", p)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.custom_minimum_size = Vector2(size, size + 6)
+	_gloss(b, r)
+	_juice(b, 1.08)
 	var iv := icon_view(icon_name, size * 0.55, icon_color)
 	iv.custom_minimum_size = Vector2.ZERO
 	iv.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -246,6 +284,12 @@ static func background() -> Control:
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(r)
+	# Sakinleştirici krem örtü: doku kalır ama yazıların arkasında gürültü yapmaz
+	var wash := ColorRect.new()
+	wash.color = Color(1.0, 0.975, 0.93, 0.42)
+	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(wash)
 	# Kenar gölgesi
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0))
@@ -283,7 +327,7 @@ static func safe_insets(vp: Viewport) -> Vector4:
 ## dönen VBoxContainer'ı kullan; kapatmak için meta "dim".queue_free().
 static func modal(parent: Control, title: String, accent := SKY) -> VBoxContainer:
 	var dim := ColorRect.new()
-	dim.color = Color(0.12, 0.1, 0.2, 0.55)
+	dim.color = Color(0.16, 0.12, 0.24, 0.5)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(dim)
 	var panel := PanelContainer.new()

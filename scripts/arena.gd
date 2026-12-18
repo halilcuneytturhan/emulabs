@@ -18,8 +18,13 @@ static func build_environment(parent: Node3D) -> void:
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.32
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.82
+	# Beyaza yanmasın, renkler canlı kalsın
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.35
+	env.adjustment_contrast = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.8, 0.92, 0.95)
 	env.fog_density = 0.0008
@@ -29,7 +34,7 @@ static func build_environment(parent: Node3D) -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(deg_to_rad(-55), deg_to_rad(-30), 0)
-	sun.light_energy = 1.0
+	sun.light_energy = 0.85
 	sun.light_color = Color(1.0, 0.97, 0.9)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0

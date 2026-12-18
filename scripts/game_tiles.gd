@@ -7,7 +7,7 @@ const STEP := 2.9
 const SIZE := 2.7
 const LAYERS := [6.0, 0.0]
 const KILL_Y := -9.0
-const STEP_COLORS := [Color(0.72, 0.88, 1.0), Color(1.0, 0.85, 0.35), Color(1.0, 0.55, 0.3)]
+const STEP_COLORS := [Color(0.38, 0.68, 1.0), Color(1.0, 0.85, 0.35), Color(1.0, 0.55, 0.3)]
 
 var fighters: Array[Fighter] = []
 var _tiles := {}     ## Vector3i(layer, x, z) -> StaticBody3D
@@ -24,7 +24,7 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	var pal := [Color(0.62, 0.82, 1.0), Color(1.0, 0.72, 0.85)]
+	var pal := [Color(0.3, 0.55, 0.95), Color(1.0, 0.5, 0.7)]
 	for li in LAYERS.size():
 		for x in GRID:
 			for z in GRID:
@@ -56,8 +56,10 @@ func _tile_pos(li: int, x: int, z: int) -> Vector3:
 
 func _start() -> void:
 	var looks := [player_look, rival_look]
-	for l in Plush.LOOKS:
-		if not looks.has(l):
+	var used := [player_look.name, rival_look.name]
+	for l in Plush.unlocked_looks():
+		if not used.has(l.name):
+			used.append(l.name)
 			looks.append(l)
 	var spots := [Vector3(-4, 6.3, 4), Vector3(4, 6.3, -4), Vector3(4, 6.3, 4), Vector3(-4, 6.3, -4)]
 	for i in 4:

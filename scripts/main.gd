@@ -14,6 +14,12 @@ const GAMES := {
 	"makasci": preload("res://scripts/game_mystery.gd"),
 	"kule": preload("res://scripts/game_tower.gd"),
 	"kalkan": preload("res://scripts/game_shield.gd"),
+	"boling": preload("res://scripts/game_bowling.gd"),
+	"ip": preload("res://scripts/game_rope.gd"),
+	"pasta": preload("res://scripts/game_stack.gd"),
+	"saklambac": preload("res://scripts/game_hide.gd"),
+	"yumaksavasi": preload("res://scripts/game_yarnwar.gd"),
+	"hafiza": preload("res://scripts/game_memory.gd"),
 }
 
 var current: Node
@@ -24,6 +30,10 @@ var _party: Array = []
 var _party_i := 0
 var _party_results: Array = []
 var _party_mode := "bots"
+var _room: Dictionary = {}   ## online oda (boşsa çevrim dışı parti)
+var _party_time := 0.0       ## partide harcanan toplam süre (sıralamada eşitlik bozucu)
+var _game_t0 := 0
+const LOBBY := preload("res://scripts/lobby.gd")
 const ROULETTE := preload("res://scripts/roulette.gd")
 const PARTY_MODES := {
 	"online": ["ONLINE", "star"],
@@ -35,6 +45,7 @@ const PARTY_MODES := {
 func _ready() -> void:
 	get_window().theme = UI.theme()
 	Sfx.init(self)
+	Online.boot(self)
 	Profile.load_data()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -53,7 +64,10 @@ func _ready() -> void:
 
 ## Geliştirici aracı: her oyundan HUD'suz bir önizleme karesi çeker.
 func _make_previews() -> void:
+	var only := OS.get_environment("SMOKE_ONLY")
 	for g in MiniGames.LIST:
+		if only != "" and not only.split(",").has(g.id):
+			continue
 		start_game(0, g.id, true)
 		await _wait(7.0)
 		current.hud.visible = false
@@ -77,7 +91,12 @@ func show_menu() -> void:
 
 func _on_play(look_index: int, id: String) -> void:
 	_look = look_index
+	if id.begins_with("lobby"):
+		var parts := id.split(":")
+		_show_lobby(parts[1] if parts.size() > 1 else "online", parts[2] if parts.size() > 2 else "")
+		return
 	if id.begins_with("party"):
+		_room = {}
 		_party_mode = id.get_slice(":", 1) if id.contains(":") else _party_mode
 		_party = []
 		_party_i = 0
@@ -86,6 +105,26 @@ func _on_play(look_index: int, id: String) -> void:
 	else:
 		_party.clear()
 		start_game(look_index, id)
+
+
+func _show_lobby(kind: String, code := "") -> void:
+	_room = {}
+	var l := LOBBY.new()
+	l.kind = kind
+	l.join_code = code
+	l.back.connect(show_menu)
+	l.start_match.connect(_on_room_start)
+	_swap(l)
+
+
+func _on_room_start(room: Dictionary) -> void:
+	_room = room
+	_party_mode = "online" if room.get("mode", "") == "online" else "friends"
+	_party = []
+	_party_i = 0
+	_party_results.clear()
+	_party_time = 0.0
+	_next_party_game()
 
 
 func _next_party_game() -> void:
@@ -102,6 +141,11 @@ func _next_party_game() -> void:
 	for i in _party.size():
 		r.history.append({"id": _party[i], "won": _party_results[i] if i < _party_results.size() else false})
 	r.autopilot = false
+	if not _room.is_empty():
+		r.note = "%d oyuncu aynı 3 oyunu oynuyor · sonuçlar sonda karşılaştırılır" % (_room.get("players", []) as Array).size()
+	var games: Array = _room.get("games", [])
+	if not games.is_empty() and _party_i < games.size():
+		r.forced = games[_party_i]
 	r.done.connect(func(gid: String):
 		_party.append(gid)
 		_show_intro(gid))
@@ -122,6 +166,7 @@ func _show_intro(gid: String) -> void:
 
 
 func _on_finished(won: bool) -> void:
+	_party_time += (Time.get_ticks_msec() - _game_t0) / 1000.0
 	Profile.add_diamonds(MiniGames.MEDAL_REWARD[0 if won else 2])
 	_party_results.append(won)
 	_party_i += 1
@@ -131,6 +176,7 @@ func _on_finished(won: bool) -> void:
 func start_game(look_index: int, id: String, autopilot := false, party := false) -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	_game_t0 = Time.get_ticks_msec()
 	if MiniGames.DUEL_MODES.has(id):
 		start_duel(look_index, id, autopilot)
 		current.party = party
@@ -149,10 +195,22 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 		g.hud.toast("TUR %d / 3" % (_party_i + 1))
 
 
+## Rakip: yalnızca oyuncunun açtığı karakterlerden, kendisi hariç.
+func _pick_other(look_index: int) -> Dictionary:
+	# Online odada rakip, odadaki gerçek bir oyuncunun karakteri olur
+	var humans: Array = []
+	for p in _room.get("players", []):
+		if p.get("id", "") != Online.uid():
+			humans.append(Plush.LOOKS[clampi(int(p.get("look", 0)), 0, Plush.LOOKS.size() - 1)])
+	if not humans.is_empty():
+		return humans.pick_random()
+	var me: String = Plush.LOOKS[look_index].name
+	var pool: Array = Plush.unlocked_looks().filter(func(l): return l.name != me)
+	return pool.pick_random() if not pool.is_empty() else Plush.LOOKS[look_index]
+
+
 func _rival(look_index: int) -> Dictionary:
-	var others := range(Plush.LOOKS.size())
-	others.erase(look_index)
-	return Plush.LOOKS[others.pick_random()]
+	return _pick_other(look_index)
 
 
 const WINNER := preload("res://scripts/winner.gd")
@@ -160,16 +218,76 @@ const WINNER := preload("res://scripts/winner.gd")
 
 ## Parti sonu: birinci olan peluş kürsüde dans eder.
 func _show_results() -> void:
+	if not _room.is_empty():
+		_show_results_online()
+		return
 	var wins := _party_results.count(true)
 	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
 	var me: Dictionary = Plush.player_look(_look)
 	var others: Array = []
-	for l in Plush.LOOKS:
+	for l in Plush.unlocked_looks():
 		if l.name != me.name:
 			others.append(l)
 	others.shuffle()
 	var podium: Array = [others[0], others[1]]
 	podium.insert(place - 1, me)
+	_present_winner(podium, place)
+
+
+## Online: sonucu gönder, herkesin bitirmesini bekle (en çok 12 sn), gerçek sıralamayı göster.
+func _show_results_online() -> void:
+	var layer := Node.new()
+	_swap(layer)
+	var cl := CanvasLayer.new()
+	layer.add_child(cl)
+	cl.add_child(UI.background())
+	var wait := UI.label("Sonuçlar bekleniyor...", 48, UI.NAVY, false)
+	wait.set_anchors_preset(Control.PRESET_CENTER)
+	wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	wait.grow_vertical = Control.GROW_DIRECTION_BOTH
+	cl.add_child(wait)
+	var wins := _party_results.count(true)
+	var r: Dictionary = await Online.inst.call_rpc("submit_result", {"p_room": _room.id, "p_wins": wins, "p_time": _party_time})
+	var state: Dictionary = r.data if r.ok and r.data is Dictionary else {}
+	for i in 12:
+		if state.get("status", "") == "done":
+			break
+		await _wait(1.0)
+		var s: Dictionary = await Online.inst.call_rpc("room_state", {"p_room": _room.id})
+		if s.ok and s.data is Dictionary:
+			state = s.data
+	if not is_instance_valid(layer) or current != layer:
+		return
+	var players: Array = (state.get("players", []) as Array).duplicate()
+	# Bitirmeyenler sona; sonra çok galibiyet, sonra kısa süre
+	players.sort_custom(func(a, b):
+		if a.finished != b.finished:
+			return a.finished
+		if a.wins != b.wins:
+			return a.wins > b.wins
+		return a.time < b.time)
+	var podium: Array = []
+	var rank := 3
+	for i in players.size():
+		var p: Dictionary = players[i]
+		var look: Dictionary = Plush.LOOKS[clampi(int(p.look), 0, Plush.LOOKS.size() - 1)]
+		if p.id == Online.uid():
+			rank = i + 1
+			look = Plush.player_look(_look)
+		if podium.size() < 3:
+			podium.append(look)
+	var me_look: Dictionary = Plush.player_look(_look)
+	if rank > 3:
+		podium[2] = me_look
+	var filler: Array = Plush.unlocked_looks().filter(func(l): return l.name != me_look.name and not podium.any(func(x): return x.name == l.name))
+	filler.shuffle()
+	while podium.size() < 3 and not filler.is_empty():
+		podium.append(filler.pop_back())
+	_present_winner(podium, mini(rank, 3))
+	Online.inst.sync_profile()
+
+
+func _present_winner(podium: Array, place: int) -> void:
 	var w := WINNER.new()
 	w.champion = podium[0]
 	w.second = podium[1]
@@ -181,75 +299,22 @@ func _show_results() -> void:
 	w.trophy_delta = Profile.add_party_place(place)
 	if w.bonus > 0:
 		Profile.add_diamonds(w.bonus)
-	w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
-	w.to_menu.connect(show_menu)
+	if _room.is_empty():
+		w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
+	else:
+		# Online: yeniden oynamak için lobiye dön (eski oda bitti)
+		w.again.connect(func(): _show_lobby("online" if _party_mode == "online" else "create"))
+	w.to_menu.connect(func():
+		_room = {}
+		show_menu())
 	_swap(w)
-
-
-## Eski sonuç listesi (kullanılmıyor).
-func _show_results_list() -> void:
-	var layer := Node.new()
-	_swap(layer)
-	var cl := CanvasLayer.new()
-	layer.add_child(cl)
-	var bg := UI.background()
-	cl.add_child(bg)
-	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	v.grow_vertical = Control.GROW_DIRECTION_BOTH
-	v.add_theme_constant_override("separation", 18)
-	cl.add_child(v)
-	var wins := _party_results.count(true)
-	var head := UI.label("PARTİ BİTTİ!", 72, UI.GOLD)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(head)
-	for i in _party.size():
-		var row := PanelContainer.new()
-		var won: bool = _party_results[i] if i < _party_results.size() else false
-		var bx := UI.box(Color("2b1d1d"), 22, 6, (UI.MINT if won else UI.RED).darkened(0.3))
-		bx.set_border_width_all(3)
-		bx.content_margin_left = 24
-		bx.content_margin_right = 24
-		row.add_theme_stylebox_override("panel", bx)
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 20)
-		var g := MiniGames.info(_party[i])
-		h.add_child(UI.icon_view(g.icon, 56, g.color))
-		var nl := UI.label(g.name.to_upper(), 34)
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nl.custom_minimum_size.x = 420
-		h.add_child(nl)
-		h.add_child(UI.label("KAZANDIN" if won else "KAYBETTİN", 30, UI.MINT if won else Color("ff8a80")))
-		row.add_child(h)
-		v.add_child(row)
-	var total := UI.label("%d / %d GALİBİYET%s" % [wins, _party.size(), "  ·  ŞAMPİYON!" if wins >= 2 else ""], 40, Color.WHITE)
-	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(total)
-	if wins >= 2:
-		Profile.add_diamonds(100)
-		var bonus := UI.label("+100 elmas parti bonusu", 28, UI.GOLD)
-		bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(bonus)
-	var br := HBoxContainer.new()
-	br.alignment = BoxContainer.ALIGNMENT_CENTER
-	br.add_theme_constant_override("separation", 30)
-	var again := UI.button("YENİ PARTİ", UI.MINT, Color("1e4a3c"), "", "", 40)
-	again.pressed.connect(func(): _on_play(_look, "party:" + _party_mode))
-	br.add_child(again)
-	var menu := UI.button("MENÜ", UI.CREAM, UI.DARK, "", "", 40)
-	menu.pressed.connect(show_menu)
-	br.add_child(menu)
-	v.add_child(br)
 
 
 func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> void:
 	var d := DUEL.new()
 	d.mode = mode_id
 	d.player_look = Plush.player_look(look_index)
-	var others := range(Plush.LOOKS.size())
-	others.erase(look_index)
-	d.enemy_look = Plush.LOOKS[others.pick_random()]
+	d.enemy_look = _pick_other(look_index)
 	d.autopilot = autopilot
 	d.exit_to_menu.connect(show_menu)
 	_swap(d)
@@ -387,6 +452,38 @@ func _run_shots() -> void:
 		await _capture("7_game")
 		get_tree().quit()
 		return
+	if shot_mode == "clanui":
+		await Online.inst.sync_profile()
+		current._open_clan()
+		await _wait(1.5)
+		await _capture("c0_noclan")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		await Online.inst.call_rpc("create_clan", {"p_name": "Yumak Kartalları", "p_tag": "YUMK", "p_icon": "bolt", "p_color": "3a9be0"})
+		current._open_clan()
+		await _wait(1.5)
+		await _capture("c1_clan")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._open_leaderboard()
+		await _wait(1.5)
+		await _capture("c2_leader")
+		current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+		current._open_friends()
+		await _wait(0.6)
+		await _capture("c3_friends")
+		get_tree().quit()
+		return
+	if shot_mode == "polish":
+		await _polish()
+		return
+	if shot_mode == "online":
+		await _online_test()
+		return
+	if shot_mode == "smoke":
+		await _smoke()
+		return
+	if shot_mode == "fx":
+		await _shots_fx()
+		return
 	if GAMES.has(shot_mode):
 		await _shots_game()
 		return
@@ -436,4 +533,140 @@ func _shots_game() -> void:
 		t += wait
 		await _capture("%d_game_%ds" % [n, int(t)])
 		n += 1
+	get_tree().quit()
+
+
+## Geliştirici aracı: mızrak atışı, isabet ve patlama karelerini sırayla çeker.
+## Süre yerine fizik karesi sayar (yavaş render'da da aynı sonucu verir).
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _shots_fx() -> void:
+	start_duel(0, "mizrak", false)
+	var d = current
+	d.freeze_enemy = true
+	while d.phase != d.Phase.FIGHT:
+		await get_tree().physics_frame
+	await _frames(40)
+	var n := 0
+	for throw in 2:
+		# Rakibi oyuncunun tam önüne, 7 m uzağa koy
+		var p: Vector3 = d.player.center()
+		var fwd: Vector3 = d.player.face_dir
+		d.enemy.torso.global_position = p + fwd * 7.0
+		d.enemy.torso.linear_velocity = Vector3.ZERO
+		await _frames(20)
+		d.player.request_attack()
+		for i in 14:
+			await _frames(3)
+			await _capture("fx%02d" % n)
+			n += 1
+		await _frames(40)
+	for i in 8:
+		await _frames(4)
+		await _capture("fx%02d" % n)
+		n += 1
+	get_tree().quit()
+
+
+## Duman testi: her mini oyunu başlatır, biraz oynatır, süreyi bitirir ve
+## parti akışının (finished -> sonraki ekran) çalıştığını doğrular.
+## Çalıştır: godot -- --shot=<klasör> --mode=smoke   (hatalar "SMOKE FAIL" olarak yazılır)
+func _smoke() -> void:
+	var fails := 0
+	var only := OS.get_environment("SMOKE_ONLY")
+	for g in MiniGames.LIST:
+		if only != "" and not only.split(",").has(g.id):
+			continue
+		_party = []
+		_party_results.clear()
+		_party_i = 0
+		start_game(0, g.id, true, true)
+		var node = current
+		await _frames(180)
+		if not is_instance_valid(node) or node != current:
+			print("SMOKE FAIL ", g.id, ": oyun erken kapandı")
+			fails += 1
+			continue
+		await _capture("smoke_" + g.id)
+		var got := [false]
+		if node.has_signal("finished"):
+			node.finished.connect(func(_w): got[0] = true)
+		if node.has_method("_win_round") and node.get("mode") == "mizrak":
+			node.p_wins = 1   # 3'te 2 düello: bir raunt daha kazanınca maç biter
+			node._win_round(true)
+		elif node.has_method("_time_up"):
+			node._time_up()
+		elif "round_left" in node:
+			node.round_left = 0.01
+		await _frames(420)
+		if not got[0]:
+			print("SMOKE FAIL ", g.id, ": finished sinyali gelmedi")
+			fails += 1
+		else:
+			print("SMOKE OK ", g.id)
+	print("SMOKE DONE fails=", fails)
+	get_tree().quit(fails)
+
+
+## Geliştirici aracı: yerel sahte sunucuya karşı lobi -> parti -> sonuç akışı.
+func _online_test() -> void:
+	print("ONLINE enabled=", Online.enabled())
+	_show_lobby("online")
+	await _wait(5.0)
+	await _capture("o1_lobby")
+	var waited := 0.0
+	while _room.is_empty() and waited < 40.0:
+		await _wait(0.5)
+		waited += 0.5
+	print("ONLINE room games=", _room.get("games", []), " players=", (_room.get("players", []) as Array).size())
+	await _wait(2.5)
+	await _capture("o2_roulette")
+	_party = (_room.get("games", []) as Array).duplicate()
+	_party_results = [true, true, false]
+	_party_i = 3
+	_party_time = 61.5
+	_show_results()
+	await _wait(9.0)
+	await _capture("o3_results")
+	print("ONLINE DONE")
+	get_tree().quit()
+
+
+## Geliştirici aracı: klan amblemi, geri sayım/BAŞLA efektleri ve şampiyon ekranı.
+func _polish() -> void:
+	Profile.clan = {}
+	current._open_clan()
+	await _wait(0.8)
+	await _capture("p1_clan_create")
+	current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+	Profile.clan = {"name": "Yumak Kartalları", "tag": "YUMK", "icon": "bolt", "color": Color("3a9be0"), "code": "K7M2PZ"}
+	current._open_clan()
+	await _wait(0.8)
+	await _capture("p2_clan_view")
+	current._ui.get_child(current._ui.get_child_count() - 1).queue_free()
+	start_game(0, "karolar", true, true)
+	var g = current
+	var seen := ""
+	var n := 0
+	while n < 5 and g.phase != 1:
+		await get_tree().physics_frame
+		var t: String = g.hud._banner.text
+		if t != seen and t in ["3", "2", "1"]:
+			seen = t
+			await _frames(5)
+			await _capture("p3_count_" + t)
+			n += 1
+	while g.phase != 1:
+		await get_tree().physics_frame
+	await _frames(6)
+	await _capture("p4_go")
+	_look = 0
+	_party = ["karolar", "kule", "futbol"]
+	_party_results = [true, false, true]
+	_show_results()
+	await _wait(2.6)
+	await _capture("p5_winner")
 	get_tree().quit()

@@ -30,6 +30,8 @@ func _ready() -> void:
 	env.ambient_light_color = Color(1.0, 0.95, 0.88)
 	env.ambient_light_energy = 0.65
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -131,6 +133,9 @@ func _build_ui() -> void:
 	var clan_b := UI.icon_button("shield", UI.SKY, Color.WHITE, 70)
 	clan_b.pressed.connect(_open_clan)
 	top.add_child(clan_b)
+	var lb_b := UI.icon_button("trophy", UI.GOLD, Color.WHITE, 70)
+	lb_b.pressed.connect(_open_leaderboard)
+	top.add_child(lb_b)
 	var gems := UI.pill("gem", str(Profile.diamonds))
 	gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gem_label = gems.get_meta("label")
@@ -221,6 +226,10 @@ func _build_ui() -> void:
 	var play := UI.button("OYNA", UI.GREEN, Color.WHITE, "", "play", 58)
 	play.custom_minimum_size.y = 124
 	play.pressed.connect(_play)
+	# Yumuşak "nefes alan" parlama: dikkat çeker ama göz yormaz
+	var breathe := play.create_tween().set_loops()
+	breathe.tween_property(play, "modulate", Color(1.07, 1.07, 1.03), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	breathe.tween_property(play, "modulate", Color.WHITE, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	col.add_child(play)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -293,7 +302,75 @@ func _open_modes() -> void:
 
 
 func _start_mode(mid: String) -> void:
-	play_requested.emit(index, "party:" + mid)
+	if mid == "bots":
+		play_requested.emit(index, "party:bots")
+		return
+	if not Online.enabled():
+		UI.toast(_ui, "Online henüz kurulmadı (backend/README.md)")
+		return
+	if mid == "online":
+		play_requested.emit(index, "lobby:online")
+	else:
+		_open_friends()
+
+
+## LİDERLİK: en çok kupası olan 20 oyuncu (online).
+func _open_leaderboard() -> void:
+	var v := UI.modal(_ui, "Liderlik", UI.GOLD)
+	if not Online.enabled():
+		v.add_child(UI.label("Online kurulunca dünya sıralaması burada görünür.", 26, UI.NAVY, false))
+		return
+	var st := UI.label("Yükleniyor...", 26, UI.NAVY, false)
+	v.add_child(st)
+	await Online.inst.sync_profile()
+	var r: Dictionary = await Online.inst.call_rpc("leaderboard")
+	if not is_instance_valid(v):
+		return
+	st.queue_free()
+	if not r.ok or not (r.data is Array):
+		v.add_child(UI.label("Yüklenemedi: %s" % r.error, 24, UI.RED, false))
+		return
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	var n := 0
+	for p in r.data:
+		n += 1
+		if n > 10:
+			break
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		h.custom_minimum_size = Vector2(520, 0)
+		h.add_child(UI.label("%d." % n, 28, UI.GOLD.darkened(0.3), false))
+		var nm := UI.label(str(p.name), 28, UI.NAVY, false)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nm)
+		h.add_child(UI.label("%d kupa" % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
+		list.add_child(h)
+	v.add_child(list)
+
+
+## ARKADAŞLARLA: oda kur ya da 5 harfli kodla odaya katıl.
+func _open_friends() -> void:
+	var v := UI.modal(_ui, "Arkadaşlarla", UI.PINK)
+	var create := UI.button("ODA KUR", UI.PINK, Color.WHITE, "Kod arkadaşlarına gider", "person", 34)
+	create.custom_minimum_size = Vector2(560, 120)
+	create.pressed.connect(func(): play_requested.emit(index, "lobby:create"))
+	v.add_child(create)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var code := _line("ODA KODU", 5)
+	code.custom_minimum_size = Vector2(300, 70)
+	code.add_theme_font_size_override("font_size", 34)
+	row.add_child(code)
+	var join := UI.button("KATIL", UI.GREEN, Color.WHITE, "", "", 32)
+	join.pressed.connect(func():
+		var c := code.text.strip_edges().to_upper()
+		if c.length() != 5:
+			UI.toast(_ui, "Kod 5 harf olmalı")
+			return
+		play_requested.emit(index, "lobby:join:" + c))
+	row.add_child(join)
+	v.add_child(row)
 
 
 func _refresh_gems() -> void:
@@ -333,7 +410,7 @@ func _open_picker() -> void:
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_child(UI.label(g.name, 22, UI.NAVY, false))
-		var sl := UI.label(g.sub, 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+		var sl := UI.label(g.sub, 20, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(sl)
 		row.add_child(tv)
@@ -361,7 +438,7 @@ func _open_shop(tab := "hat") -> void:
 		_refresh_gems()
 		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
 	v.add_child(sh)
-	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 17, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 
@@ -427,7 +504,7 @@ func _open_profile() -> void:
 		bd.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bd.modulate = Color.WHITE if Profile.trophies >= int(t.min) else Color(1, 1, 1, 0.35)
 		cv.add_child(bd)
-		var tl := UI.label(t.name, 16, UI.NAVY, false)
+		var tl := UI.label(t.name, 19, UI.NAVY, false)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(tl)
 		var ml := UI.label("%d kupa" % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
@@ -447,8 +524,40 @@ const CLAN_ICONS := ["shield", "star", "trophy", "bolt", "tower", "scissors", "b
 const CLAN_COLORS := [Color("f27bb0"), Color("3a9be0"), Color("34c474"), Color("ee7e32"), Color("8b6cf0"), Color("322e4d")]
 
 
+var _clan_members: Array = []   ## sunucudan gelen üyeler (online klan)
+var _clan_trophies := -1        ## sunucudan gelen klan kupası (-1 = yerel)
+
+
+func _apply_server_clan(d: Dictionary) -> void:
+	Profile.clan = {"name": d.name, "tag": d.tag, "icon": d.icon,
+		"color": Color.html(str(d.color)), "code": d.code}
+	Profile.save()
+	_clan_members = d.get("members", [])
+	_clan_trophies = int(d.get("trophies", 0))
+
+
 func _open_clan() -> void:
 	var v := UI.modal(_ui, "Klan", UI.SKY)
+	if Online.enabled():
+		var st := UI.label("Yükleniyor...", 26, UI.NAVY, false)
+		v.add_child(st)
+		var r: Dictionary = await Online.inst.call_rpc("my_clan")
+		if not is_instance_valid(v):
+			return
+		st.queue_free()
+		if r.ok and r.data is Dictionary:
+			_apply_server_clan(r.data)
+			_clan_view(v)
+			return
+		if r.ok:
+			Profile.clan = {}
+			_clan_members = []
+			_clan_trophies = -1
+			_clan_create(v)
+			return
+		UI.toast(_ui, "Klan yüklenemedi: %s" % r.error)
+	_clan_members = []
+	_clan_trophies = -1
 	if Profile.clan.is_empty():
 		_clan_create(v)
 	else:
@@ -461,7 +570,6 @@ func _clan_create(v: VBoxContainer) -> void:
 	row.add_theme_constant_override("separation", 24)
 	v.add_child(row)
 	var prev := _ClanEmblem.new()
-	prev.custom_minimum_size = Vector2(170, 190)
 	row.add_child(prev)
 	var form := VBoxContainer.new()
 	form.add_theme_constant_override("separation", 10)
@@ -506,6 +614,17 @@ func _clan_create(v: VBoxContainer) -> void:
 		if nm.length() < 3 or tg.length() < 2:
 			UI.toast(v.get_meta("dim"), "Ad en az 3, etiket en az 2 harf olmalı")
 			return
+		if Online.enabled():
+			var r: Dictionary = await Online.inst.call_rpc("create_clan", {"p_name": nm, "p_tag": tg,
+				"p_icon": sel.icon, "p_color": (sel.color as Color).to_html(false)})
+			if not r.ok:
+				UI.toast(_ui, r.error)
+				return
+			await Online.inst.sync_profile()
+			Sfx.play("win", -6.0)
+			(v.get_meta("dim") as Node).queue_free()
+			_open_clan()
+			return
 		var chars := "ABCDEFGHJKLMNPRSTUVYZ23456789"
 		var code := ""
 		for i in 6:
@@ -516,6 +635,27 @@ func _clan_create(v: VBoxContainer) -> void:
 		(v.get_meta("dim") as Node).queue_free()
 		_open_clan())
 	form.add_child(go)
+	if Online.enabled():
+		var jr := HBoxContainer.new()
+		jr.add_theme_constant_override("separation", 10)
+		var jc := _line("Klan kodu", 6)
+		jc.custom_minimum_size = Vector2(230, 56)
+		jr.add_child(jc)
+		var jb := UI.button("KODLA KATIL", UI.SKY, Color.WHITE, "", "", 22)
+		jb.pressed.connect(func():
+			var cc := jc.text.strip_edges().to_upper()
+			if cc.length() != 6:
+				UI.toast(_ui, "Kod 6 harf olmalı")
+				return
+			await Online.inst.sync_profile()
+			var r: Dictionary = await Online.inst.call_rpc("join_clan", {"p_code": cc})
+			if not r.ok:
+				UI.toast(_ui, r.error)
+				return
+			(v.get_meta("dim") as Node).queue_free()
+			_open_clan())
+		jr.add_child(jb)
+		form.add_child(jr)
 
 
 func _clan_view(v: VBoxContainer) -> void:
@@ -527,7 +667,6 @@ func _clan_view(v: VBoxContainer) -> void:
 	em.icon = c.icon
 	em.color = c.color
 	em.tag = c.tag
-	em.custom_minimum_size = Vector2(170, 190)
 	row.add_child(em)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 8)
@@ -536,7 +675,7 @@ func _clan_view(v: VBoxContainer) -> void:
 	var kp := HBoxContainer.new()
 	kp.add_theme_constant_override("separation", 10)
 	kp.add_child(Rank.Badge.new(Profile.trophies, 44))
-	kp.add_child(UI.label("Klan kupası: %d" % Profile.trophies, 24, UI.NAVY, false))
+	kp.add_child(UI.label("Klan kupası: %d" % (_clan_trophies if _clan_trophies >= 0 else Profile.trophies), 24, UI.NAVY, false))
 	info.add_child(kp)
 	# Üyeler
 	var mem := PanelContainer.new()
@@ -546,15 +685,25 @@ func _clan_view(v: VBoxContainer) -> void:
 	mem.add_theme_stylebox_override("panel", ms)
 	var mv := VBoxContainer.new()
 	mem.add_child(mv)
-	var me := HBoxContainer.new()
-	me.add_theme_constant_override("separation", 10)
-	me.add_child(Icons.View.new("person", 30, UI.PINK))
-	var ml := UI.label(Profile.player_name, 24, UI.NAVY, false)
-	ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	me.add_child(ml)
-	me.add_child(UI.label("LİDER", 20, UI.ORANGE, false))
-	mv.add_child(me)
-	var wait := UI.label("Üyeler: 1 / 30  ·  Online açılınca arkadaşların kodla katılabilecek.", 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	var members: Array = _clan_members
+	if members.is_empty():
+		members = [{"name": Profile.player_name, "trophies": Profile.trophies, "id": "me"}]
+	var shown := 0
+	for mdat in members:
+		if shown >= 6:
+			break
+		shown += 1
+		var me := HBoxContainer.new()
+		me.add_theme_constant_override("separation", 10)
+		me.add_child(Icons.View.new("person", 30, UI.PINK))
+		var ml := UI.label(str(mdat.name), 24, UI.NAVY, false)
+		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		me.add_child(ml)
+		me.add_child(UI.label(str(int(mdat.trophies)), 20, UI.GOLD.darkened(0.3), false))
+		if shown == 1 and members.size() == 1:
+			me.add_child(UI.label("LİDER", 20, UI.ORANGE, false))
+		mv.add_child(me)
+	var wait := UI.label("Üyeler: %d / 30  ·  %s" % [members.size(), "Davet kodunu arkadaşlarına ver." if Online.enabled() else "Online kurulunca kodla katılım açılır."], 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)
 	mv.add_child(wait)
 	mem.custom_minimum_size = Vector2(520, 0)
 	info.add_child(mem)
@@ -566,7 +715,11 @@ func _clan_view(v: VBoxContainer) -> void:
 	var leave := UI.button("Klandan ayrıl", Color("e8dfcf"), UI.NAVY, "", "close", 20)
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	leave.pressed.connect(func():
+		if Online.enabled():
+			await Online.inst.call_rpc("leave_clan")
 		Profile.clan = {}
+		_clan_members = []
+		_clan_trophies = -1
 		Profile.save()
 		(v.get_meta("dim") as Node).queue_free()
 		UI.toast(_ui, "Klandan ayrıldın"))
@@ -594,31 +747,77 @@ class _ClanEmblem extends Control:
 	var color := Color("f27bb0")
 	var tag := ""
 
+	func _init() -> void:
+		# Dikeyde esnemesin: sabit oranlı, ortalı amblem
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		custom_minimum_size = Vector2(190, 220)
+
+	## Kalkan gövdesi: düz üst, yuvarlak omuzlar, sivri uç. Dışbükey çokgen.
+	## grow < 0 içeri küçültür.
+	static func _shield(o: Vector2, w: float, h: float, grow := 0.0) -> PackedVector2Array:
+		var l := 0.06 - grow
+		var r := 0.94 + grow
+		var t := 0.03 - grow
+		var bot := 1.0 + grow
+		var rc := 0.1
+		var pts := PackedVector2Array()
+		# üst-sol köşeden saat yönünde
+		for i in range(0, 7):
+			var a := PI + float(i) / 6.0 * (PI / 2.0)
+			pts.append(Vector2(l + rc + cos(a) * rc, t + rc + sin(a) * rc))
+		for i in range(0, 7):
+			var a2 := -PI / 2.0 + float(i) / 6.0 * (PI / 2.0)
+			pts.append(Vector2(r - rc + cos(a2) * rc, t + rc + sin(a2) * rc))
+		var p0 := Vector2(r, t + rc)
+		var c1 := Vector2(r, 0.78)
+		var p2 := Vector2(0.5, bot)
+		for i in range(1, 13):
+			var u := float(i) / 12.0
+			pts.append(p0.lerp(c1, u).lerp(c1.lerp(p2, u), u))
+		var q0 := Vector2(0.5, bot)
+		var qc := Vector2(l, 0.78)
+		var q2 := Vector2(l, t + rc)
+		for i in range(1, 12):
+			var u2 := float(i) / 12.0
+			pts.append(q0.lerp(qc, u2).lerp(qc.lerp(q2, u2), u2))
+		var out := PackedVector2Array()
+		for p in pts:
+			out.append(o + Vector2(p.x * w, p.y * h))
+		return out
+
 	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var pts := PackedVector2Array([Vector2(w * 0.12, 0), Vector2(w * 0.88, 0), Vector2(w * 0.88, h * 0.78),
-			Vector2(w * 0.5, h), Vector2(w * 0.12, h * 0.78)])
-		var sh := PackedVector2Array()
-		for p in pts:
-			sh.append(p + Vector2(0, 6))
-		draw_colored_polygon(sh, Color(0, 0, 0, 0.2))
-		draw_colored_polygon(pts, UI.NAVY)
-		var inner := PackedVector2Array()
-		var c := Vector2(w / 2.0, h * 0.45)
-		for p in pts:
-			inner.append(c + (p - c) * 0.88)
-		draw_colored_polygon(inner, color)
-		for i in 9:
-			var x := w * 0.18 + i * w * 0.08
-			draw_line(Vector2(x, h * 0.06), Vector2(x + 6, h * 0.12), Color(1, 1, 1, 0.3), 2.0)
-		Icons.draw(self, icon, c - Vector2(0, h * 0.06), w * 0.42, Color.WHITE)
+		# Sabit oranlı kutu (genişlik:yükseklik = 1:1.15), ortalı
+		var w := minf(size.x, size.y / 1.15)
+		var h := w * 1.15
+		var o := Vector2((size.x - w) / 2.0, (size.y - h) / 2.0)
+		# gölge
+		draw_colored_polygon(_shield(o + Vector2(0, h * 0.03), w, h), Color(0, 0, 0, 0.22))
+		# dış çerçeve + altın halka + gövde
+		draw_colored_polygon(_shield(o, w, h), UI.NAVY)
+		draw_colored_polygon(_shield(o, w, h, -0.035), Color("f7d36b"))
+		draw_colored_polygon(_shield(o, w, h, -0.06), color.darkened(0.18))
+		draw_colored_polygon(_shield(o, w, h, -0.075), color)
+		# üst parlama
+		var hl := _shield(o, w, h * 0.5, -0.09)
+		draw_colored_polygon(hl, Color(1, 1, 1, 0.16))
+		# simge: yuvarlak zemin üzerinde
+		var c := o + Vector2(w * 0.5, h * 0.42)
+		draw_circle(c + Vector2(0, 3), w * 0.27, Color(0, 0, 0, 0.18))
+		draw_circle(c, w * 0.27, Color(1, 1, 1, 0.22))
+		draw_arc(c, w * 0.27, 0.0, TAU, 40, Color(1, 1, 1, 0.55), 2.5, true)
+		Icons.draw(self, icon, c, w * 0.34, Color.WHITE)
+		# etiket şeridi
 		if tag != "":
 			var f := UI.font_bold()
-			var fs := 30
+			var fs := int(w * 0.2)
 			var tw := f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var p2 := Vector2((w - tw) / 2.0, h * 0.74)
-			draw_string_outline(f, p2, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UI.NAVY)
+			var rw := maxf(w * 0.58, tw + 26.0)
+			var rect := Rect2(o.x + (w - rw) / 2.0, o.y + h * 0.7, rw, fs * 1.35)
+			draw_rect(Rect2(rect.position + Vector2(0, 3), rect.size), Color(0, 0, 0, 0.25))
+			draw_rect(rect, UI.NAVY)
+			draw_rect(rect.grow(-3.0), Color("f7d36b").darkened(0.05), false, 2.0)
+			var p2 := Vector2(rect.position.x + (rw - tw) / 2.0, rect.position.y + fs * 1.05)
 			draw_string(f, p2, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
@@ -653,7 +852,7 @@ func _open_settings() -> void:
 		Profile.save())
 	fr.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(fr)
-	var hint := UI.label("Serbest: ekranın soluna nereye dokunursan joystick orada açılır.", 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	var hint := UI.label("Serbest: ekranın soluna nereye dokunursan joystick orada açılır.", 19, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(hint)

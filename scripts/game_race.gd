@@ -78,7 +78,7 @@ func _build_world() -> void:
 	add_child(mi)
 	# Kenar bordürü: kırmızı/beyaz yün boncuklar
 	var red := Plush.wool(Color(0.95, 0.3, 0.35), 10.0)
-	var white := Plush.wool(Color(0.98, 0.96, 0.92), 10.0)
+	var white := Plush.wool(Color(0.95, 0.85, 0.7), 10.0)
 	var k := 0
 	var s := 0.0
 	while s < _total:
@@ -155,8 +155,10 @@ func _make_kart(look: Dictionary) -> Node3D:
 
 func _start() -> void:
 	var looks := [player_look, rival_look]
-	for l in Plush.LOOKS:
-		if not looks.has(l):
+	var used := [player_look.name, rival_look.name]
+	for l in Plush.unlocked_looks():
+		if not used.has(l.name):
+			used.append(l.name)
 			looks.append(l)
 	for i in 3:
 		var s0 := _total - 4.0 - i * 4.5

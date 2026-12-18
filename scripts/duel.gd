@@ -30,6 +30,7 @@ var enemy_look: Dictionary
 var autopilot := false ## ekran görüntüsü için oyuncuyu da yapay zekâ oynatır
 var mode := "mizrak"
 var party := false
+var freeze_enemy := false ## geliştirici testi: rakip yapay zekâsını durdurur
 
 # Puanlı modlar
 var p_pts := 0.0
@@ -179,7 +180,10 @@ func _physics_process(delta: float) -> void:
 				_run_ai(player, delta, 0.9)
 			else:
 				player.move_input = _player_move()
-			_run_ai(enemy, delta, 1.0)
+			if not freeze_enemy:
+				_run_ai(enemy, delta, 1.0)
+			else:
+				enemy.move_input = Vector3.ZERO
 			if mode == "minder":
 				_tick_zone(delta)
 			elif mode == "dugme":
@@ -308,7 +312,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 	victim.take_hit(dir.normalized(), head)
 	Sfx.play("hit")
 	Sfx.buzz(25)
-	_shake(0.25)
+	_shake(0.35)
 	if attacker == player:
 		Profile.add_diamonds(5)
 		hud.refresh_shop()
@@ -323,16 +327,13 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 	_wool_pop(victim)
 	if mode != "mizrak":
 		# Puanlı modlarda raunt bitmez: nakavt olan yeniden doğar
-		hud.show_banner("PATLADI!", HUD.ACCENT)
-		get_tree().create_timer(0.9).timeout.connect(func():
-			if phase == Phase.FIGHT:
-				hud.show_banner(""))
+		hud.pop_text("PATLADI!", HUD.ACCENT)
 		if attacker == enemy:
 			attacker.show_emote("haha")
 		get_tree().create_timer(2.5).timeout.connect(func(): _respawn(victim))
 		return
 	_win_round(attacker == player)
-	hud.show_banner("PATLADI!", HUD.ACCENT)
+	hud.pop_text("PATLADI!", HUD.ACCENT)
 	if attacker == enemy:
 		attacker.show_emote("haha")
 
@@ -575,12 +576,12 @@ func _burst(at: Vector3, color: Color, amount: int) -> void:
 	p.explosiveness = 1.0
 	p.amount = amount
 	p.lifetime = 1.2
-	p.mesh = Plush.sphere(0.07)
+	p.mesh = Plush.sphere(0.15)
 	p.material_override = Plush.wool(color, 40.0)
 	p.direction = Vector3.UP
 	p.spread = 180.0
-	p.initial_velocity_min = 2.0
-	p.initial_velocity_max = 6.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 9.0
 	p.gravity = Vector3(0, -5, 0)
 	p.damping_min = 2.0
 	p.damping_max = 4.0
@@ -615,10 +616,13 @@ func _update_camera(delta: float, snap: bool) -> void:
 	dir = dir.normalized()
 	_cam_dir = dir
 	var side := dir.cross(Vector3.UP)
-	var target := p - dir * 5.2 + Vector3.UP * 3.0 - side * 1.4
+	var target := p - dir * 6.0 + Vector3.UP * 4.0 - side * 2.2
 	var k: float = 1.0 if snap else minf(1.0, delta * 3.5)
 	cam.global_position = cam.global_position.lerp(target, k)
-	var look := (p.lerp(e, 0.45) if p.distance_to(e) < 10.0 else p + dir * 4.0) + Vector3.UP * 0.3
+	var look := (p.lerp(e, 0.6) if p.distance_to(e) < 12.0 else p + dir * 4.0) + Vector3.UP * 0.3
+	if _pop_focus > 0.0 and is_instance_valid(_pop_at_node):
+		_pop_focus -= delta
+		look = look.lerp(_pop_at, 0.8)
 	cam.look_at(look, Vector3.UP)
 	if _shake_amt > 0.01:
 		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
@@ -632,15 +636,18 @@ func _wool_pop(victim: Fighter) -> void:
 	Sfx.buzz(70)
 	victim.pop()
 	var col: Color = victim.look.color
-	_burst(at, col, 70)
-	_burst(at, Color(0.98, 0.97, 0.94), 45)  # pamuk dolgu
+	_burst(at, col, 90)
+	_burst(at, Color(0.98, 0.97, 0.94), 70)  # pamuk dolgu
+	_pop_at = at
+	_pop_at_node = victim
+	_pop_focus = 0.9
 	# İp parçaları
 	var strands := CPUParticles3D.new()
 	strands.one_shot = true
 	strands.explosiveness = 1.0
 	strands.amount = 22
 	strands.lifetime = 1.8
-	strands.mesh = Plush.capsule(0.05, 0.6)
+	strands.mesh = Plush.capsule(0.09, 1.0)
 	strands.material_override = Plush.wool(col.darkened(0.15), 30.0)
 	strands.spread = 180.0
 	strands.initial_velocity_min = 4.0
@@ -668,7 +675,7 @@ func _wool_pop(victim: Fighter) -> void:
 	ring.global_position = at
 	ring.scale = Vector3.ONE * 0.3
 	var tw := ring.create_tween().set_parallel()
-	tw.tween_property(ring, "scale", Vector3.ONE * 3.2, 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "scale", Vector3.ONE * 4.5, 0.4).set_ease(Tween.EASE_OUT)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
 	tw.chain().tween_callback(ring.queue_free)
 	_shake(0.9)
@@ -677,6 +684,9 @@ func _wool_pop(victim: Fighter) -> void:
 
 
 var _shake_amt := 0.0
+var _pop_focus := 0.0
+var _pop_at := Vector3.ZERO
+var _pop_at_node: Node = null
 
 func _shake(amount: float) -> void:
 	_shake_amt = maxf(_shake_amt, amount)

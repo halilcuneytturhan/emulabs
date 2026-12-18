@@ -27,7 +27,7 @@ func _init() -> void:
 
 func _build_world() -> void:
 	# Halı zemin
-	var rug := [Color(0.96, 0.85, 0.65), Color(0.75, 0.85, 1.0), Color(1.0, 0.78, 0.82), Color(0.78, 0.92, 0.72)]
+	var rug := [Color(0.95, 0.7, 0.35), Color(0.45, 0.65, 1.0), Color(1.0, 0.55, 0.65), Color(0.5, 0.82, 0.5)]
 	solid(Vector3(0, -0.5, 0), Vector3(HALF_X * 2 + 2, 1, HALF_Z * 2 + 2), Plush.wool(Color(0.85, 0.7, 0.55), 3.0, 0.1, 0.3))
 	var i := 0
 	for sx in [-1.0, 1.0]:
@@ -37,12 +37,12 @@ func _build_world() -> void:
 			_spots.append(Vector3(sx * HALF_X / 2.0, 0, sz * HALF_Z / 2.0))
 			i += 1
 	# Dış duvarlar (alçak, kamera görsün diye)
-	var wall := Plush.wool(Color(0.98, 0.93, 0.85), 5.0, 0.3)
+	var wall := Plush.wool(Color(0.9, 0.55, 0.35), 5.0, 0.3)
 	for s in [-1.0, 1.0]:
 		solid(Vector3(0, 1.2, s * (HALF_Z + 0.5)), Vector3(HALF_X * 2 + 2, 2.4, 1), wall)
 		solid(Vector3(s * (HALF_X + 0.5), 1.2, 0), Vector3(1, 2.4, HALF_Z * 2 + 2), wall)
 	# Odaları ayıran iç duvarlar (kapı boşluklu)
-	var inner := Plush.wool(Color(0.9, 0.75, 0.95), 6.0, 0.3)
+	var inner := Plush.wool(Color(0.68, 0.5, 0.9), 6.0, 0.3)
 	for s in [-1.0, 1.0]:
 		solid(Vector3(0, 1.0, s * (HALF_Z / 2.0 + 2.5)), Vector3(0.8, 2.0, HALF_Z - 5.0), inner)
 		solid(Vector3(s * (HALF_X / 2.0 + 2.5), 1.0, 0), Vector3(HALF_X - 5.0, 2.0, 0.8), inner)

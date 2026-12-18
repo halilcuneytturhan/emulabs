@@ -90,8 +90,10 @@ func _build_world() -> void:
 
 func _start() -> void:
 	var looks := [player_look, rival_look]
-	for l in Plush.LOOKS:
-		if not looks.has(l):
+	var used := [player_look.name, rival_look.name]
+	for l in Plush.unlocked_looks():
+		if not used.has(l.name):
+			used.append(l.name)
 			looks.append(l)
 	for i in 4:
 		var a := i * TAU / 4.0 + PI / 4.0

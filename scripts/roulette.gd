@@ -15,6 +15,8 @@ var mode_icon := "person"
 var exclude: Array = []      ## önceki turlarda çıkan oyunlar
 var history: Array = []      ## [{id, won}]
 var autopilot := false
+var note := ""             ## başlığın altındaki küçük bilgi
+var forced := ""           ## online odada sunucunun seçtiği oyun
 const RoundTrack := preload("res://scripts/round_track.gd")
 
 var _target := ""
@@ -33,7 +35,7 @@ func _ready() -> void:
 	for g in MiniGames.LIST:
 		if g.ready and not exclude.has(g.id):
 			pool.append(g.id)
-	_target = pool.pick_random()
+	_target = forced if forced != "" else pool.pick_random()
 	var cl := CanvasLayer.new()
 	add_child(cl)
 	var stage := _Stage.new()
@@ -57,8 +59,8 @@ func _ready() -> void:
 	title.position = Vector2(-400, 100)
 	title.size = Vector2(800, 110)
 	root.add_child(title)
-	if mode_icon != "gear":
-		var nb := UI.label("Sunucu bağlanana kadar rakipler bot", 24, Color.WHITE)
+	if note != "":
+		var nb := UI.label(note, 24, Color.WHITE)
 		nb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nb.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		nb.position = Vector2(-400, 210)

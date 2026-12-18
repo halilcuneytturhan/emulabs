@@ -258,6 +258,7 @@ func _process(delta: float) -> void:
 		_firework()
 	if _title:
 		_title.rotation = sin(_t * 3.0) * 0.04
+		_title.label_settings.font_color = Color("ffd34d").lerp(Color("fff6c2"), 0.5 + 0.5 * sin(_t * 5.0))
 		_title.scale = Vector2.ONE * (1.0 + sin(_t * 6.0) * 0.03)
 
 
