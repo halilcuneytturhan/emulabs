@@ -56,7 +56,7 @@ func _run_shots() -> void:
 	start_duel(0, true)
 	await _wait(1.5)
 	current.set_process(false)
-	current.cam.global_position = Vector3(0, 30, 26)
+	current.cam.global_position = Vector3(0, 62, 58)
 	current.cam.look_at(Vector3(0, 0, 0))
 	await _wait(0.5)
 	await _capture("1c_overview")
