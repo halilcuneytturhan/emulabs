@@ -254,8 +254,9 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 
 ## Parlak metal malzeme (altın, çelik).
 static func shiny(c: Color) -> StandardMaterial3D:
-	var m := flat(c, 0.22)
-	m.metallic = 0.75
+	var m := flat(c.lightened(0.08), 0.28)
+	m.metallic = 0.4
+	m.metallic_specular = 0.8
 	return m
 
 
@@ -392,15 +393,17 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 	var c1: Color = it.c1
 	var c2: Color = it.c2
 	var band := TorusMesh.new()
-	band.inner_radius = 0.1
-	band.outer_radius = 0.17
+	band.inner_radius = 0.108
+	band.outer_radius = 0.142
 	var strap_c: Color = it.get("strap", Color(0, 0, 0, 0))
-	add_mesh(parent, band, shiny(c1) if strap_c.a == 0.0 else flat(strap_c, 0.7), pos)
+	var band_m := shiny(c1) if strap_c.a == 0.0 else flat(strap_c, 0.7)
+	add_mesh(parent, band, band_m, pos, Vector3.ZERO, Vector3(1, 2.2, 1))
 	var face := Node3D.new()
-	face.position = pos + Vector3(side * 0.14, 0, 0)
-	face.rotation.z = side * PI / 2
+	# Kadran bileğin üstünde, karakterin önüne (kameraya) bakar
+	face.position = pos + Vector3(0, 0, -0.13)
+	face.rotation.x = -PI / 2
 	parent.add_child(face)
-	face.scale = Vector3.ONE * 1.35
+	face.scale = Vector3.ONE * 1.05
 	var wk := Shop.kind(it)
 	var ink := Color(0.1, 0.1, 0.12) if c2.get_luminance() > 0.45 else Color(0.95, 0.95, 0.92)
 	if wk in ["krono", "pirlanta", "yastik"]:
