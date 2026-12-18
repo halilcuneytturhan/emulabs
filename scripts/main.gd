@@ -33,6 +33,7 @@ var _party_mode := "bots"
 var _room: Dictionary = {}   ## online oda (boşsa çevrim dışı parti)
 var _party_time := 0.0       ## partide harcanan toplam süre (sıralamada eşitlik bozucu)
 var _game_t0 := 0
+const SPLASH := preload("res://scripts/splash.gd")
 const LOBBY := preload("res://scripts/lobby.gd")
 const ROULETTE := preload("res://scripts/roulette.gd")
 const PARTY_MODES := {
@@ -55,8 +56,13 @@ func _ready() -> void:
 	if shot_dir != "":
 		Profile.diamonds = 265
 		Profile.emote_pack = false
-	show_menu()
-	if shot_dir != "" and shot_mode == "previews":
+	if shot_dir == "" or shot_mode == "splash":
+		_show_splash()
+	else:
+		show_menu()
+	if shot_dir != "" and shot_mode == "splash":
+		_splash_shots()
+	elif shot_dir != "" and shot_mode == "previews":
 		_make_previews()
 	elif shot_dir != "":
 		_run_shots()
@@ -81,6 +87,24 @@ func _swap(n: Node) -> void:
 		current.queue_free()
 	current = n
 	add_child(n)
+
+
+func _show_splash() -> void:
+	var sp := SPLASH.new()
+	sp.done.connect(show_menu)
+	_swap(sp)
+
+
+## Geliştirici aracı: açılış ekranından belirli anlarda kare alır.
+func _splash_shots() -> void:
+	var last := 0.0
+	for t in [0.5, 1.0, 1.6, 2.2, 2.8, 3.4]:
+		await _wait(t - last)
+		last = t
+		await _capture("splash_%d" % int(t * 10))
+	await _wait(1.2)
+	await _capture("splash_menu")
+	get_tree().quit()
 
 
 func show_menu() -> void:
