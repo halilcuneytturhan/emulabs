@@ -212,7 +212,7 @@ func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
 	add_child(root)
 	root.position = at
 	root.scale = Vector3.ONE * size
-	Plush.add_mesh(root, Plush.cylinder(0.8, 9.0), Plush.wool(Color(0.96, 0.93, 0.86), 6.0), Vector3(0, 4.5, 0))
+	Plush.add_mesh(root, Plush.cylinder(0.8, 9.0), Plush.wool(Color(0.86, 0.66, 0.48), 6.0), Vector3(0, 4.5, 0))
 	var hub := Node3D.new()
 	hub.name = "Hub"
 	hub.position = Vector3(0, 9.0, 1.0)
@@ -222,7 +222,7 @@ func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
 		var blade := Node3D.new()
 		blade.rotation.z = i * PI / 2
 		hub.add_child(blade)
-		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1, 0.97, 0.9), 6.0), Vector3(0, 2.8, 0))
+		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1.0, 0.82, 0.38), 6.0), Vector3(0, 2.8, 0))
 	root.set_meta("spin", randf_range(0.6, 1.2))
 	return root
 
@@ -239,7 +239,7 @@ func spin_decor(delta: float) -> void:
 
 ## Altta süzülen pamuk bulutlar (boşluğun üstünde yüzen arenalar için).
 func clouds(count: int, radius: float, y: float) -> void:
-	var white := Plush.wool(Color(1, 1, 1), 4.0, 0.6, 0.2)
+	var white := Plush.wool(Color(0.86, 0.92, 1.0), 4.0, 0.6, 0.2)
 	for i in count:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(radius * 0.4, radius)

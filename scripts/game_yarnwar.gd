@@ -25,13 +25,13 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	solid(Vector3(0, -0.5, 0), Vector3(HALF_L * 2 + 2, 1.0, HALF_W * 2 + 2), Plush.wool(Color(0.64, 0.86, 0.66), 4.0, 0.25, 0.4))
+	solid(Vector3(0, -0.5, 0), Vector3(HALF_L * 2 + 2, 1.0, HALF_W * 2 + 2), Plush.wool(Color(0.4, 0.74, 0.5), 4.0, 0.25, 0.4))
 	# Takım yarıları
-	Plush.add_mesh(self, Plush.box(Vector3(HALF_L, 0.02, HALF_W * 2)), Plush.wool(Color(0.75, 0.88, 1.0), 6.0, 0.2, 0.3), Vector3(-HALF_L / 2.0, 0.012, 0))
-	Plush.add_mesh(self, Plush.box(Vector3(HALF_L, 0.02, HALF_W * 2)), Plush.wool(Color(1.0, 0.8, 0.8), 6.0, 0.2, 0.3), Vector3(HALF_L / 2.0, 0.012, 0))
-	Plush.add_mesh(self, Plush.cylinder(80.0, 1.0), Plush.wool(Color(0.58, 0.82, 0.6), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
+	Plush.add_mesh(self, Plush.box(Vector3(HALF_L, 0.02, HALF_W * 2)), Plush.wool(Color(0.45, 0.7, 1.0), 6.0, 0.2, 0.3), Vector3(-HALF_L / 2.0, 0.012, 0))
+	Plush.add_mesh(self, Plush.box(Vector3(HALF_L, 0.02, HALF_W * 2)), Plush.wool(Color(1.0, 0.55, 0.55), 6.0, 0.2, 0.3), Vector3(HALF_L / 2.0, 0.012, 0))
+	Plush.add_mesh(self, Plush.cylinder(80.0, 1.0), Plush.wool(Color(0.36, 0.68, 0.4), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
 	# Duvarlar (sınır)
-	var wall := Plush.wool(Color(1.0, 0.95, 0.82), 8.0, 0.3)
+	var wall := Plush.wool(Color(1.0, 0.82, 0.45), 8.0, 0.3)
 	solid(Vector3(0, 1.2, -HALF_W - 1.0), Vector3(HALF_L * 2 + 2, 2.6, 0.8), wall)
 	solid(Vector3(0, 1.2, HALF_W + 1.0), Vector3(HALF_L * 2 + 2, 2.6, 0.8), wall)
 	solid(Vector3(-HALF_L - 1.0, 1.2, 0), Vector3(0.8, 2.6, HALF_W * 2 + 2), wall)
@@ -141,7 +141,7 @@ func _throw(f: Fighter) -> void:
 	b.add_child(cs)
 	var col: Color = f.look.color
 	Plush.add_mesh(b, Plush.sphere(0.3), Plush.wool(col.lightened(0.2), 18.0, 0.3, 0.5))
-	Plush.add_mesh(b, Plush.cylinder(0.31, 0.06), Plush.wool(Color.WHITE, 20.0), Vector3(0, 0.05, 0))
+	Plush.add_mesh(b, Plush.cylinder(0.31, 0.06), Plush.wool(Color(1.0, 0.85, 0.4), 20.0), Vector3(0, 0.05, 0))
 	add_child(b)
 	b.global_position = origin
 	b.linear_velocity = v

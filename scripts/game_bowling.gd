@@ -35,7 +35,7 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	var lane_mat := Plush.wool(Color(0.98, 0.82, 0.55), 5.0, 0.2, 0.35)
+	var lane_mat := Plush.wool(Color(0.95, 0.68, 0.38), 5.0, 0.2, 0.35)
 	var ln := LANE_Z0 - LANE_Z1
 	var cz := (LANE_Z0 + LANE_Z1) / 2.0
 	solid(Vector3(0, -0.5, cz), Vector3(LANE_W, 1.0, ln), lane_mat)
@@ -54,7 +54,7 @@ func _build_world() -> void:
 			Vector3(x, 0.012, -6.0 + absi(i - 2) * 0.6))
 	Plush.add_mesh(self, Plush.box(Vector3(LANE_W, 0.02, 0.1)), Plush.flat(Color(0.8, 0.35, 0.3), 0.9), Vector3(0, 0.012, 2.4))
 	# Zemin ve dekor
-	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.62, 0.84, 0.62), 3.0, 0.2, 0.3), Vector3(0, -3.2, 0))
+	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.38, 0.72, 0.42), 3.0, 0.2, 0.3), Vector3(0, -3.2, 0))
 	for i in 4:
 		windmill(Vector3(-26 + i * 17.0, -2.5, -34), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1)][i % 2], 1.4)
 	clouds(10, 40.0, 14.0)

@@ -121,6 +121,8 @@ func _build_preview_scene() -> void:
 	env.ambient_light_color = Color(1, 0.96, 0.92)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_vp.add_child(we)

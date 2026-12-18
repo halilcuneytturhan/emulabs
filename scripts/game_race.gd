@@ -78,7 +78,7 @@ func _build_world() -> void:
 	add_child(mi)
 	# Kenar bordürü: kırmızı/beyaz yün boncuklar
 	var red := Plush.wool(Color(0.95, 0.3, 0.35), 10.0)
-	var white := Plush.wool(Color(0.98, 0.96, 0.92), 10.0)
+	var white := Plush.wool(Color(0.95, 0.85, 0.7), 10.0)
 	var k := 0
 	var s := 0.0
 	while s < _total:

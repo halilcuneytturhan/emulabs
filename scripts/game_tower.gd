@@ -123,7 +123,7 @@ func _build_world() -> void:
 	cm.albedo_color = Color(0.48, 0.28, 0.18)
 	cm.roughness = 0.25
 	Plush.add_mesh(_cocoa, Plush.cylinder(60.0, 0.4), cm)
-	var foam := Plush.wool(Color(1, 0.97, 0.9), 6.0, 0.5)
+	var foam := Plush.wool(Color(1.0, 0.82, 0.55), 6.0, 0.5)
 	for j in 18:
 		Plush.add_mesh(_cocoa, Plush.sphere(_rng.randf_range(0.6, 1.4)), foam,
 			Vector3(_rng.randf_range(-25, 25), 0.2, _rng.randf_range(-25, 25)))

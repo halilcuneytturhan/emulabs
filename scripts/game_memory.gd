@@ -31,8 +31,8 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	solid(Vector3(0, -0.5, 0), Vector3(22.0, 1.0, 22.0), Plush.wool(Color(1.0, 0.95, 0.84), 4.0, 0.25, 0.4))
-	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.66, 0.86, 0.68), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
+	solid(Vector3(0, -0.5, 0), Vector3(22.0, 1.0, 22.0), Plush.wool(Color(0.98, 0.78, 0.5), 4.0, 0.25, 0.4))
+	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.38, 0.7, 0.5), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
 	var wall := Plush.wool(Color(1.0, 0.7, 0.78), 8.0, 0.4)
 	solid(Vector3(0, 1.2, -11.4), Vector3(23, 2.6, 0.8), wall)
 	solid(Vector3(0, 1.2, 11.4), Vector3(23, 2.6, 0.8), wall)
@@ -53,7 +53,7 @@ func _build_world() -> void:
 		rim.outer_radius = PAD_R + 0.25
 		Plush.add_mesh(n, rim, Plush.wool(COLORS[i].lightened(0.35), 10.0), Vector3(0, 0.18, 0))
 		# Renk körleri için şekil: yumak, koni, kutu, halka
-		var shape_mat := Plush.wool(Color(1, 1, 1), 14.0, 0.3, 0.3)
+		var shape_mat := Plush.wool(Color(1.0, 0.97, 0.88), 14.0, 0.3, 0.3)
 		match i:
 			0: Plush.add_mesh(n, Plush.sphere(0.6), shape_mat, Vector3(0, 0.7, 0))
 			1: Plush.add_mesh(n, Plush.cone(0.6, 1.1), shape_mat, Vector3(0, 0.75, 0))

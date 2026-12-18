@@ -30,9 +30,9 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	solid(Vector3(0, -0.5, 0), Vector3(RADIUS * 2.2, 1.0, RADIUS * 2.2), Plush.wool(Color(0.68, 0.88, 0.62), 4.0, 0.25, 0.4))
+	solid(Vector3(0, -0.5, 0), Vector3(RADIUS * 2.2, 1.0, RADIUS * 2.2), Plush.wool(Color(0.42, 0.76, 0.4), 4.0, 0.25, 0.4))
 	# Halı deseni
-	Plush.add_mesh(self, Plush.cylinder(RADIUS * 0.7, 0.03), Plush.wool(Color(1.0, 0.93, 0.78), 6.0), Vector3(0, 0.015, 0))
+	Plush.add_mesh(self, Plush.cylinder(RADIUS * 0.7, 0.03), Plush.wool(Color(0.98, 0.76, 0.5), 6.0), Vector3(0, 0.015, 0))
 	var ring := TorusMesh.new()
 	ring.inner_radius = RADIUS * 0.7
 	ring.outer_radius = RADIUS * 0.7 + 0.5
@@ -102,7 +102,7 @@ func _add_prop_collider(node: Node3D, kind: String) -> void:
 
 ## Yün eşya görseli (hem sahnede hem de saklanan oyuncunun kılığı).
 func make_prop(kind: String, ci: int) -> Node3D:
-	var pal := [Color(1.0, 0.72, 0.8), Color(0.72, 0.86, 1.0), Color(1.0, 0.9, 0.55), Color(0.78, 0.95, 0.75), Color(0.85, 0.75, 1.0)]
+	var pal := [Color(1.0, 0.5, 0.65), Color(0.4, 0.7, 1.0), Color(1.0, 0.8, 0.3), Color(0.55, 0.85, 0.5), Color(0.7, 0.55, 1.0)]
 	var col: Color = pal[ci % pal.size()]
 	var m := Plush.wool(col, 10.0, 0.3, 0.45)
 	var n := Node3D.new()
@@ -114,7 +114,7 @@ func make_prop(kind: String, ci: int) -> Node3D:
 			Plush.add_mesh(n, Plush.sphere(0.75), m, Vector3(0, 0.75, 0))
 			Plush.add_mesh(n, Plush.cylinder(0.77, 0.12), Plush.wool(col.lightened(0.4), 14.0), Vector3(0, 0.75, 0))
 		"mushroom":
-			Plush.add_mesh(n, Plush.cylinder(0.3, 0.8), Plush.wool(Color(1, 0.97, 0.9), 10.0), Vector3(0, 0.4, 0))
+			Plush.add_mesh(n, Plush.cylinder(0.3, 0.8), Plush.wool(Color(1.0, 0.85, 0.6), 10.0), Vector3(0, 0.4, 0))
 			Plush.add_mesh(n, Plush.sphere(0.8), Plush.wool(Color(0.95, 0.4, 0.45), 10.0), Vector3(0, 0.95, 0), Vector3.ZERO, Vector3(1, 0.65, 1))
 			for p in [Vector3(0.3, 1.35, 0.2), Vector3(-0.35, 1.25, -0.25), Vector3(0.1, 1.38, -0.4)]:
 				Plush.add_mesh(n, Plush.sphere(0.12), Plush.flat(Color.WHITE, 0.6), p)
@@ -124,7 +124,7 @@ func make_prop(kind: String, ci: int) -> Node3D:
 			Plush.add_mesh(n, Plush.sphere(0.3), Plush.wool(Color(1, 0.6, 0.7), 10.0), Vector3(0.25, 1.4, 0.1))
 		"cube":
 			Plush.add_mesh(n, Plush.box(Vector3(1.1, 1.1, 1.1)), m, Vector3(0, 0.55, 0))
-			Plush.add_mesh(n, Plush.box(Vector3(1.14, 1.14, 0.2)), Plush.wool(Color(1, 0.97, 0.9), 12.0), Vector3(0, 0.55, 0))
+			Plush.add_mesh(n, Plush.box(Vector3(1.14, 1.14, 0.2)), Plush.wool(Color(1.0, 0.8, 0.4), 12.0), Vector3(0, 0.55, 0))
 		"cactus":
 			Plush.add_mesh(n, Plush.capsule(0.42, 1.9), Plush.wool(Color(0.5, 0.8, 0.5), 10.0), Vector3(0, 0.95, 0))
 			Plush.add_mesh(n, Plush.capsule(0.2, 0.8), Plush.wool(Color(0.5, 0.8, 0.5), 10.0), Vector3(0.55, 1.1, 0), Vector3(0, 0, -0.8))

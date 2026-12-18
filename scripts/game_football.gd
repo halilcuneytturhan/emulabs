@@ -70,7 +70,7 @@ func _build_world() -> void:
 		_wall(Vector3(sx * (HALF_L + 3.6), 1.5, 0), Vector3(0.6, 3, GOAL_W * 2 + 1), Plush.wool(team_col.lightened(0.3), 10.0, 0.5))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, -GOAL_W - 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, GOAL_W + 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
-		var post := Plush.wool(Color(1, 1, 1), 10.0)
+		var post := Plush.wool(Color(1.0, 0.85, 0.4), 10.0)
 		for sz in [-1.0, 1.0]:
 			Plush.add_mesh(self, Plush.cylinder(0.25, 3.4), post, Vector3(sx * HALF_L, 1.7, sz * GOAL_W))
 		Plush.add_mesh(self, Plush.cylinder(0.25, GOAL_W * 2), post, Vector3(sx * HALF_L, 3.4, 0), Vector3(PI / 2, 0, 0))

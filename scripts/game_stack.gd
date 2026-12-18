@@ -26,7 +26,7 @@ class Tower:
 var towers: Array[Tower] = []
 var _t := 0.0
 var _mat_cache := {}
-const PALETTE := [Color(1.0, 0.72, 0.8), Color(0.72, 0.86, 1.0), Color(1.0, 0.9, 0.55), Color(0.75, 0.95, 0.75), Color(0.85, 0.75, 1.0)]
+const PALETTE := [Color(1.0, 0.5, 0.65), Color(0.4, 0.7, 1.0), Color(1.0, 0.8, 0.3), Color(0.45, 0.85, 0.55), Color(0.7, 0.55, 1.0)]
 
 
 func _init() -> void:
@@ -36,7 +36,7 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	Plush.add_mesh(self, Plush.cylinder(90.0, 1.0), Plush.wool(Color(0.74, 0.9, 0.66), 3.0, 0.2, 0.3), Vector3(0, -1.5, 0))
+	Plush.add_mesh(self, Plush.cylinder(90.0, 1.0), Plush.wool(Color(0.45, 0.78, 0.45), 3.0, 0.2, 0.3), Vector3(0, -1.5, 0))
 	for i in 4:
 		windmill(Vector3(-27 + i * 18.0, -1.0, -26), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1)][i % 2], 1.5)
 	clouds(10, 45.0, 14.0)
@@ -70,7 +70,7 @@ func _build_pedestal(t: Tower) -> void:
 	b.add_child(cs)
 	var col: Color = t.look.color
 	Plush.add_mesh(b, Plush.cylinder(1.75, 1.0), Plush.wool(col, 10.0, 0.3, 0.45))
-	Plush.add_mesh(b, Plush.cylinder(1.8, 0.12), Plush.wool(Color(1, 0.97, 0.9), 10.0), Vector3(0, 0.44, 0))
+	Plush.add_mesh(b, Plush.cylinder(1.8, 0.12), Plush.wool(Color(1.0, 0.8, 0.4), 10.0), Vector3(0, 0.44, 0))
 	add_child(b)
 	b.position = Vector3(t.x, -0.5, 0)
 	t.label = floor_label("", Vector3(t.x, -1.6, 1.0), Color.WHITE, 44)
@@ -93,7 +93,7 @@ func _block_mat(t: Tower, k: int) -> ShaderMaterial:
 func _block_visual(t: Tower) -> Node3D:
 	var n := Node3D.new()
 	Plush.add_mesh(n, Plush.box(BLOCK), _block_mat(t, t.dropped))
-	Plush.add_mesh(n, Plush.box(BLOCK + Vector3(0.05, -0.34, 0.05)), Plush.wool(Color(1, 0.97, 0.92), 12.0), Vector3(0, 0.0, 0))
+	Plush.add_mesh(n, Plush.box(BLOCK + Vector3(0.05, -0.34, 0.05)), Plush.wool(Color(1.0, 0.82, 0.55), 12.0), Vector3(0, 0.0, 0))
 	# Askı ipi
 	Plush.add_mesh(n, Plush.cylinder(0.04, 3.0), Plush.flat(Color(0.9, 0.85, 0.75), 0.9), Vector3(0, 1.75, 0))
 	return n
@@ -138,7 +138,7 @@ func _drop(t: Tower) -> void:
 	cs.shape = sh
 	b.add_child(cs)
 	Plush.add_mesh(b, Plush.box(BLOCK), _block_mat(t, t.dropped))
-	Plush.add_mesh(b, Plush.box(BLOCK + Vector3(0.05, -0.34, 0.05)), Plush.wool(Color(1, 0.97, 0.92), 12.0))
+	Plush.add_mesh(b, Plush.box(BLOCK + Vector3(0.05, -0.34, 0.05)), Plush.wool(Color(1.0, 0.82, 0.55), 12.0))
 	add_child(b)
 	b.global_position = t.crane.global_position
 	t.blocks.append(b)

@@ -26,12 +26,12 @@ func _init() -> void:
 
 
 func _build_world() -> void:
-	solid(Vector3(0, -0.5, 0), Vector3(18.0, 1.0, 9.0), Plush.wool(Color(0.62, 0.86, 0.62), 4.0, 0.25, 0.4))
+	solid(Vector3(0, -0.5, 0), Vector3(18.0, 1.0, 9.0), Plush.wool(Color(0.4, 0.76, 0.42), 4.0, 0.25, 0.4))
 	# Atlama şeridi
-	Plush.add_mesh(self, Plush.box(Vector3(14.0, 0.02, 2.0)), Plush.wool(Color(1.0, 0.9, 0.62), 6.0), Vector3(0, 0.012, 0))
+	Plush.add_mesh(self, Plush.box(Vector3(14.0, 0.02, 2.0)), Plush.wool(Color(1.0, 0.78, 0.35), 6.0), Vector3(0, 0.012, 0))
 	for s in [-1.0, 1.0]:
 		Plush.add_mesh(self, Plush.box(Vector3(14.0, 0.03, 0.08)), Plush.flat(Color.WHITE, 0.8), Vector3(0, 0.02, s * 1.0))
-	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.55, 0.8, 0.58), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
+	Plush.add_mesh(self, Plush.cylinder(70.0, 1.0), Plush.wool(Color(0.36, 0.68, 0.4), 3.0, 0.2, 0.3), Vector3(0, -2.2, 0))
 	# Direkler
 	for s in [-1.0, 1.0]:
 		var x: float = s * (POST_X + 0.3)
