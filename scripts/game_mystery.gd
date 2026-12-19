@@ -270,7 +270,7 @@ func _cut(k: Fighter, v: Fighter) -> void:
 
 func _thread_bit(at: Vector3, col: Color) -> void:
 	var m := MeshInstance3D.new()
-	m.mesh = Plush.capsule(0.06, 0.5)
+	m.mesh = Lod.of(Plush.capsule(0.06, 0.5))
 	m.material_override = Plush.wool(col, 30.0)
 	add_child(m)
 	m.position = Vector3(at.x, 0.1, at.z)

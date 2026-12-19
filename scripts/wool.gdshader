@@ -38,7 +38,17 @@ void fragment() {
 	vec3 w = pow(abs(normalize(v_nrm)), vec3(4.0));
 	w /= (w.x + w.y + w.z);
 	vec3 p = v_pos * stitch_scale;
-	float k = stitch(p.zy) * w.x + stitch(p.xy) * w.z + stitch(p.xz) * w.y;
+	// Uzakta ilmekler bir pikselden küçülür: desen hesabı atlanır, ortalama tonu kalır (karıncalanma da olmaz)
+	vec3 fw = fwidth(p);
+	float far = smoothstep(0.45, 0.9, max(fw.x, max(fw.y, fw.z)));
+	float k = 0.2;
+	if (far < 1.0) {
+		float d = 0.0;
+		if (w.x > 0.02) d += stitch(p.zy) * w.x;
+		if (w.z > 0.02) d += stitch(p.xy) * w.z;
+		if (w.y > 0.02) d += stitch(p.xz) * w.y;
+		k = mix(d, 0.2, far);
+	}
 	float n = hash(floor(p.xy * 3.0) + floor(p.z * 3.0));
 	vec3 col = base_color.rgb * (1.0 - contrast * 0.75 + contrast * k + 0.05 * n);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);

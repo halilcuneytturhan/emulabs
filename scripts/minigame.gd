@@ -213,7 +213,7 @@ func burst(at: Vector3, color: Color, amount: int, speed := 6.0) -> void:
 	p.explosiveness = 1.0
 	p.amount = amount
 	p.lifetime = 1.2
-	p.mesh = Plush.sphere(0.08)
+	p.mesh = Lod.of(Plush.sphere(0.08))
 	p.material_override = Plush.wool(color, 40.0)
 	p.spread = 180.0
 	p.initial_velocity_min = speed * 0.35
@@ -249,6 +249,7 @@ func windmill(at: Vector3, color: Color, size := 1.0) -> Node3D:
 		hub.add_child(blade)
 		Plush.add_mesh(blade, Plush.box(Vector3(1.4, 4.6, 0.3)), Plush.wool(color if i % 2 == 0 else Color(1.0, 0.82, 0.38), 6.0), Vector3(0, 2.8, 0))
 	root.set_meta("spin", randf_range(0.6, 1.2))
+	Plush.no_shadow(root)
 	return root
 
 
@@ -274,6 +275,7 @@ func clouds(count: int, radius: float, y: float) -> void:
 		for k in 4:
 			Plush.add_mesh(c, Plush.sphere(_rng.randf_range(2.0, 3.6)), white,
 				Vector3(_rng.randf_range(-3, 3), _rng.randf_range(-0.6, 0.8), _rng.randf_range(-2, 2)))
+		Plush.no_shadow(c)
 
 
 func spawn_fighter(look: Dictionary, pos: Vector3, face: Vector3, weapon := "") -> Fighter:

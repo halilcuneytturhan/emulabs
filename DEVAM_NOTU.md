@@ -121,6 +121,11 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   Duvara dayanıp atılan mızrak/ponpon duvarı geçmez. Saklambaçta avcı uzaktan yakalamaz, koşup yanına gelir (`CATCH_RANGE`).
   Makasçı'da duvar arkasından suçlama/kesme yok. Parkurda makara ve kayan blok, ipte ve kalede direkler katı; rallide arabalar iç içe geçmez.
   Testler: `physics_tests.gd` `_walls`, `_reach`, `_shots`.
+- LOD ve culling (2026-12-19, **telefonda denenmedi**): `scripts/lod.gd` küre/kapsül/silindir/halkayı uzaklığa göre sadeleşen modele
+  çevirir, `Plush.add_mesh` bunu kendiliğinden kullanır (elle `mi.mesh =` yazarsan `Lod.of(...)` ile sar). 1 pikselin altındaki parça
+  çizilmez, uzak süs gölge düşürmez (`Plush.no_shadow`), boncuk dizileri kümelenir (`Plush.many`), güneş gölgesi 2 bölmeli.
+  `Plush.wool` artık ORTAK malzeme verir; sonradan rengi değişecekse `Plush.own_wool`. Örtme (occlusion) culling eklenmedi:
+  kamera tepeden bakıyor, arkada saklanan az şey var.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.

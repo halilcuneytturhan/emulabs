@@ -35,11 +35,10 @@ func _build_world() -> void:
 				sh.size = Vector3(SIZE, 0.5, SIZE)
 				cs.shape = sh
 				b.add_child(cs)
-				var mat := Plush.wool(STEP_COLORS[0], 5.0, 0.3, 0.45)
-				Plush.add_mesh(b, Plush.box(Vector3(SIZE, 0.5, SIZE)), mat)
+				var top := Plush.add_mesh(b, Plush.box(Vector3(SIZE, 0.5, SIZE)), Plush.wool(STEP_COLORS[0], 5.0, 0.3, 0.45))
 				# Kenar şeridi (kat rengi)
 				Plush.add_mesh(b, Plush.box(Vector3(SIZE + 0.08, 0.3, SIZE + 0.08)), Plush.wool(pal[li], 8.0), Vector3(0, -0.28, 0))
-				b.set_meta("mat", mat)
+				b.set_meta("top", top)
 				b.set_meta("steps", 0)
 				add_child(b)
 				b.position = _tile_pos(li, x, z)
@@ -164,16 +163,16 @@ func _press(k: Vector3i) -> void:
 	var b: StaticBody3D = _tiles[k]
 	var n: int = b.get_meta("steps") + 1
 	b.set_meta("steps", n)
-	var mat: ShaderMaterial = b.get_meta("mat")
+	var top: MeshInstance3D = b.get_meta("top")
 	if n < 3:
-		mat.set_shader_parameter("base_color", STEP_COLORS[n])
+		top.material_override = Plush.wool(STEP_COLORS[n], 5.0, 0.3, 0.45)
 		var tw := b.create_tween()
 		tw.tween_property(b, "position:y", b.position.y - 0.12, 0.06)
 		tw.tween_property(b, "position:y", _tile_pos(k.x, k.y, k.z).y, 0.12)
 		return
 	# Sökül: titre, sonra düş
 	_tiles.erase(k)
-	mat.set_shader_parameter("base_color", Color(0.95, 0.35, 0.3))
+	top.material_override = Plush.wool(Color(0.95, 0.35, 0.3), 5.0, 0.3, 0.45)
 	var base := b.position
 	var tw := b.create_tween()
 	for i in 4:

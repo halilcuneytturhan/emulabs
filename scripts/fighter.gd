@@ -280,7 +280,7 @@ func _stuff_wool() -> void:
 		ground = hit.position
 	for i in 9:
 		var puff := MeshInstance3D.new()
-		puff.mesh = Plush.sphere(rng.randf_range(0.14, 0.32))
+		puff.mesh = Lod.of(Plush.sphere(rng.randf_range(0.14, 0.32)))
 		puff.material_override = cream if i % 3 else col
 		add_child(puff)
 		puff.global_position = ground + Vector3(rng.randf_range(-1.1, 1.1), 0.12, rng.randf_range(-1.1, 1.1))
@@ -288,7 +288,7 @@ func _stuff_wool() -> void:
 		create_tween().tween_property(puff, "scale", Vector3(1, 0.7, 1), 0.35).set_delay(rng.randf() * 0.25)
 	for i in 6:
 		var strand := MeshInstance3D.new()
-		strand.mesh = Plush.capsule(0.05, rng.randf_range(0.5, 0.9))
+		strand.mesh = Lod.of(Plush.capsule(0.05, rng.randf_range(0.5, 0.9)))
 		strand.material_override = col
 		add_child(strand)
 		strand.global_position = ground + Vector3(rng.randf_range(-1.0, 1.0), 0.06, rng.randf_range(-1.0, 1.0))

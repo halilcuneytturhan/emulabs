@@ -213,7 +213,40 @@ func _test_ads() -> void:
 	Profile.save()
 
 
+## Sadeleşen modeller: aynı düzen, yüzler dışa bakar, her hâl bir öncekinden hafif.
+func _test_lod() -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 3.0
+	torus.outer_radius = 3.6
+	for m in [Plush.sphere(1.0), Plush.capsule(0.5, 2.0), Plush.cylinder(1.0, 2.0), Plush.cylinder(0.6, 0.9, 0.75), Plush.cone(1.0, 2.0), torus]:
+		var src: Array = m.get_mesh_arrays()
+		var v: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+		var nr: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+		var all := Lod.variants(m, v)
+		check(all.size() >= 3, "%s: sadeleşen hâl yok" % m.get_class())
+		var last := [-1.0, 1 << 30]
+		for a in all:
+			check(a[0] > last[0] and a[1].size() < last[1], "%s: hâller sıralı değil" % m.get_class())
+			last = [a[0], a[1].size()]
+			var bad := 0
+			for i in range(0, a[1].size(), 3):
+				var p := [a[1][i], a[1][i + 1], a[1][i + 2]]
+				var face := (v[p[2]] - v[p[0]]).cross(v[p[1]] - v[p[0]])
+				if face.length() > 0.0001 and face.dot(nr[p[0]] + nr[p[1]] + nr[p[2]]) < 0.0:
+					bad += 1
+			check(bad == 0, "%s: %d yüz içe bakıyor" % [m.get_class(), bad])
+		check(Lod.of(m) is ArrayMesh and Lod.of(m).has_meta("lods"), "%s: modele çevrilmedi" % m.get_class())
+	check(Lod.of(Plush.sphere(0.37)) == Lod.of(Plush.sphere(0.37)), "aynı küre paylaşılmıyor")
+	check(Plush.wool(Color.RED) == Plush.wool(Color.RED), "aynı yün paylaşılmıyor")
+	var a := Node3D.new()
+	var b := Node3D.new()
+	check(Plush.build_body(a, Plush.LOOKS[0]).mat != Plush.build_body(b, Plush.LOOKS[0]).mat, "iki karakter birlikte parlar")
+	a.free()
+	b.free()
+
+
 func _init() -> void:
+	_test_lod()
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	for g in MiniGames.LIST:
 		var id: String = g.id

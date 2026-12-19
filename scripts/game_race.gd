@@ -83,11 +83,14 @@ func _build_world() -> void:
 	var white := Plush.wool(Color(0.95, 0.85, 0.7), 10.0)
 	var k := 0
 	var s := 0.0
+	var beads := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 	while s < _total:
 		for side in [-1.0, 1.0]:
-			Plush.add_mesh(self, Plush.sphere(0.42), red if k % 2 == 0 else white, _point(s) + _outward(s) * side * (W / 2.0 + 0.3) + Vector3.UP * 0.2)
+			beads[k % 2 + (2 if side > 0.0 else 0)].append(_point(s) + _outward(s) * side * (W / 2.0 + 0.3) + Vector3.UP * 0.2)
 		s += 1.6
 		k += 1
+	for i in 4:
+		Plush.many(self, Plush.sphere(0.42), red if i % 2 == 0 else white, beads[i])
 	# Başlangıç çizgisi (dama)
 	for i in 10:
 		for j in 2:
@@ -144,7 +147,7 @@ func _make_kart(look: Dictionary) -> Node3D:
 	p.amount = 20
 	p.lifetime = 0.6
 	p.local_coords = false
-	p.mesh = Plush.sphere(0.12)
+	p.mesh = Lod.of(Plush.sphere(0.12))
 	p.material_override = Plush.wool(Color(1, 1, 1), 20.0)
 	p.direction = Vector3(0, 0.4, -1)
 	p.initial_velocity_min = 1.0

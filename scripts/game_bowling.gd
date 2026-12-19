@@ -154,7 +154,7 @@ func _make_ball() -> void:
 	sh.radius = 0.42
 	cs.shape = sh
 	_ball.add_child(cs)
-	_ball_mat = Plush.wool(Color.WHITE, 12.0, 0.3, 0.5)
+	_ball_mat = Plush.own_wool(Color.WHITE, 12.0, 0.3, 0.5)
 	Plush.add_mesh(_ball, Plush.sphere(0.42), _ball_mat)
 	for p in [Vector3(0.12, 0.34, 0.2), Vector3(-0.1, 0.36, 0.18), Vector3(0.0, 0.3, -0.26)]:
 		Plush.add_mesh(_ball, Plush.sphere(0.06), Plush.flat(Color(0.15, 0.12, 0.2), 0.8), p)

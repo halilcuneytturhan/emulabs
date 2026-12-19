@@ -37,7 +37,10 @@ static func build_environment(parent: Node3D) -> void:
 	sun.light_energy = 0.85
 	sun.light_color = Color(1.0, 0.97, 0.9)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	# İki bölmeli gölge: dört bölmelinin yarı çizim yükü
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_split_1 = 0.4
+	sun.directional_shadow_max_distance = 70.0
 	parent.add_child(sun)
 
 
@@ -73,22 +76,23 @@ static func build(parent: Node3D) -> void:
 	var rim := TorusMesh.new()
 	rim.inner_radius = RADIUS
 	rim.outer_radius = RADIUS + 1.5
-	rim.rings = 160
+	rim.rings = 96
 	rim.ring_segments = 18
 	Plush.add_mesh(root, rim, Plush.wool(Color(0.93, 0.4, 0.62), 3.5), Vector3(0, 0.35, 0), Vector3.ZERO,
 		Vector3(1, 1.2, 1))
 	var rim2 := TorusMesh.new()
 	rim2.inner_radius = RADIUS + 0.9
 	rim2.outer_radius = RADIUS + 2.1
-	rim2.rings = 160
+	rim2.rings = 96
 	rim2.ring_segments = 14
 	Plush.add_mesh(root, rim2, Plush.wool(Color(0.98, 0.62, 0.24), 3.5), Vector3(0, -0.45, 0))
 	# Kenar boncukları
 	var bead := Plush.flat(Color(1.0, 0.95, 0.82), 0.4)
+	var ring_pts := PackedVector3Array()
 	for i in 90:
 		var a := TAU * i / 90.0
-		Plush.add_mesh(root, Plush.sphere(0.16), bead,
-			Vector3(sin(a) * (RADIUS + 2.05), -0.35, cos(a) * (RADIUS + 2.05)))
+		ring_pts.append(Vector3(sin(a) * (RADIUS + 2.05), -0.35, cos(a) * (RADIUS + 2.05)))
+	Plush.many(root, Plush.sphere(0.16), bead, ring_pts)
 	# Görünmez duvarlar
 	var walls := StaticBody3D.new()
 	walls.collision_layer = 1
@@ -110,7 +114,10 @@ static func build(parent: Node3D) -> void:
 	Plush.add_mesh(root, outside, Plush.wool(Color(0.5, 0.72, 0.42), 1.0, 0.0, 0.25), Vector3(0, -1.0, 0))
 
 	_build_ramps(root)
-	_decorate(root)
+	var decor := Node3D.new()
+	root.add_child(decor)
+	_decorate(decor)
+	Plush.no_shadow(decor)
 
 
 ## Yalnız karakterleri durduran görünmez kutu.

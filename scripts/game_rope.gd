@@ -49,7 +49,7 @@ func _build_world() -> void:
 	var cols := [Color(1, 0.45, 0.5), Color(1, 0.9, 0.5), Color(0.5, 0.8, 1)]
 	for i in SEGMENTS + 1:
 		var m := MeshInstance3D.new()
-		m.mesh = Plush.sphere(0.17)
+		m.mesh = Lod.of(Plush.sphere(0.17))
 		m.material_override = Plush.wool(cols[i % 3], 18.0, 0.3, 0.4)
 		add_child(m)
 		_beads.append(m)

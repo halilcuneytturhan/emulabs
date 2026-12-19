@@ -588,7 +588,7 @@ func _burst(at: Vector3, color: Color, amount: int) -> void:
 	p.explosiveness = 1.0
 	p.amount = amount
 	p.lifetime = 1.2
-	p.mesh = Plush.sphere(0.15)
+	p.mesh = Lod.of(Plush.sphere(0.15))
 	p.material_override = Plush.wool(color, 40.0)
 	p.direction = Vector3.UP
 	p.spread = 180.0
@@ -659,7 +659,7 @@ func _wool_pop(victim: Fighter) -> void:
 	strands.explosiveness = 1.0
 	strands.amount = 22
 	strands.lifetime = 1.8
-	strands.mesh = Plush.capsule(0.09, 1.0)
+	strands.mesh = Lod.of(Plush.capsule(0.09, 1.0))
 	strands.material_override = Plush.wool(col.darkened(0.15), 30.0)
 	strands.spread = 180.0
 	strands.initial_velocity_min = 4.0

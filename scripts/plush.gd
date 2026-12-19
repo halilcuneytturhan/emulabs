@@ -28,7 +28,21 @@ const LOOKS := [
 ]
 
 
+static var _wools := {}
+
+
+## Ortak yün malzemesi: aynı ayarı isteyen herkes aynısını paylaşır. Sonradan rengi
+## değişecekse own_wool kullan, yoksa paylaşan her şeyin rengi değişir.
 static func wool(color: Color, scale := 10.0, fuzz := 0.25, contrast := 0.5) -> ShaderMaterial:
+	var key := [color, scale, fuzz, contrast]
+	if not _wools.has(key):
+		if _wools.size() > 600:
+			_wools.clear()
+		_wools[key] = own_wool(color, scale, fuzz, contrast)
+	return _wools[key]
+
+
+static func own_wool(color: Color, scale := 10.0, fuzz := 0.25, contrast := 0.5) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = WOOL_SHADER
 	m.set_shader_parameter("base_color", color)
@@ -90,20 +104,57 @@ static func box(size: Vector3) -> BoxMesh:
 static func add_mesh(parent: Node3D, m: Mesh, mat: Material, pos := Vector3.ZERO,
 		rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = m
+	mi.mesh = Lod.of(m)
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = rot
 	mi.scale = scl
+	_cull(mi, m.get_aabb().size * scl)
 	parent.add_child(mi)
 	return mi
+
+
+## Küçük parça (göz parıltısı, dikiş) bir pikselin altına inince çizilmez; gölgesi de seçilmez.
+## Zemine yapışık ince desenin gölgesi görünmez.
+static func _cull(mi: MeshInstance3D, size: Vector3) -> void:
+	var r := maxf(size.x, maxf(size.y, size.z)) / 2.0
+	if r < 0.12:
+		mi.visibility_range_end = r * 900.0
+	if r < 0.16 or (size.y < 0.06 and size.x > 0.5 and size.z > 0.5):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Uzak süs (bulut, değirmen, ağaç): gölgesi sahaya düşmez, boşuna çizilmesin.
+static func no_shadow(n: Node) -> void:
+	if n is GeometryInstance3D:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in n.get_children():
+		no_shadow(c)
+
+
+## Aynı parçadan çok sayıda (boncuk dizisi): 12'şerli kümeler tek seferde çizilir.
+## Kümeler ayrı olduğu için ekran dışındakiler yine atlanır. Noktalar sıralı verilmeli.
+static func many(parent: Node3D, m: Mesh, mat: Material, at: PackedVector3Array) -> void:
+	for s in range(0, at.size(), 12):
+		var part := at.slice(s, s + 12)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Lod.of(m)
+		mm.instance_count = part.size()
+		for i in part.size():
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, part[i]))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
 
 
 ## Gövdeyi, yüzü, kulakları ve şapkayı [root] altına kurar.
 ## Döner: {"mat": gövde materyali, "eyes": Node3D, "ko_eyes": Node3D}
 static func build_body(root: Node3D, look: Dictionary) -> Dictionary:
 	var base: Color = look.color
-	var body_mat := wool(base)
+	var body_mat := own_wool(base)   # vurulunca parlar, paylaşılmaz
 	add_mesh(root, capsule(0.6, 1.7), body_mat)
 	# Karın
 	add_mesh(root, sphere(0.42), wool(base.lightened(0.3), 14.0), Vector3(0, -0.28, -0.42),

@@ -94,6 +94,7 @@ func _build_world() -> void:
 		fan.position = Vector3(x, 0.3, -HALF_W - 6.0)
 		fan.scale = Vector3.ONE * 2.2
 		Plush.build_body(fan, l)
+		Plush.no_shadow(fan)
 		fan.rotation.y = PI
 		fan.set_meta("bob", randf() * TAU)
 	for sx in [-1.0, 1.0]:
