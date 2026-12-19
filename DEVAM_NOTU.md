@@ -15,7 +15,12 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 2. Arkadaşlarla: iki telefonla oda kur / kodla katıl.
 3. Müzik kapalı kalıyor mu, duraklatma perdesi tam ekran mı, mağaza ve Oyun Seç parmakla kayıyor mu, profil adı kalıcı mı?
 
-**Sonra:** AdMob (20 Aralık'ta planlı, aşağıda "Reklam" kararı), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
+4. Reklam ve satın alma (kod main'de, derleme ve telefon denemesi bekliyor). Build'den ÖNCE Codemagic `emulabs_yayin` grubuna
+   `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` ya da deneme için `ADMOB_TEST=1` eklenmeli, yoksa build durur.
+   App Store Connect'te 3 abonelik + 4 elmas paketi açılmalı (kimlikler aşağıda); önerilen fiyatlar ₺49,99 / 129,99 / 799,99 ve
+   ₺39,99 / 79,99 / 179,99 / 349,99, kullanıcı henüz onaylamadı.
+
+**Sonra:** gizlilik ve koşullar sayfalarının canlı siteye konması (orada hâlâ "satış yok" yazıyor), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
 (oyunu açmak gerekir, önce kullanıcıya sor), yükleme, inceleme notu.
 **Kullanıcının kararı bekleniyor:** oyun yatay; dikey ekran istendi, sonra "değiştirme" dendi (dikeyde menü, mağaza ve tanıtım bozuluyor).
 
