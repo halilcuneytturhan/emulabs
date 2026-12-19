@@ -71,6 +71,10 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Ana sayfa kartlarında ikon/yazı ortalandı, mağaza ikonu alışveriş arabası oldu (`Icons` "bag").
 - Mağaza: karakter ve minder önizlemeye sığıyor, ürün ikonları büyük, arkada daire var ve ikon dışına çıkabilir (`_ItemIcon.card_scale`; kullanıcı kararı),
   fiyat kartın altına değmiyor. `tests/run_ui.gd` bunları pencere açmadan ölçer (3 ekran boyu x 3 dil).
+- Kupa kartı artık ayrı "Kupa Yolu" penceresini açar (`_open_rank`), elmas kartı mağazayı açar.
+- Profil adı onay düğmesiyle kaydedilir; klan adı 3-14, etiket 2-4 harf, sayaçlı, yalnız harf/rakam (`_limit`).
+- Oyun Seç: fotoğraflı kartlar, 5 tür filtresi (`GAME_KINDS`), kaydırmalı. Yeni oyun eklenince bir türe de yaz.
+- Oyun içi oyuncu kartları büyütüldü (`hud.gd` `_chip`).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
 
 ## Açık işler (sırayla)

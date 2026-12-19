@@ -54,6 +54,8 @@ func _run() -> void:
 					var left: float = rb.get_global_rect().position.x - box.position.x
 					var right: float = box.end.x - last.get_global_rect().end.x
 					check(absf(left - right) <= 2.0 and left >= 6.0, "%s: kupa kartı ortalı değil %.0f/%.0f" % [tag, left, right])
+			await _modals(m, tag)
+			await _hud(tag)
 			m._open_shop("hat")
 			await _frames(4)
 			_rows(m, "mağaza " + tag)
@@ -77,6 +79,56 @@ func _run() -> void:
 		check(maxf(sz.x, sz.y) >= 80.0, "ikon küçük kalıyor: %s %s" % [it.name, sz])
 	print("YERLEŞİM: ", checks, " kontrol, ", fails, " hata")
 	quit(1 if fails > 0 else 0)
+
+
+## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
+func _modals(m, tag: String) -> void:
+	var vs: Vector2 = m.get_viewport().get_visible_rect().size
+	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_modes", "_open_settings", "_open_shop"]:
+		m.call(fn)
+		await create_timer(0.3).timeout
+		var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
+		var r: Rect2 = dim.get_child(0).get_global_rect()
+		check(Rect2(Vector2.ZERO, vs).encloses(r), "%s %s: pencere ekrana sığmıyor %s / %s" % [tag, fn, r, vs])
+		_rows(dim, fn + " " + tag)
+		if fn == "_open_picker":
+			var cards: Array = dim.find_children("*", "GridContainer", true, false)[0].get_children()
+			check(cards.size() == MiniGames.LIST.size(), tag + ": oyun kartı eksik")
+			for c in cards:
+				for l in c.find_children("*", "Label", true, false):
+					check(c.get_global_rect().encloses(l.get_global_rect()), "%s: oyun kartından yazı taşıyor: %s" % [tag, l.text])
+			for g in MiniGames.LIST:
+				check(m.GAME_KINDS.filter(func(k): return g.id in k[2]).size() == 1, "oyun tek bir türde değil: " + g.id)
+		if fn == "_open_profile":
+			_profile_name(dim, tag)
+		dim.free()
+
+
+## Oyun içi kartlar ortadaki skor tablosuna ve birbirine binmemeli.
+func _hud(tag: String) -> void:
+	for i in Plush.LOOKS.size():
+		var h = load("res://scripts/hud.gd").new()
+		root.add_child(h)
+		h.setup(Plush.LOOKS[i], Plush.LOOKS[(i + 1) % Plush.LOOKS.size()], "x")
+		h.set_hearts_visible(i % 2 == 0)
+		await _frames(2)
+		var chips: Array = h.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("hearts"))
+		var a: Rect2 = chips[0].get_global_rect()
+		var b: Rect2 = chips[1].get_global_rect()
+		var board: Rect2 = h._score_p.get_parent().get_parent().get_global_rect()
+		check(a.end.x < board.position.x and b.position.x > board.end.x, tag + ": oyuncu kartı skor tablosuna biniyor")
+		check(a.size.y >= 66.0 and a.end.y < 180.0, "%s: oyuncu kartı boyu %s" % [tag, a])
+		h.free()
+
+
+## İsim yalnız onaylayınca kaydedilir; yasak karakterler silinir.
+func _profile_name(dim: Control, tag: String) -> void:
+	var old := Profile.player_name
+	var e: LineEdit = dim.find_children("*", "LineEdit", true, false)[0]
+	e.text = "Yün<>Can"
+	e.text_changed.emit(e.text)
+	check(e.text == "YünCan", tag + ": yasak karakter kaldı: " + e.text)
+	check(Profile.player_name == old, tag + ": isim onaysız kaydedildi")
 
 
 ## Her karakter, her şapkayla ve minder, önizleme penceresinin içinde mi?

@@ -36,6 +36,12 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 		"close":
 			ci.draw_line(c + Vector2(-s, -s) * 0.28, c + Vector2(s, s) * 0.28, col, w * 1.3, true)
 			ci.draw_line(c + Vector2(s, -s) * 0.28, c + Vector2(-s, s) * 0.28, col, w * 1.3, true)
+		"check":
+			var cw := s * 0.17
+			var cp := PackedVector2Array([c + Vector2(-s * 0.32, s * 0.02), c + Vector2(-s * 0.08, s * 0.26), c + Vector2(s * 0.34, -s * 0.22)])
+			ci.draw_polyline(cp, col, cw, true)
+			for q in cp:
+				ci.draw_circle(q, cw / 2.0, col)
 		"left", "right":
 			var d := -1.0 if name == "left" else 1.0
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-d * s * 0.12, -s * 0.3), c + Vector2(d * s * 0.16, 0), c + Vector2(-d * s * 0.12, s * 0.3)]), col, w * 1.3, true)

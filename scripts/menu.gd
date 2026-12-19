@@ -130,14 +130,14 @@ func _build_ui() -> void:
 	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	top.add_theme_constant_override("separation", 14)
-	# Rütbe: rozet + kupa sayısı (dokununca profil)
+	# Rütbe: rozet + kupa sayısı (dokununca Kupa Yolu)
 	var rank_btn := Button.new()
 	var rs := UI.box(UI.PAPER, 34, 4, Color("e2d6c0"))
 	for k in ["normal", "hover", "pressed", "focus"]:
 		rank_btn.add_theme_stylebox_override(k, rs)
 	rank_btn.custom_minimum_size = Vector2(196, 66)
 	rank_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rank_btn.pressed.connect(_open_profile)
+	rank_btn.pressed.connect(_open_rank)
 	var rb := Rank.Badge.new(Profile.trophies, 54)
 	rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var rrow := HBoxContainer.new()
@@ -169,6 +169,13 @@ func _build_ui() -> void:
 	var gems := UI.pill("gem", str(Profile.diamonds))
 	gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gem_label = gems.get_meta("label")
+	gems.mouse_filter = Control.MOUSE_FILTER_STOP
+	gems.gui_input.connect(func(e: InputEvent):
+		# Dokunma da fare olayı olarak gelir; yalnız onu dinle ki iki kez açılmasın
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed \
+				and Rect2(Vector2.ZERO, gems.size).has_point(e.position):
+			Sfx.play("click")
+			_open_shop())
 	top.add_child(gems)
 	var prof := UI.icon_button("person", UI.PINK, Color.WHITE, 70)
 	prof.pressed.connect(_open_profile)
@@ -416,50 +423,141 @@ func _refresh_gems() -> void:
 
 # ------------------------------------------------------------ Pencereler
 
+## Oyun Seç: fotoğraflı kartlar + tür filtreleri, aşağı kaydırılır.
+const GAME_KINDS := [
+	["Hepsi", Color("322e4d"), []],
+	["Savaş", Color("ef5a5a"), ["mizrak", "ponpon", "yumaksavasi", "kalkan", "minder"]],
+	["Yarış", Color("3a9be0"), ["ralli", "parkur", "kule", "dugme"]],
+	["Hayatta Kal", Color("ee7e32"), ["karolar", "sis", "ip", "saklambac", "makasci"]],
+	["Beceri", Color("34c474"), ["futbol", "boling", "pasta", "hafiza"]],
+]
+
+
 func _open_picker() -> void:
 	var v := UI.modal(_ui, "Oyun Seç", UI.SKY)
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 10)
+	v.add_child(chips)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = 12
+	var ins := UI.safe_insets(get_viewport())
+	var room := get_viewport().get_visible_rect().size.y - 2.0 * maxf(ins.y, ins.w) - 250.0
+	sc.custom_minimum_size = Vector2(1114, minf(room, 620.0))
+	v.add_child(sc)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
+	sc.add_child(grid)
+	var cards := {}
 	for g in MiniGames.LIST:
+		var card := _game_card(g)
+		grid.add_child(card)
+		cards[g.id] = card
+	var buttons: Array[Button] = []
+	var pick_kind := func(sel: int) -> void:
+		for i in buttons.size():
+			_chip_style(buttons[i], GAME_KINDS[i][1], i == sel)
+		for id in cards:
+			cards[id].visible = sel == 0 or id in GAME_KINDS[sel][2]
+		sc.scroll_vertical = 0
+	for i in GAME_KINDS.size():
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(268, 118)
-		var n := UI.box(Color("f6efe2"), 24, 5, Color("e2d6c0"))
-		var h := UI.box(Color("fdf6ea"), 24, 5, g.color)
-		b.add_theme_stylebox_override("normal", n)
-		b.add_theme_stylebox_override("hover", h)
-		b.add_theme_stylebox_override("pressed", UI.box(Color("efe5d4"), 24, 2))
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		var row := HBoxContainer.new()
-		row.set_anchors_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = 14
-		row.offset_right = -10
-		row.offset_bottom = -5
-		row.add_theme_constant_override("separation", 12)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var badge := _game_badge(g, 66)
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(badge)
-		var tv := VBoxContainer.new()
-		tv.alignment = BoxContainer.ALIGNMENT_CENTER
-		tv.add_theme_constant_override("separation", -2)
-		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(UI.label(g.name, 22, UI.NAVY, false))
-		var sl := UI.label(g.sub, 20, UI.NAVY.lerp(UI.KNIT, 0.4), false)
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tv.add_child(sl)
-		row.add_child(tv)
-		b.add_child(row)
-		var id: String = g.id
+		b.text = GAME_KINDS[i][0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", UI.font())
+		b.add_theme_font_size_override("font_size", 22)
+		b.custom_minimum_size = Vector2(0, 52)
 		b.pressed.connect(func():
 			Sfx.play("click")
-			Profile.look_index = index
-			Profile.save()
-			play_requested.emit(index, id))
-		grid.add_child(b)
-	v.add_child(grid)
+			pick_kind.call(i))
+		chips.add_child(b)
+		buttons.append(b)
+	pick_kind.call(0)
+
+
+func _chip_style(b: Button, color: Color, on: bool) -> void:
+	var st := UI.box(color if on else Color("efe6d6"), 26, 0)
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	st.shadow_size = 0
+	for k in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(k, st)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, Color.WHITE if on else UI.NAVY)
+
+
+func _game_card(g: Dictionary) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(264, 194)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS   # parmakla kaydırma kartın üstünden de çalışsın
+	var n := UI.box(Color("fffdf8"), 22, 5, Color("e2d6c0"))
+	n.shadow_size = 4
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", UI.box(Color("fffdf8"), 22, 5, g.color))
+	b.add_theme_stylebox_override("pressed", UI.box(Color("efe5d4"), 22, 5, g.color))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var photo := _Photo.new()
+	photo.tex = MiniGames.preview(g.id)
+	photo.back = g.color
+	photo.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	photo.offset_bottom = 132
+	b.add_child(photo)
+	var badge := _game_badge(g, 48)
+	badge.position = Vector2(10, 76)
+	badge.size = Vector2(48, 48)
+	b.add_child(badge)
+	var tv := VBoxContainer.new()
+	tv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tv.offset_top = 134
+	tv.offset_bottom = -7
+	tv.offset_left = 12
+	tv.offset_right = -12
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", -8)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tv.add_child(UI.label(g.name, UI.fit_size(Tr.t(g.name), 22, 236), UI.NAVY, false))
+	tv.add_child(UI.label(g.sub, UI.fit_size(Tr.t(g.sub), 16, 236), UI.NAVY.lerp(UI.KNIT, 0.4), false))
+	b.add_child(tv)
+	var id: String = g.id
+	b.pressed.connect(func():
+		Sfx.play("click")
+		Profile.look_index = index
+		Profile.save()
+		play_requested.emit(index, id))
+	return b
+
+
+## Üst köşeleri yuvarlak oyun fotoğrafı.
+class _Photo extends Control:
+	var tex: Texture2D
+	var back := Color.GRAY
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := 22.0
+		var pts := PackedVector2Array([Vector2(0, size.y)])
+		for i in 9:
+			var a := PI + PI / 2.0 * i / 8.0
+			pts.append(Vector2(r, r) + Vector2(cos(a), sin(a)) * r)
+		for i in 9:
+			var a := -PI / 2.0 + PI / 2.0 * i / 8.0
+			pts.append(Vector2(size.x - r, r) + Vector2(cos(a), sin(a)) * r)
+		pts.append(size)
+		if tex == null:
+			draw_colored_polygon(pts, back)
+			return
+		# Fotoğrafı oranını bozmadan ortadan kırp
+		var ts := tex.get_size()
+		var k := maxf(size.x / ts.x, size.y / ts.y)
+		var uv := PackedVector2Array()
+		for p in pts:
+			uv.append(((p - size / 2.0) / k + ts / 2.0) / ts)
+		draw_colored_polygon(pts, Color.WHITE, uv, tex)
 
 
 ## Piksel emote paketi (oyun içi elmasla).
@@ -484,23 +582,36 @@ func _open_profile() -> void:
 	var v := UI.modal(_ui, "Profil", UI.PINK)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	row.add_child(UI.label("İsim", 26, UI.NAVY, false))
-	var name_edit := LineEdit.new()
+	row.add_child(UI.label("İsim", 34, UI.NAVY, false))
+	var name_edit := _line("İsim", 14)
 	name_edit.text = Profile.player_name
-	name_edit.max_length = 14
-	name_edit.custom_minimum_size = Vector2(360, 64)
+	name_edit.custom_minimum_size = Vector2(330, 60)
 	name_edit.add_theme_font_size_override("font_size", 30)
-	name_edit.add_theme_color_override("font_color", UI.NAVY)
-	var es := UI.box(Color("f6efe2"), 18, 0, Color("e2d6c0"))
-	es.set_border_width_all(2)
-	name_edit.add_theme_stylebox_override("normal", es)
-	name_edit.add_theme_stylebox_override("focus", es)
-	name_edit.text_changed.connect(func(t: String):
-		var clean := t.strip_edges()
-		if clean != "":
-			Profile.player_name = clean
-			Profile.save())
+	_limit(name_edit, false)
 	row.add_child(name_edit)
+	var ok := UI.icon_button("check", UI.GREEN, Color.WHITE, 62)
+	row.add_child(ok)
+	var dim: Node = v.get_meta("dim")
+	# Onay düğmesi yalnız değişiklik varken canlı görünür
+	var refresh := func(_x := ""):
+		ok.modulate.a = 1.0 if name_edit.text.strip_edges() != Profile.player_name else 0.4
+	var confirm := func(_x := ""):
+		var clean := name_edit.text.strip_edges()
+		if clean.length() < 2:
+			UI.toast(dim, "İsim en az 2 harf olmalı")
+			return
+		name_edit.text = clean
+		name_edit.release_focus()
+		if clean != Profile.player_name:
+			Profile.player_name = clean
+			Profile.save()
+			Sfx.play("click")
+			UI.toast(dim, "İsmin kaydedildi")
+		refresh.call()
+	name_edit.text_changed.connect(refresh)
+	name_edit.text_submitted.connect(confirm)
+	ok.pressed.connect(confirm)
+	refresh.call()
 	v.add_child(row)
 	var nh := UI.label("Online'da diğer oyunculara görünür. Gerçek adını yazma; uygunsuz adlar \"Emuci\" olur.", 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 	nh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -528,6 +639,41 @@ func _open_profile() -> void:
 		p.custom_minimum_size = Vector2(150, 0)
 		stats.add_child(p)
 	v.add_child(stats)
+
+
+## KUPA YOLU: şu anki lig, sonraki lige kalan kupa ve bütün ligler.
+func _open_rank() -> void:
+	var v := UI.modal(_ui, "Kupa Yolu", UI.GOLD)
+	var cup := Profile.trophies
+	var ti := Rank.tier_index(cup)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 24)
+	v.add_child(top)
+	top.add_child(Rank.Badge.new(cup, 120))
+	var info := VBoxContainer.new()
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 2)
+	top.add_child(info)
+	var tcol: Color = Rank.TIERS[ti].color
+	info.add_child(UI.label(Rank.TIERS[ti].name, 36, tcol.darkened(0.3), false))
+	info.add_child(UI.label(Tr.t("%d kupa") % cup, 26, UI.NAVY, false))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(420, 20)
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.value = Rank.progress(cup)
+	for q in [["background", Color("e2d6c0")], ["fill", tcol]]:
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = q[1]
+		bs.set_corner_radius_all(10)
+		bar.add_theme_stylebox_override(q[0], bs)
+	info.add_child(bar)
+	var left := "En yüksek ligdesin!"
+	if ti < Rank.TIERS.size() - 1:
+		left = Tr.t("Sonraki lige %d kupa kaldı") % (int(Rank.TIERS[ti + 1].min) - cup)
+	info.add_child(UI.label(left, 20, UI.NAVY.lerp(UI.KNIT, 0.35), false))
 	# Rütbe yolu
 	var rp := PanelContainer.new()
 	var rps := UI.box(Color("f6efe2"), 22, 0, Color("e2d6c0"))
@@ -541,17 +687,17 @@ func _open_profile() -> void:
 		var t: Dictionary = Rank.TIERS[i]
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
-		var bd := Rank.Badge.new(int(t.min), 58)
+		var bd := Rank.Badge.new(int(t.min), 72)
 		bd.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bd.modulate = Color.WHITE if Profile.trophies >= int(t.min) else Color(1, 1, 1, 0.35)
 		cv.add_child(bd)
-		var tl := UI.label(t.name, 19, UI.NAVY, false)
+		var tl := UI.label(t.name, 20, UI.NAVY, false)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(tl)
-		var ml := UI.label(Tr.t("%d kupa") % int(t.min), 14, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+		var ml := UI.label(Tr.t("%d kupa") % int(t.min), 17, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(ml)
-		cv.custom_minimum_size = Vector2(112, 0)
+		cv.custom_minimum_size = Vector2(150, 0)
 		rh.add_child(cv)
 	rp.add_child(rh)
 	v.add_child(rp)
@@ -615,9 +761,11 @@ func _clan_create(v: VBoxContainer) -> void:
 	var form := VBoxContainer.new()
 	form.add_theme_constant_override("separation", 10)
 	row.add_child(form)
-	var name_e := _line("Klan adı", 18)
+	var name_e := _line("Klan adı", 14)
 	var tag_e := _line("ETİKET", 4)
-	form.add_child(UI.label("Klan adı", 22, UI.NAVY, false))
+	_limit(name_e, false)
+	_limit(tag_e, true)
+	form.add_child(UI.label("Klan adı (3-14 harf)", 22, UI.NAVY, false))
 	form.add_child(name_e)
 	form.add_child(UI.label("Etiket (2-4 harf)", 22, UI.NAVY, false))
 	form.add_child(tag_e)
@@ -784,6 +932,33 @@ func _line(ph: String, maxlen: int) -> LineEdit:
 	e.add_theme_stylebox_override("normal", es)
 	e.add_theme_stylebox_override("focus", es)
 	return e
+
+
+## Yazı alanına sınır: yalnız harf, rakam (ve boşluk) + sağda "5/14" sayacı.
+func _limit(e: LineEdit, tag: bool) -> void:
+	for k in ["normal", "focus"]:
+		e.get_theme_stylebox(k).content_margin_right = 70
+	var n := UI.label("", 18, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	n.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	n.offset_left = -70
+	n.offset_right = -14
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	e.add_child(n)
+	var re := RegEx.create_from_string("[^\\p{L}\\p{N}]" if tag else "[^\\p{L}\\p{N} ]")
+	var upd := func(_x := ""):
+		var clean := re.sub(e.text, "", true)
+		if not tag:
+			while clean.contains("  "):
+				clean = clean.replace("  ", " ")
+		if clean != e.text:
+			var at := e.caret_column - (e.text.length() - clean.length())
+			e.text = clean
+			e.caret_column = maxi(at, 0)
+		n.text = "%d/%d" % [e.text.length(), e.max_length]
+		n.add_theme_color_override("font_color", UI.RED if e.text.length() >= e.max_length else UI.NAVY.lerp(UI.KNIT, 0.4))
+	e.text_changed.connect(upd)
+	upd.call()
 
 
 ## Klan amblemi: renkli flama + ikon + etiket.

@@ -297,28 +297,29 @@ func _score_box(col: Color, left: bool) -> Label:
 ## Futbol oyunundaki oyuncu kartı gibi: avatar + isim + canlar.
 func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var cs := UI.box(Color(UI.NAVY, 0.9), 22, 0)
+	var cs := UI.box(Color(UI.NAVY, 0.9), 34, 0)
 	cs.set_border_width_all(2)
 	cs.border_color = Color("4a4466")
-	cs.content_margin_top = 4
-	cs.content_margin_bottom = 4
-	cs.content_margin_left = 6
-	cs.content_margin_right = 10
+	cs.content_margin_top = 6
+	cs.content_margin_bottom = 6
+	cs.content_margin_left = 20 if align_end else 8
+	cs.content_margin_right = 8 if align_end else 20
 	chip.add_theme_stylebox_override("panel", cs)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var av := Avatar.new(look, team, false)
-	av.custom_minimum_size = Vector2(38, 38)
+	av.custom_minimum_size = Vector2(58, 58)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -2)
-	var name := UI.label(look.name + ("" if align_end else " (%s)" % Tr.t("Sen")), 16, Color.WHITE, false)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER   # can yoksa isim ortada dursun
+	col.add_theme_constant_override("separation", -3)
+	var name := UI.label(look.name + ("" if align_end else " (%s)" % Tr.t("Sen")), 23, Color.WHITE, false)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(name)
 	var h := Hearts.new()
 	h.color = look.color
 	h.align_end = align_end
-	h.custom_minimum_size = Vector2(80, 22)
+	h.custom_minimum_size = Vector2(108, 30)
 	col.add_child(h)
 	if align_end:
 		row.add_child(col)

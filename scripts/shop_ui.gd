@@ -82,6 +82,7 @@ func _ready() -> void:
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(640, 330)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = 12
 	right.add_child(sc)
 	_grid = GridContainer.new()
 	_grid.columns = 3
@@ -222,6 +223,7 @@ func _first_locked() -> int:
 
 func _card_shell(brand_name: String, city: String, col: Color, accent: Color, sel: bool) -> Array:
 	var b := Button.new()
+	b.mouse_filter = Control.MOUSE_FILTER_PASS   # parmakla kaydırma kartın üstünden de çalışsın
 	b.custom_minimum_size = Vector2(196, 234)
 	var st := UI.box(Color("fffdf8"), 22, 4, Color("e6dcc8"))
 	st.set_border_width_all(2)
