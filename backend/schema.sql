@@ -121,11 +121,15 @@ declare
   inside constant text[] := array[
     'orospu','oruspu','amcık','amcik','amına','amina','yarrak','pezevenk','kahpe',
     'siktir','sikiş','sikis','sikerim','fuck','bitch','cunt','pussy','nigg','whore',
-    'porn','hitler','fetö','feto'];
+    'porn','hitler','fetö','feto',
+    -- İngilizce ve İspanyolca
+    'asshole','bastard','retard','motherf','mierda','pendejo','cabron','maricon','culero',
+    'gilipolla','hijodeput','joder','verga','chinga'];
   -- Adın kendisi buysa ya da bununla başlıyorsa (kısa kelimeler, yanlış pozitif olmasın)
   head constant text[] := array[
     'amk','aq','piç','pic','sik','göt','got','ibne','gavat','taşak','tasak','yarak',
-    'shit','dick','fag','slut','sex','seks','nazi','isid','işid','pkk','admin','moderat'];
+    'shit','dick','fag','slut','sex','seks','nazi','isid','işid','pkk','admin','moderat',
+    'rape','puta','puto','polla','zorra','coño','cono','culo','perra'];
 begin
   if t = '' then return null; end if;
   k := lower(translate(t, '013457@$!', 'oieastasi'));

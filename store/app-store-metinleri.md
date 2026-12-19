@@ -84,7 +84,7 @@ No sign-up needed. Play in English, Spanish or Turkish. The game is free and con
 EMULABS PLUS (optional)
 Play ad-free with a weekly, monthly or yearly subscription. It renews automatically unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple Account; cancel in Settings > Apple Account > Subscriptions.
 Terms: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy: https://halilcuneytturhan.github.io/emulabs/privacy.html
+Privacy: https://halilcuneytturhan.github.io/emulabs/en/privacy.html
 
 ## ES
 ### Ad
@@ -127,4 +127,4 @@ No necesitas registrarte. Juega en español, inglés o turco. El juego es gratis
 EMULABS PLUS (opcional)
 Juega sin anuncios con una suscripción semanal, mensual o anual. Se renueva automáticamente si no se cancela al menos 24 horas antes de que acabe el periodo. El pago se carga a tu cuenta de Apple; cancela en Ajustes > Cuenta de Apple > Suscripciones.
 Condiciones: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacidad: https://halilcuneytturhan.github.io/emulabs/privacy.html
+Privacidad: https://halilcuneytturhan.github.io/emulabs/es/privacy.html

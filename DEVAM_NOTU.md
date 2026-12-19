@@ -62,8 +62,11 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   `TEXTS`'e yazılmalı. `tests/run.sh` eksik çeviriyi yakalar.
 - Ekran görüntüsü: `--lang=en` / `--lang=es`. Almanca ve Fransızca kullanıcı isteğiyle yapılmadı.
 - Çevrilmeyenler: karakter adları (Pamuk, Bal...), marka adları, EmuLabs.
-- Kalan: gizlilik/koşullar sayfalarının İngilizce ve İspanyolcası, sunucudaki ad filtresine (`_clean_name`) bu dillerin
-  kelimeleri, App Store açıklamasının iki dili.
+- 2026-12-19 tamamlandı: gizlilik/koşullar İngilizce ve İspanyolca (`docs/en/`, `docs/es/`, canlıda `emulabs/en|es/`),
+  Türkçe sayfalarda dil bağlantısı; `_clean_name`'e İngilizce/İspanyolca kelimeler (`backend/schema.sql`, Supabase'de
+  SQL Editor'de yeniden çalıştırılmalı); App Store EN/ES metinlerinde gizlilik bağlantısı kendi dilinde.
+  Kalan: uygulama içindeki Gizlilik/Koşullar bağlantıları (`Online.PRIVACY_URL`, `TERMS_URL`) hâlâ Türkçe sayfayı açıyor;
+  seçili dile göre `en/` / `es/` açılmalı (menu.gd ve plus_ui.gd başka oturumda düzenlenirken yapılmadı).
 
 ### 2026-12-19 — Build öncesi inceleme: Godot 4.7.2'ye geçiş
 - Codemagic `xcode: latest` = Xcode 27.2. iOS 27 SDK, UIScene desteklemeyen uygulamayı açmıyor (Apple TN3187);
