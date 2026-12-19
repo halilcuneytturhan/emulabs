@@ -40,6 +40,7 @@ func _build_world() -> void:
 	for s in [-1.0, 1.0]:
 		_block(Vector3(0, 1.5, s * (HALF + 1.5)), Vector3(HALF * 2 + 5, 3, 1), wall)
 		_block(Vector3(s * (HALF + 1.5), 1.5, 0), Vector3(1, 3, HALF * 2 + 5), wall)
+	fence_rect(HALF + 0.75, HALF + 0.75)
 	# Siperler: oyuncak küpler, kitaplar, dev yumaklar
 	var pal := [Color(1, 0.55, 0.6), Color(0.6, 0.85, 0.6), Color(1, 0.85, 0.35), Color(0.7, 0.6, 1.0)]
 	var covers := [
@@ -50,6 +51,7 @@ func _build_world() -> void:
 		[Vector3(-6, 0.8, -11), Vector3(2, 1.6, 2)], [Vector3(6, 0.8, 11), Vector3(2, 1.6, 2)],
 	]
 	for i in covers.size():
+		fence(covers[i][0], covers[i][1] + Vector3(0.4, 0, 0.4))   # kol ve silah sipere girmesin
 		_block(covers[i][0], covers[i][1], Plush.wool(pal[i % pal.size()], 6.0, 0.4))
 	# Köşelerde dönen dev oyuncak tepeler
 	for sx in [-1.0, 1.0]:

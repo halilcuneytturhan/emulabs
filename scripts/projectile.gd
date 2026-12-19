@@ -18,6 +18,7 @@ var targets: Array = []
 var velocity := Vector3.ZERO
 var _life := 4.0
 var _stuck := false
+var _fresh := true
 var _trail: CPUParticles3D
 var _spin := 0.0
 var _quiver := 0.0
@@ -90,6 +91,11 @@ func _ready() -> void:
 	_orient()
 
 
+## İsabet noktası ile gövde arasında duvar yok mu?
+func _clear(a: Vector3, b: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Fighter.LAYER_WORLD)).is_empty()
+
+
 func _orient() -> void:
 	if velocity.length() > 0.1:
 		look_at(global_position + velocity, Vector3.UP if abs(velocity.normalized().y) < 0.98 else Vector3.FORWARD)
@@ -113,20 +119,33 @@ func _physics_process(delta: float) -> void:
 		var w := sin(_life * 55.0) * 0.12 * _quiver
 		global_basis = _stuck_basis * Basis(Vector3.RIGHT, w)
 		return
+	if _fresh:
+		# Atan duvara dayanmışsa namlu/uç duvarın içinde kalır: atış duvarın önünden başlar
+		_fresh = false
+		if is_instance_valid(shooter) and shooter.torso:
+			var muzzle := PhysicsRayQueryParameters3D.create(shooter.center(), global_position, Fighter.LAYER_WORLD)
+			var wall := get_world_3d().direct_space_state.intersect_ray(muzzle)
+			if wall:
+				global_position = wall.position + (shooter.center() - global_position).normalized() * 0.05
 	# Yerçekimi + hafif hava sürtünmesi
 	velocity.y -= gravity * delta
 	velocity -= velocity * DRAG * delta
 	var from := global_position
 	var to := from + velocity * delta
+	# Arada duvar varsa arkasındaki dövüşçüye isabet sayılmaz
+	var reach := to
+	var block := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Fighter.LAYER_WORLD))
+	if block:
+		reach = block.position
 	# Dövüşçüler (uç noktasının izlediği doğru parçası)
 	for f in targets:
 		if not is_instance_valid(f) or f == shooter or not f.alive:
 			continue
 		var c: Vector3 = f.center()
-		var seg := to - from
+		var seg := reach - from
 		var t: float = clamp((c - from).dot(seg) / max(seg.length_squared(), 0.0001), 0.0, 1.0)
 		var p := from + seg * t
-		if p.distance_to(c) < HIT_RADIUS:
+		if p.distance_to(c) < HIT_RADIUS and _clear(p, c):
 			hit.emit(shooter, f, p, velocity.normalized())
 			if style == "pom" or not f.alive or f.popped:
 				queue_free()

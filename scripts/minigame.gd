@@ -321,6 +321,32 @@ func solid(pos: Vector3, size: Vector3, mat: Material) -> StaticBody3D:
 	return b
 
 
+## Görünmez sınır: yalnız karakterleri durdurur, top ve mermi geçer.
+func fence(pos: Vector3, size: Vector3) -> StaticBody3D:
+	return Arena.fence(self, pos, size)
+
+
+## Dikdörtgen alanın çevresi; hx, hz = iç yüzün merkeze uzaklığı. Zıplayınca aşılamaz.
+func fence_rect(hx: float, hz: float) -> void:
+	for s in [-1.0, 1.0]:
+		fence(Vector3(s * (hx + 1.0), 6, 0), Vector3(2, 16, hz * 2.0 + 4.0))
+		fence(Vector3(0, 6, s * (hz + 1.0)), Vector3(hx * 2.0 + 4.0, 16, 2))
+
+
+## Çarpışmalı dik silindir (direk, makara).
+func post(pos: Vector3, radius: float, height: float) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = Fighter.LAYER_WORLD
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = radius
+	sh.height = height
+	cs.shape = sh
+	b.add_child(cs)
+	add_child(b)
+	b.position = pos + Vector3.UP * height / 2.0
+
+
 ## Fizik gövdesiz, sabit gösterim karakteri (boling, pasta yığma gibi sıra tabanlı oyunlar).
 ## Yüzü -Z'ye bakar; face_y ile döndürülür.
 func avatar(look: Dictionary, pos: Vector3, face_y := 0.0, s := 1.0) -> Node3D:

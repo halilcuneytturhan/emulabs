@@ -8,6 +8,7 @@ const W := 10.0      ## pist genişliği
 const LAPS := 3
 const MAX_SPEED := 19.0
 const TURBO_SPEED := 29.0
+const KART_GAP := 2.3     ## iki araba merkezi arası en az uzaklık
 
 var karts: Array[Dictionary] = []
 var _total := 0.0
@@ -223,6 +224,7 @@ func _tick(delta: float) -> void:
 	spin_decor(delta)
 	if karts.is_empty():
 		return
+	_bump_karts()
 	for i in karts.size():
 		var k: Dictionary = karts[i]
 		var steer := 0.0
@@ -273,6 +275,20 @@ func _tick(delta: float) -> void:
 			_on_finish(k)
 	if phase == Phase.PLAY:
 		_update_hud()
+
+
+## Arabalar birbirinin içinden geçmez: değenler iki yana itilir.
+func _bump_karts() -> void:
+	for i in karts.size():
+		for j in range(i + 1, karts.size()):
+			var d: Vector3 = karts[j].pos - karts[i].pos
+			d.y = 0
+			var gap := KART_GAP - d.length()
+			if gap <= 0.0:
+				continue
+			var n := d.normalized() if d.length() > 0.01 else _outward(karts[i].last_s)
+			karts[i].pos -= n * gap * 0.5
+			karts[j].pos += n * gap * 0.5
 
 
 func _bot_steer(k: Dictionary) -> float:

@@ -6,6 +6,7 @@ extends MiniGame
 const RADIUS := 15.0
 const COUNT_SECS := 8.0
 const PROP_COUNT := 26
+const CATCH_RANGE := 1.9   ## gövde gövdeye değince 1.2
 const KINDS := ["pillow", "ball", "mushroom", "pot", "cube", "cactus"]
 
 var seeker: Fighter
@@ -54,6 +55,7 @@ func _build_world() -> void:
 	for i in 5:
 		var a := i * TAU / 5.0 + 0.4
 		windmill(Vector3(sin(a) * (RADIUS + 9), 0, cos(a) * (RADIUS + 9)), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1)][i % 2], 1.2)
+	Arena.fence_ring(self, RADIUS - 0.25)
 	clouds(8, 45.0, 14.0)
 	_scatter_props()
 
@@ -286,6 +288,7 @@ func _hider_ai(f: Fighter, delta: float) -> void:
 func _seeker_ai(delta: float) -> void:
 	var c := seeker.center()
 	var flat := Vector3(c.x, 0, c.z)
+	seeker.pace = 1.0
 	# 1) Açıkta yakalama: görüş alanındaki saklanmamış oyuncu
 	for f in hiders:
 		if _caught.has(f) or _disguise.has(f):
@@ -295,13 +298,17 @@ func _seeker_ai(delta: float) -> void:
 		var d := to.length()
 		var in_view := d < 9.0 and (d < 3.0 or seeker.face_dir.dot(to.normalized()) > 0.35)
 		if in_view:
-			_seen[f] = _seen.get(f, 0.0) + delta
-			if _seen[f] > (0.9 if d > 4.0 else 0.35) * Profile.bot(1.5, 1.0, 0.7):
+			# Uzaktan yalnız görür ve kovalar; yakalamak için yanına gelmesi gerekir
+			_seen[f] = minf(_seen.get(f, 0.0) + delta, 1.0)
+			seeker.pace = Profile.bot(1.1, 1.25, 1.35)
+			if d < CATCH_RANGE and _seen[f] > Profile.bot(0.5, 0.35, 0.2):
 				_catch(f)
 				return
 			_s_target = {"pos": f.center(), "hider": f}
 		else:
 			_seen[f] = maxf(0.0, _seen.get(f, 0.0) - delta * 1.5)
+			if _seen[f] <= 0.0 and _s_target.get("hider") == f:
+				_s_target = {}   # izini kaybetti
 	# 2) Bir sonraki adayı seç: eşyalar ve saklananlar eşit görünür
 	if _s_target.is_empty():
 		var weights: Array = []

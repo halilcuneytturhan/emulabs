@@ -43,6 +43,9 @@ func _build_world() -> void:
 		Plush.add_mesh(self, Plush.cylinder(0.14, 2.4), Plush.wool(Color(1.0, 0.85, 0.4), 8.0), Vector3(0, 1.2, z))
 	for y in [0.7, 1.4, 2.1]:
 		Plush.add_mesh(self, Plush.box(Vector3(0.05, 0.05, HALF_W * 2)), Plush.flat(Color.WHITE, 0.8), Vector3(0, y, 0))
+	# Karakter ne sahadan çıkar ne de ağdan geçer
+	fence_rect(HALF_L + 0.4, HALF_W + 0.4)
+	fence(Vector3(0, 6, 0), Vector3(0.5, 16, HALF_W * 2 + 2))
 	# Siperler: yumuşak büyük yastıklar
 	var spots := [Vector3(-5.5, 0, -3.0), Vector3(-5.5, 0, 3.2), Vector3(5.5, 0, -3.2), Vector3(5.5, 0, 3.0)]
 	for i in spots.size():

@@ -38,6 +38,7 @@ func _build_world() -> void:
 	solid(Vector3(0, 1.2, 11.4), Vector3(23, 2.6, 0.8), wall)
 	solid(Vector3(-11.4, 1.2, 0), Vector3(0.8, 2.6, 22), wall)
 	solid(Vector3(11.4, 1.2, 0), Vector3(0.8, 2.6, 22), wall)
+	fence_rect(10.8, 10.8)
 	for i in 4:
 		var a := PI / 4.0 + i * PI / 2.0
 		var p := Vector3(sin(a) * PAD_DIST, 0, cos(a) * PAD_DIST)
@@ -63,6 +64,10 @@ func _build_world() -> void:
 				t.inner_radius = 0.3
 				t.outer_radius = 0.65
 				Plush.add_mesh(n, t, shape_mat, Vector3(0, 0.55, 0))
+		# Üstüne basılan işaret: basık dursun, karakter içinden geçiyor gibi görünmesin
+		var mark := n.get_child(n.get_child_count() - 1) as Node3D
+		mark.scale.y = 0.2
+		mark.position.y = 0.3
 		_pads.append(n)
 		_mats.append(mat)
 	for i in 5:

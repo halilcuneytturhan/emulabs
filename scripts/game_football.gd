@@ -6,11 +6,13 @@ const HALF_L := 22.0  ## saha yarı uzunluğu (x)
 const HALF_W := 13.0  ## saha yarı genişliği (z)
 const GOAL_W := 6.5   ## kale yarı genişliği (geniş: gol atmak kolay)
 const LAYER_BALL := 8
+const KICK_RANGE := 2.6   ## gövde ile yumak merkezi arası; değme mesafesi 1.45
 
 var fighters: Array[Fighter] = []   ## 0 = sen, 1 = takım arkadaşın, 2-3 rakip
 var ball: RigidBody3D
 var score := [0, 0]
 var _kick_cd := {}
+var _want_kick := 0.0     ## ŞUT biraz erken basıldıysa yumağa yetişince vurur
 var _ai := {}
 var _reset_t := -1.0
 
@@ -75,6 +77,13 @@ func _build_world() -> void:
 			Plush.add_mesh(self, Plush.cylinder(0.25, 3.4), post, Vector3(sx * HALF_L, 1.7, sz * GOAL_W))
 		Plush.add_mesh(self, Plush.cylinder(0.25, GOAL_W * 2), post, Vector3(sx * HALF_L, 3.4, 0), Vector3(PI / 2, 0, 0))
 		Plush.add_mesh(self, Plush.box(Vector3(3.2, 0.2, GOAL_W * 2)), Plush.wool(team_col.lightened(0.3), 10.0), Vector3(sx * (HALF_L + 1.8), 3.3, 0))
+	# Karakter sahadan çıkamaz; kale ağzı açık, kale tavanının üstü kapalı
+	fence_rect(HALF_L + 3.2, HALF_W - 0.2)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			fence(Vector3(sx * (HALF_L + 1.8), 6, sz * (GOAL_W + 4.0)), Vector3(4.0, 16, 8.0))
+			post(Vector3(sx * HALF_L, 0, sz * GOAL_W), 0.25, 3.4)
+		fence(Vector3(sx * (HALF_L + 1.8), 8.2, 0), Vector3(4.0, 10, GOAL_W * 2.0))
 	# Tribün: maçı izleyen dev peluşlar ve yel değirmenleri
 	for i in 10:
 		var pool := Plush.unlocked_looks()
@@ -165,22 +174,28 @@ func _on_jump() -> void:
 
 
 func _on_action() -> void:
-	_kick(fighters[0])
+	if not _kick(fighters[0]):
+		_want_kick = 0.35
 
 
 func _emote(e: String) -> void:
 	fighters[0].show_emote(e)
 
 
-func _kick(f: Fighter) -> void:
+## Yumak yakında değilse vurmaz ve false döner.
+func _kick(f: Fighter) -> bool:
 	if _kick_cd.get(f, 0.0) > 0.0 or not ball:
-		return
+		return false
 	var is_player := f == fighters[0]
-	_kick_cd[f] = 0.3
 	var to := ball.global_position - f.center()
+	if absf(to.y) > 1.7:
+		return false
 	to.y = 0
-	if to.length() > (5.0 if is_player else 3.0):
-		return
+	if to.length() > KICK_RANGE:
+		return false
+	_kick_cd[f] = 0.3
+	if to.length() > 0.2:
+		f.face_dir = to.normalized()
 	var goal := Vector3(_goal_x(_team(f)), 0, 0)
 	# Oyuncu için güçlü yardımlı nişan: kale ağzının içinde en yakın noktaya at
 	var gz := clampf(ball.global_position.z, -GOAL_W * 0.6, GOAL_W * 0.6)
@@ -195,6 +210,7 @@ func _kick(f: Fighter) -> void:
 	f.torso.apply_central_impulse(f.face_dir * 4.0)
 	if f == fighters[0]:
 		shake(0.15)
+	return true
 
 
 func _camera_target() -> Vector3:
@@ -235,6 +251,8 @@ func _tick(delta: float) -> void:
 			f.move_input = player_move()
 			f.enemy = null
 			_dribble(f)
+			if _want_kick > 0.0:
+				_want_kick = 0.0 if _kick(f) else _want_kick - delta
 		else:
 			_run_ai(f)
 			if i >= 2:
@@ -295,7 +313,7 @@ func _run_ai(f: Fighter) -> void:
 		var to_b := b - c
 		to_b.y = 0
 		var wrong_side := (goal - c).normalized().dot(to_b.normalized()) < -0.2
-		if to_b.length() < 2.8:
+		if to_b.length() < KICK_RANGE:
 			_kick(f)
 		if not wrong_side:
 			target = Vector3(b.x, 0, b.z)
@@ -310,7 +328,7 @@ func _run_ai(f: Fighter) -> void:
 	var look := b - c
 	look.y = 0
 	if look.length() > 0.3:
-		f.face_dir = f.face_dir.slerp(look.normalized(), 0.2).normalized()
+		f.face_dir = f._turn_toward(f.face_dir, look, 0.2)
 
 
 func _time_up() -> void:

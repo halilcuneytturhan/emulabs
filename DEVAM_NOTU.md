@@ -115,6 +115,12 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   Reklam ödülleri (ads.gd: mağazada bedava 50 elmas günde 5, parti sonu ödüllü reklam) sınıra sayılmaz.
   **Fiyat kararı (kullanıcı 2026-12-19): koddakiler kalır** — paketler 500/1200/3000/7000 elmas = 39,99/79,99/179,99/349,99 ₺,
   Plus (yalnız reklamsız) 49,99/129,99/799,99 ₺. Reddedilen öneri: 5 paket + başlangıç paketi + Plus'a can/elmas, 7 günlük giriş ödülü.
+- Mekanik düzeltmeleri (2026-12-19, kullanıcı: "duvarın içinden geçiyor, çok uzaktan topa vuruyor"; **telefonda denenmedi**):
+  sebep, alçak duvarların üstünden zıplanabilmesiydi. Artık `Fighter.LAYER_FENCE` katmanında yalnız karakteri durduran yüksek görünmez
+  sınır var (`fence`, `fence_rect`, `Arena.fence_ring`); yeni arena eklerken bunu da koy. Futbolda şut mesafesi 5 → 2,6 m (`KICK_RANGE`).
+  Duvara dayanıp atılan mızrak/ponpon duvarı geçmez. Saklambaçta avcı uzaktan yakalamaz, koşup yanına gelir (`CATCH_RANGE`).
+  Makasçı'da duvar arkasından suçlama/kesme yok. Parkurda makara ve kayan blok, ipte ve kalede direkler katı; rallide arabalar iç içe geçmez.
+  Testler: `physics_tests.gd` `_walls`, `_reach`, `_shots`.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.

@@ -22,6 +22,7 @@ const RELOAD := 1.0    ## yeni mızrak elde belirene kadar
 const LAYER_WORLD := 1
 const LAYER_TORSO := 2
 const LAYER_LIMB := 4
+const LAYER_FENCE := 16   ## yalnız karakterleri durduran görünmez sınır (top ve mermi geçer)
 
 var look: Dictionary
 var spawn := Vector3.ZERO
@@ -95,7 +96,7 @@ func _ready() -> void:
 	torso = RigidBody3D.new()
 	torso.mass = 5.0
 	torso.collision_layer = LAYER_TORSO
-	torso.collision_mask = LAYER_WORLD | LAYER_TORSO
+	torso.collision_mask = LAYER_WORLD | LAYER_TORSO | LAYER_FENCE
 	torso.angular_damp = 1.5
 	torso.linear_damp = 0.2
 	torso.can_sleep = false
@@ -202,7 +203,7 @@ func request_attack() -> void:
 		return
 	if weapon == "blaster":
 		reload = 0.32
-		threw.emit(self, spear_pivot.to_global(Vector3(0, 0.05, -1.3)))
+		threw.emit(self, spear_pivot.global_position + face_dir * 1.3 + Vector3.UP * 0.05)
 		spear_pivot.position.z = 0.25   # geri tepme
 		return
 	attack_time = 0.0
@@ -223,6 +224,7 @@ func take_hit(dir: Vector3, _head: bool) -> void:
 func knock_out(dir: Vector3) -> void:
 	alive = false
 	attack_time = -1.0
+	torso.collision_mask = LAYER_WORLD | LAYER_TORSO
 	torso.angular_damp = 0.4
 	_release_limbs()
 	torso.apply_central_impulse(dir * 16.0 + Vector3.UP * 9.0)
@@ -492,14 +494,21 @@ func _update_spear(delta: float) -> void:
 		rot_t = 0.65 + sin(Time.get_ticks_msec() * 0.003) * 0.04 + sin(_walk) * 0.35 * _move_amt
 	if weapon == "blaster" and alive:
 		rot_t = 0.02
+	if alive and attack_time < 0.0 and _wall_ahead(2.4 if weapon == "spear" else 1.4):
+		rot_t = 1.35   # duvara dayanınca silah yukarı kalkar, duvarın içine girmez
+		speed = 18.0
 	var k: float = min(1.0, delta * speed)
 	spear_pivot.rotation.x = lerp(spear_pivot.rotation.x, rot_t, k)
 	spear_pivot.position.z = lerp(spear_pivot.position.z, -0.05 + z_t, k)
 
 
-## Güvenli slerp: zıt yönlerde (180°) eksen sıfırlandığı için hata vermesin.
+func _wall_ahead(reach: float) -> bool:
+	var a := spear_pivot.global_position
+	var q := PhysicsRayQueryParameters3D.create(a, a + face_dir * reach, LAYER_WORLD)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Yatay düzlemde yumuşak dönüş (açıyla; zıt yönlerde de hata vermez).
 func _turn_toward(from_dir: Vector3, to_dir: Vector3, t := 0.15) -> Vector3:
-	from_dir = from_dir.normalized()
-	if from_dir.length() < 0.5 or from_dir.dot(to_dir) < -0.999:
-		from_dir = from_dir.rotated(Vector3.UP, 0.1)
-	return from_dir.slerp(to_dir, t).normalized()
+	var a := lerp_angle(atan2(from_dir.x, from_dir.z), atan2(to_dir.x, to_dir.z), t)
+	return Vector3(sin(a), 0, cos(a))

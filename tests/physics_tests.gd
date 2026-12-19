@@ -35,6 +35,9 @@ func _init() -> void:
 	await _yarnwar()
 	await _memory()
 	await _hide()
+	await _walls()
+	await _reach()
+	await _shots()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -165,3 +168,97 @@ func _hide() -> void:
 	g._catch(f)
 	check(g._caught.has(f) and f.popped and f.visible, "saklambaç: yakalanan patlamalı")
 	g.queue_free()
+
+
+## Zıplayarak da koşsa kimse sahanın dışına çıkamaz, duvarın içine giremez.
+func _walls() -> void:
+	var lim := {"football": Vector2(25.3, 13.0), "blaster": Vector2(18.0, 18.0), "mystery": Vector2(18.0, 14.0),
+		"shield": Vector2(15.2, 15.2), "hide": Vector2(15.0, 15.0), "yarnwar": Vector2(12.7, 7.7),
+		"memory": Vector2(11.0, 11.0), "rope": Vector2(7.0, 1.7)}
+	var probe := CapsuleShape3D.new()
+	probe.radius = 0.4
+	probe.height = 1.3
+	for id in lim:
+		var g := _make("res://scripts/game_%s.gd" % id, false)
+		await _frames(20)
+		g.set_physics_process(false)
+		var f: Fighter = (g.hiders if id == "hide" else g.fighters)[0]
+		for o in g.get_children():
+			if o is Fighter and o != f:
+				o.torso.collision_layer = 0
+				o.torso.freeze = true
+		var home := f.center()
+		var far := Vector2.ZERO
+		var inside := 0
+		var crossed := false
+		for k in 12:
+			f.torso.global_position = home
+			f.torso.linear_velocity = Vector3.ZERO
+			var d := Vector3(sin(k * TAU / 12), 0, cos(k * TAU / 12))
+			for t in 330:
+				f.move_input = d
+				if t % 40 == 0:
+					f.jump_requested = true
+				await _frames(1)
+				var c := f.center()
+				far = Vector2(maxf(far.x, absf(c.x)), maxf(far.y, absf(c.z)))
+				crossed = crossed or (id == "yarnwar" and c.x > 0.0)
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = probe
+				q.transform = f.torso.global_transform
+				q.collision_mask = Fighter.LAYER_WORLD
+				if not g.get_world_3d().direct_space_state.intersect_shape(q).is_empty():
+					inside += 1
+		check(far.x < lim[id].x and far.y < lim[id].y, "%s: oyuncu sahadan çıktı (%s)" % [id, far])
+		check(inside == 0, "%s: oyuncu duvarın içinde (%d kare)" % [id, inside])
+		check(not crossed, "yumak: oyuncu ağdan geçti")
+		g.queue_free()
+		await _frames(2)
+
+
+## Futbolda uzaktan vurulamaz, yakından vurulur.
+func _reach() -> void:
+	var g := _make("res://scripts/game_football.gd", false)
+	await _frames(60)
+	g.set_physics_process(false)
+	var f: Fighter = g.fighters[0]
+	for far in [true, false]:
+		g.ball.linear_velocity = Vector3.ZERO
+		g.ball.global_position = Vector3(f.center().x + (3.2 if far else 2.0), 0.85, f.center().z)
+		check(g._kick(f) == not far, "futbol: şut mesafesi yanlış (uzak=%s)" % far)
+	g.queue_free()
+	await _frames(2)
+
+
+## Duvara dayanıp atılan ponpon ve mızrak arkadakine değmez; açıkta değer.
+func _shots() -> void:
+	for style in ["pom", "spear"]:
+		for wall in [true, false]:
+			var w := Node3D.new()
+			root.add_child(w)
+			var fs: Array = []
+			for z in [0.0, -3.0]:
+				var f := Fighter.new().setup(Plush.LOOKS[0], Vector3(0, 0, z), Vector3.FORWARD)
+				f.armed = false
+				w.add_child(f)
+				f.torso.freeze = true
+				fs.append(f)
+			if wall:
+				var b := StaticBody3D.new()
+				var cs := CollisionShape3D.new()
+				var sh := BoxShape3D.new()
+				sh.size = Vector3(6, 6, 1.4)
+				cs.shape = sh
+				b.add_child(cs)
+				w.add_child(b)
+				b.position = Vector3(0, 1, -1.4)
+			await _frames(3)
+			var hits := [0]
+			var s := SpearShot.new().setup(fs[0], fs[0].center() + Vector3(0, 0, -1.4), Vector3(0, 0, -30), fs)
+			s.style = style
+			s.hit.connect(func(_a, _b, _c, _d): hits[0] += 1)
+			w.add_child(s)
+			await _frames(30)
+			check(hits[0] == (0 if wall else 1), "%s: duvar=%s isabet=%d" % [style, wall, hits[0]])
+			w.queue_free()
+			await _frames(2)

@@ -88,6 +88,7 @@ func _bar(center: Vector3, length: float, speed: float) -> void:
 	add_child(hub)
 	hub.position = center
 	Plush.add_mesh(hub, Plush.cylinder(0.9, 1.6), Plush.wool(Color(0.95, 0.8, 0.45), 6.0), Vector3(0, 0.8, 0))
+	post(center, 0.9, 1.6)
 	var steel := Plush.flat(Color(0.82, 0.84, 0.9), 0.3)
 	steel.metallic = 0.6
 	Plush.add_mesh(hub, Plush.cylinder(0.3, length * 2.0), steel, Vector3(0, 0.75, 0), Vector3(0, 0, PI / 2))
@@ -102,6 +103,16 @@ func _slider(base: Vector3, amp: float, speed: float, size: Vector3, ph: float) 
 	n.position = base
 	Plush.add_mesh(n, Plush.box(size), Plush.wool(Color(0.6, 0.5, 0.95), 7.0, 0.5))
 	Plush.add_mesh(n, Plush.box(size * Vector3(1.04, 0.2, 1.04)), Plush.wool(Color(1, 0.85, 0.35), 10.0), Vector3(0, size.y / 2.0, 0))
+	# Gerçek gövde: karakter kayan bloğun içinden geçemez
+	var b := AnimatableBody3D.new()
+	b.collision_layer = Fighter.LAYER_WORLD
+	b.sync_to_physics = false
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	b.add_child(cs)
+	n.add_child(b)
 	_sliders.append({"node": n, "base": base, "amp": amp, "speed": speed, "size": size, "ph": ph, "vx": 0.0})
 
 
@@ -248,7 +259,7 @@ func _hazards(f: Fighter) -> void:
 	for s in _sliders:
 		var n: Node3D = s.node
 		var rel := c - n.position
-		var half: Vector3 = s.size / 2.0 + Vector3(0.55, 0, 0.55)
+		var half: Vector3 = s.size / 2.0 + Vector3(0.75, 0, 0.75)
 		if absf(rel.x) < half.x and absf(rel.z) < half.z and feet < n.position.y + half.y:
 			var dir := Vector3(signf(s.vx) if absf(s.vx) > 0.5 else signf(rel.x), 0, 0)
 			knock(f, dir, 26.0)

@@ -7,7 +7,7 @@ extends MiniGame
 const HALF_X := 18.0
 const HALF_Z := 14.0
 const CUT_RANGE := 1.9
-const ACCUSE_RANGE := 3.2
+const ACCUSE_RANGE := 2.6
 
 var fighters: Array[Fighter] = []
 var killer: Fighter
@@ -41,11 +41,14 @@ func _build_world() -> void:
 	for s in [-1.0, 1.0]:
 		solid(Vector3(0, 1.2, s * (HALF_Z + 0.5)), Vector3(HALF_X * 2 + 2, 2.4, 1), wall)
 		solid(Vector3(s * (HALF_X + 0.5), 1.2, 0), Vector3(1, 2.4, HALF_Z * 2 + 2), wall)
-	# Odaları ayıran iç duvarlar (kapı boşluklu)
+	fence_rect(HALF_X - 0.25, HALF_Z - 0.25)
+	# Odaları ayıran iç duvarlar (kapı boşluklu); üstünden atlanamaz
 	var inner := Plush.wool(Color(0.68, 0.5, 0.9), 6.0, 0.3)
 	for s in [-1.0, 1.0]:
 		solid(Vector3(0, 1.0, s * (HALF_Z / 2.0 + 2.5)), Vector3(0.8, 2.0, HALF_Z - 5.0), inner)
 		solid(Vector3(s * (HALF_X / 2.0 + 2.5), 1.0, 0), Vector3(HALF_X - 5.0, 2.0, 0.8), inner)
+		fence(Vector3(0, 6, s * (HALF_Z / 2.0 + 2.5)), Vector3(1.2, 16, HALF_Z - 5.0))
+		fence(Vector3(s * (HALF_X / 2.0 + 2.5), 6, 0), Vector3(HALF_X - 5.0, 16, 1.2))
 	# Mobilyalar: yatak, masa, oyuncak sandığı, kitaplık
 	var furn := [
 		[Vector3(-13, 0.6, -10), Vector3(4, 1.2, 2.6), Color(0.6, 0.75, 1.0)],
@@ -113,7 +116,7 @@ func _on_action() -> void:
 	var me := fighters[0]
 	var best: Fighter = null
 	for f in fighters:
-		if f != me and f.alive and f.center().distance_to(me.center()) < ACCUSE_RANGE:
+		if f != me and f.alive and f.center().distance_to(me.center()) < ACCUSE_RANGE and _sees(me, f):
 			if best == null or f.center().distance_to(me.center()) < best.center().distance_to(me.center()):
 				best = f
 	if best == null:
@@ -132,6 +135,12 @@ func _on_action() -> void:
 		_reveal()
 	else:
 		hud.toast(Tr.t("Yanlış! %s masumdu. 1 hakkın kaldı") % best.look.name)
+
+
+## İkisinin arasında duvar yok mu?
+func _sees(a: Fighter, b: Fighter) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a.center(), b.center(), Fighter.LAYER_WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _reveal() -> void:
@@ -212,7 +221,7 @@ func _run_killer(f: Fighter, delta: float) -> void:
 		var to := victim.center() - f.center()
 		to.y = 0
 		f.move_input = to.normalized()
-		if to.length() < CUT_RANGE:
+		if to.length() < CUT_RANGE and _sees(f, victim):
 			if _isolated(victim, f):
 				_cut(f, victim)
 			st.target = null

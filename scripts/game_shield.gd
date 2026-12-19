@@ -59,7 +59,8 @@ func _build_world() -> void:
 		w.position = Vector3(sin(a) * (RADIUS + 0.6), 1.5, cos(a) * (RADIUS + 0.6))
 		w.rotation.y = a
 		add_child(w)
-	# Engeller: yumak direkleri
+	Arena.fence_ring(self, RADIUS - 0.1)
+	# Engeller: yumak direkleri (üstüne çıkılamaz)
 	for i in 6:
 		var a := i * TAU / 6.0 + 0.5
 		var p := Vector3(sin(a) * 9.5, 0, cos(a) * 9.5)
@@ -68,9 +69,9 @@ func _build_world() -> void:
 		var bcs := CollisionShape3D.new()
 		var bcyl := CylinderShape3D.new()
 		bcyl.radius = 1.0
-		bcyl.height = 3.0
+		bcyl.height = 12.0
 		bcs.shape = bcyl
-		bcs.position.y = 1.5
+		bcs.position.y = 6.0
 		b.add_child(bcs)
 		add_child(b)
 		b.position = p

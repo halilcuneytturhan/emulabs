@@ -12,6 +12,6 @@ if [ "$1" = "smoke" ]; then
   ! grep -q "SMOKE FAIL" "$OUT/log.txt"
 else
   "$GODOT" --headless --script res://tests/run_tests.gd
-  "$GODOT" --headless --script res://tests/physics_tests.gd
+  "$GODOT" --headless --fixed-fps 60 --script res://tests/physics_tests.gd
   "$GODOT" --headless --script res://tests/run_ui.gd
 fi

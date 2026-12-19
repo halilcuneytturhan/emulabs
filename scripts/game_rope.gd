@@ -38,6 +38,9 @@ func _build_world() -> void:
 		Plush.add_mesh(self, Plush.cylinder(0.45, 2.1), Plush.wool(Color(1.0, 0.62, 0.72), 8.0, 0.4), Vector3(x, 1.05, 0))
 		Plush.add_mesh(self, Plush.sphere(0.6), Plush.wool(Color(1.0, 0.85, 0.4), 8.0, 0.4), Vector3(x, 2.15, 0))
 		Plush.add_mesh(self, Plush.cylinder(1.0, 0.25), Plush.wool(Color(1.0, 0.62, 0.72), 8.0, 0.4), Vector3(x, 0.12, 0))
+		post(Vector3(x, 0, 0), 0.45, 2.6)
+	# Şeritten çıkıp ipten kaçılamaz
+	fence_rect(POST_X - 0.4, 1.6)
 	# Seyirci dekoru
 	for i in 5:
 		windmill(Vector3(-24 + i * 12.0, -1.5, -22), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1), Color(1, 0.85, 0.4)][i % 3], 1.3)

@@ -102,6 +102,7 @@ static func build(parent: Node3D) -> void:
 		ws.rotation = Vector3(0, a, 0)
 		walls.add_child(ws)
 	root.add_child(walls)
+	fence_ring(root, RADIUS - 0.1)
 
 	# Dış zemin
 	var outside := PlaneMesh.new()
@@ -110,6 +111,30 @@ static func build(parent: Node3D) -> void:
 
 	_build_ramps(root)
 	_decorate(root)
+
+
+## Yalnız karakterleri durduran görünmez kutu.
+static func fence(root: Node3D, pos: Vector3, size: Vector3, yaw := 0.0) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = Fighter.LAYER_FENCE
+	b.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	b.add_child(cs)
+	root.add_child(b)
+	b.position = pos
+	b.rotation.y = yaw
+	return b
+
+
+## Yuvarlak alanın çevresi; r = iç yüzün merkeze uzaklığı.
+static func fence_ring(root: Node3D, r: float) -> void:
+	var n := maxi(32, int(r * 2.5))
+	for i in n:
+		var a := TAU * i / n
+		fence(root, Vector3(sin(a) * (r + 1.0), 6, cos(a) * (r + 1.0)), Vector3(TAU * (r + 2.0) / n + 0.3, 16, 2), a)
 
 
 ## Statik yün blok (fizikli). rot: dünya dönüşü (Basis).
