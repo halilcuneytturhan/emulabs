@@ -145,7 +145,6 @@ func _start() -> void:
 		_ai[f] = {"role": "atak" if i % 2 == 0 else "defans"}
 	_make_ball()
 	hud.set_action("ŞUT", "star")
-	hud.set_info("GOL 0 - 0")
 	hud.set_sides("TAKIMIN", "RAKİP")
 
 
@@ -263,7 +262,6 @@ func _check_goal() -> void:
 		var scorer := 0 if b.x > 0.0 else 1
 		score[scorer] += 1
 		hud.set_score(score[0], score[1])
-		hud.set_info(Tr.t("GOL %d - %d") % [score[0], score[1]])
 		hud.show_banner("GOOOL!", HUD.ACCENT)
 		Sfx.play("win", -4.0)
 		burst(b, Color(1, 0.85, 0.3), 50, 9.0)
@@ -277,6 +275,7 @@ func _check_goal() -> void:
 
 
 func _run_ai(f: Fighter) -> void:
+	f.pace = Profile.bot(0.86, 1.0, 1.07)
 	var team := _team(f)
 	var st: Dictionary = _ai[f]
 	var b := ball.global_position

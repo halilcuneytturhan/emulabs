@@ -9,6 +9,7 @@ signal restart_pressed
 signal menu_pressed
 signal emote_pressed(name: String)
 signal buy_pressed
+signal shop_requested
 
 const DARK := Color(0.11, 0.09, 0.19)
 const ACCENT := Color(1.0, 0.79, 0.3)
@@ -19,7 +20,9 @@ var _p_hp: Hearts
 var _e_hp: Hearts
 var _score_p: Label
 var _score_e: Label
-var _time_bar: ColorRect
+var _time_bar: Panel
+var _info_pill: Control
+var _gem_layer: Control
 var _pause_layer: Control
 var time_total := 40.0
 var _round: Label
@@ -67,51 +70,68 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_root.offset_right = -ins.z
 	_root.offset_bottom = -ins.w
 
-	# --- Üst orta: sade skor tabelası  [ 0 ]  0:38  [ 0 ]
+	# --- Üst orta: tek parça skor tabelası  [ SEN 2 | 0:38 ▬▬ | 1 RAKİP ]
 	var board := VBoxContainer.new()
 	board.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	board.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	board.offset_top = 10
+	board.offset_top = 12
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.add_theme_constant_override("separation", 3)
+	board.add_theme_constant_override("separation", 6)
+	var frame := PanelContainer.new()
+	var fs := UI.box(Color(UI.NAVY, 0.94), 26, 0)
+	fs.set_content_margin_all(6)
+	fs.set_border_width_all(2)
+	fs.border_color = Color(1, 1, 1, 0.16)
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	brow.add_theme_constant_override("separation", 0)
-	_score_p = _score_box(UI.BLUE, true)
+	brow.add_theme_constant_override("separation", 16)
+	frame.add_child(brow)
+	_score_p = _score_box(UI.BLUE)
 	brow.add_child(_score_p.get_meta("panel"))
-	var midp := PanelContainer.new()
-	var ms := UI.box(Color(UI.NAVY, 0.92), 0, 0)
-	ms.content_margin_left = 14
-	ms.content_margin_right = 14
-	midp.add_theme_stylebox_override("panel", ms)
-	midp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mid := VBoxContainer.new()
-	mid.add_theme_constant_override("separation", -8)
-	mid.custom_minimum_size = Vector2(78, 0)
+	mid.add_theme_constant_override("separation", 0)
+	mid.custom_minimum_size = Vector2(104, 0)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	_timer = UI.label("", 22, Color.WHITE, false)
+	_timer = UI.label("", 32, Color.WHITE, false)
 	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer.label_settings.font = UI.font_bold()
 	mid.add_child(_timer)
-	_round = UI.label("", 18, Color(1, 1, 1, 0.6), false)
-	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mid.add_child(_round)
-	midp.add_child(mid)
-	brow.add_child(midp)
-	_score_e = _score_box(UI.RED, false)
-	brow.add_child(_score_e.get_meta("panel"))
-	board.add_child(brow)
-	# Kalan süre çubuğu (ince)
-	var track := ColorRect.new()
-	track.color = Color(0, 0, 0, 0.25)
-	track.custom_minimum_size = Vector2(0, 4)
+	# Kalan süre çubuğu: sürenin hemen altında, tabelanın içinde
+	var track := Panel.new()
+	track.add_theme_stylebox_override("panel", _bar_style(Color(1, 1, 1, 0.18)))
+	track.custom_minimum_size = Vector2(0, 8)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_time_bar = ColorRect.new()
-	_time_bar.color = UI.GOLD
-	_time_bar.anchor_left = 0.2
-	_time_bar.anchor_right = 0.8
+	_time_bar = Panel.new()
+	_time_bar.add_theme_stylebox_override("panel", _bar_style(UI.GOLD))
+	_time_bar.anchor_right = 1.0
 	_time_bar.anchor_bottom = 1.0
+	_time_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_child(_time_bar)
-	board.add_child(track)
+	mid.add_child(track)
+	brow.add_child(mid)
+	_score_e = _score_box(UI.RED)
+	brow.add_child(_score_e.get_meta("panel"))
+	board.add_child(frame)
+	# Ek bilgi (raunt, hedef): altta küçük hap; boşken görünmez
+	var ip := PanelContainer.new()
+	var ist := UI.box(Color(UI.NAVY, 0.8), 15, 0)
+	ist.content_margin_left = 16
+	ist.content_margin_right = 16
+	ist.content_margin_top = 1
+	ist.content_margin_bottom = 2
+	ist.shadow_size = 0
+	ip.add_theme_stylebox_override("panel", ist)
+	ip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ip.visible = false
+	_round = UI.label("", 18, Color(1, 1, 1, 0.92), false)
+	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ip.add_child(_round)
+	_info_pill = ip
+	board.add_child(ip)
 	_root.add_child(board)
 	var mode := UI.label(mode_name, 16, Color(1, 1, 1, 0.85), false)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -121,39 +141,40 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(mode)
 
-	# --- Sol üst: çıkış + oyuncu kartı
-	var left := VBoxContainer.new()
+	# --- Sol üst: çıkış + oyuncu kartı yan yana
+	var left := HBoxContainer.new()
 	left.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	left.offset_left = 24
-	left.offset_top = 16
+	left.offset_left = 20
+	left.offset_top = 12
 	left.add_theme_constant_override("separation", 10)
-	var close := UI.icon_button("close", UI.PAPER, UI.NAVY, 52)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var close := PauseBtn.new("close")
 	close.pressed.connect(func(): menu_pressed.emit())
 	left.add_child(close)
 	var lp := _chip(player_look, UI.BLUE, false)
 	_p_hp = lp.get_meta("hearts")
-	lp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(lp)
 	_root.add_child(left)
 
-	# --- Sağ üst: duraklat + rakip kartı
+	# --- Sağ üst: rakip kartı + duraklat, altında geçici ipucu
 	var right := VBoxContainer.new()
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.offset_right = -24
-	right.offset_top = 16
-	right.alignment = BoxContainer.ALIGNMENT_BEGIN
+	right.offset_right = -20
+	right.offset_top = 12
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_theme_constant_override("separation", 10)
-	var pause := PauseBtn.new()
-	pause.custom_minimum_size = Vector2(54, 54)
-	pause.size_flags_horizontal = Control.SIZE_SHRINK_END
-	pause.pressed.connect(_toggle_pause)
-	right.add_child(pause)
+	var rrow := HBoxContainer.new()
+	rrow.add_theme_constant_override("separation", 10)
+	rrow.size_flags_horizontal = Control.SIZE_SHRINK_END   # ipucu genişliğine uzamasın
+	rrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rp := _chip(enemy_look, UI.RED, true)
 	_e_hp = rp.get_meta("hearts")
-	rp.size_flags_horizontal = Control.SIZE_SHRINK_END   # ipucu genişliğine uzamasın
-	right.add_child(rp)
+	rrow.add_child(rp)
+	var pause := PauseBtn.new("pause")
+	pause.pressed.connect(_toggle_pause)
+	rrow.add_child(pause)
+	right.add_child(rrow)
 	_root.add_child(right)
 
 	# --- Ortadaki büyük yazı + ipucu
@@ -275,39 +296,61 @@ func _panel(title: String, color: Color, team: Color, align_end: bool) -> VBoxCo
 
 
 ## Paket varsa emote butonlarını, yoksa "Satın Al · fiyat 200" butonunu gösterir.
-func _score_box(col: Color, left: bool) -> Label:
+func _score_box(col: Color) -> Label:
 	var p := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = col
-	st.corner_radius_top_left = 16 if left else 0
-	st.corner_radius_bottom_left = 16 if left else 0
-	st.corner_radius_top_right = 0 if left else 16
-	st.corner_radius_bottom_right = 0 if left else 16
-	st.content_margin_left = 12
-	st.content_margin_right = 12
-	st.shadow_color = Color(0, 0, 0, 0.2)
-	st.shadow_size = 4
-	p.add_theme_stylebox_override("panel", st)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UI.label("0", 26, Color.WHITE, false)
+	p.custom_minimum_size = Vector2(92, 66)
+	var l := UI.label("0", 34, Color.WHITE, false)
+	l.label_settings.font = UI.font_bold()
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size = Vector2(30, 0)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", -10)
+	v.add_theme_constant_override("separation", -14)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
-	v.add_child(l)
-	var who := UI.label("", 15, Color.WHITE, false)
+	var who := UI.label("", 16, Color(1, 1, 1, 0.95), false)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who.visible = false
 	v.add_child(who)
+	v.add_child(l)
 	l.set_meta("panel", p)
 	l.set_meta("who", who)
+	_paint_box(l, col)
 	return l
 
 
-## Skorların altına kimin olduğunu yazar (mavi = sen, kırmızı = rakip).
+func _paint_box(l: Label, col: Color) -> void:
+	var st := UI.box(col, 20, 0)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 2
+	st.content_margin_bottom = 2
+	st.shadow_size = 0
+	(l.get_meta("panel") as Control).add_theme_stylebox_override("panel", st)
+
+
+static func _bar_style(col: Color) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = col
+	st.set_corner_radius_all(4)
+	return st
+
+
+## Karşılıklı skor olmayan oyunlar (yarış, hayatta kalma): iki kutu da ne
+## gösterdiğini üstünde yazar, takım rengi taşımaz. Örn. TUR 1/3 · SIRA 2/3
+func set_stats(a_name: String, a: String, b_name: String, b: String) -> void:
+	for q in [[_score_p, a_name, a], [_score_e, b_name, b]]:
+		var l: Label = q[0]
+		if not l.has_meta("stat"):
+			l.set_meta("stat", true)
+			_paint_box(l, Color("5b4fa8"))
+		l.text = q[2]
+		var who: Label = l.get_meta("who")
+		who.text = q[1]
+		who.visible = true
+
+
+## Skorların üstüne kimin olduğunu yazar (mavi = sen, kırmızı = rakip).
 func set_sides(mine: String, other: String) -> void:
 	for q in [[_score_p, mine], [_score_e, other]]:
 		var who: Label = q[0].get_meta("who")
@@ -320,7 +363,7 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	var chip := PanelContainer.new()
 	var cs := UI.box(Color(UI.NAVY, 0.9), 34, 0)
 	cs.set_border_width_all(2)
-	cs.border_color = Color("4a4466")
+	cs.border_color = Color(team, 0.85)
 	cs.content_margin_top = 6
 	cs.content_margin_bottom = 6
 	cs.content_margin_left = 20 if align_end else 8
@@ -402,6 +445,26 @@ func _toggle_pause() -> void:
 		func(on: bool): Profile.music = on))
 
 
+## Elmas yetmedi: oyun durur, ne kadar eksik olduğu ve mağaza yolu görünür.
+func show_gem_short(price: int) -> void:
+	if is_instance_valid(_gem_layer):
+		return
+	get_tree().paused = true
+	_gem_layer = Control.new()
+	_gem_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_gem_layer)
+	var layer := _gem_layer
+	var resume := func():
+		if is_inside_tree():
+			get_tree().paused = false
+		if is_instance_valid(layer):
+			layer.queue_free()
+	var dim := UI.gem_short(layer, price, "MAĞAZAYA GİT", "bag", func():
+		resume.call()
+		shop_requested.emit(), "OYUNA DÖN", "Mağazaya gidersen bu oyun biter.")
+	dim.tree_exited.connect(resume)
+
+
 func _audio_btn(icon: String, on_text: String, off_text: String, read: Callable, write: Callable) -> Button:
 	var b := UI.button(off_text, Color("efe6d6"), UI.NAVY, "", icon, 22)   # genişlik uzun yazıya göre
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -452,20 +515,25 @@ func set_score(p: int, e: int) -> void:
 
 
 func set_round(n: int, total: int) -> void:
-	_round.text = Tr.t("● RAUNT %d/%d") % [n, total] if UI.font().has_char(0x25CF) else Tr.t("RAUNT %d/%d") % [n, total]
+	set_info(Tr.t("RAUNT %d/%d") % [n, total])
 
 
 func set_info(text: String) -> void:
 	_round.text = text
+	_info_pill.visible = text != ""
 
 
 func set_timer(sec: float) -> void:
 	var s := int(ceil(max(sec, 0.0)))
 	_timer.text = "%d:%02d" % [s / 60, s % 60]
 	var f := clampf(sec / time_total, 0.0, 1.0)
-	_time_bar.anchor_left = 0.5 - f * 0.45
-	_time_bar.anchor_right = 0.5 + f * 0.45
-	_time_bar.color = UI.GOLD if sec > 10.0 else UI.RED
+	_time_bar.anchor_right = f
+	_time_bar.visible = f > 0.0
+	var low := sec <= 10.0
+	if low != _time_bar.get_meta("low", false):
+		_time_bar.set_meta("low", low)
+		_time_bar.add_theme_stylebox_override("panel", _bar_style(UI.RED if low else UI.GOLD))
+		_timer.label_settings.font_color = Color("ff9a8f") if low else Color.WHITE
 
 
 func set_hp(p: int, e: int) -> void:
@@ -635,16 +703,16 @@ class Avatar extends Control:
 	func _draw() -> void:
 		var c := size / 2.0
 		var r := minf(size.x, size.y) / 2.0
-		draw_circle(c, r, Color("1f1424"))
-		draw_circle(c, r - 3, ring)
-		draw_circle(c, r - 8, Color("1f1424"))
+		draw_circle(c, r, Color("1f1424"), true, -1.0, true)
+		draw_circle(c, r - 3, ring, true, -1.0, true)
+		draw_circle(c, r - 8, Color("1f1424"), true, -1.0, true)
 		if alien:
-			draw_circle(c, r - 10, Color("b9e6b4"))
+			draw_circle(c, r - 10, Color("b9e6b4"), true, -1.0, true)
 			var tex := Pixel.icon("alien")
 			var s := (r - 12) * 1.6
 			draw_texture_rect(tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			return
-		draw_circle(c, r - 10, look.color)
+		draw_circle(c, r - 10, look.color, true, -1.0, true)
 		# Piksel yüz: düğme gözler + yanaklar + ağız
 		var u := (r - 10) / 6.0
 		for sx in [-1.0, 1.0]:
@@ -655,12 +723,16 @@ class Avatar extends Control:
 		draw_rect(Rect2(c + Vector2(-u, 1.6 * u), Vector2(u * 2, u * 0.6)), Color("1f1424"))
 
 
-## Altın çerçeveli kare duraklat butonu.
+## Üst çubuktaki yuvarlak düğme (çıkış, duraklat).
 class PauseBtn extends Control:
 	signal pressed
+	var icon := "pause"
 	var _down := false
 
-	func _init() -> void:
+	func _init(p_icon := "pause") -> void:
+		icon = p_icon
+		custom_minimum_size = Vector2(62, 62)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		process_mode = Node.PROCESS_MODE_ALWAYS
 
 	func _gui_input(event: InputEvent) -> void:
@@ -680,10 +752,10 @@ class PauseBtn extends Control:
 		var r := minf(size.x, size.y) / 2.0 - 4.0
 		var c := size / 2.0 + (Vector2(0, 3) if _down else Vector2.ZERO)
 		if not _down:
-			draw_circle(size / 2.0 + Vector2(0, 5), r, UI.NAVY.darkened(0.35))
-		draw_circle(c, r, UI.NAVY)
+			draw_circle(size / 2.0 + Vector2(0, 5), r, UI.NAVY.darkened(0.35), true, -1.0, true)
+		draw_circle(c, r, UI.NAVY, true, -1.0, true)
 		draw_arc(c, r - 2.0, 0, TAU, 40, Color(1, 1, 1, 0.18), 3.0, true)
-		Icons.draw(self, "pause", c, r * 1.15, Color.WHITE)
+		Icons.draw(self, icon, c, r * 1.05, Color.WHITE)
 
 
 ## Kalp şeklinde can göstergesi.
@@ -703,8 +775,8 @@ class Hearts extends Control:
 			for pass_ in 2:
 				var grow := 2.0 if pass_ == 0 else 0.0
 				var cc := Color(0.11, 0.09, 0.19) if pass_ == 0 else col
-				draw_circle(c + Vector2(-r, -4), r + grow, cc)
-				draw_circle(c + Vector2(r, -4), r + grow, cc)
+				draw_circle(c + Vector2(-r, -4), r + grow, cc, true, -1.0, true)
+				draw_circle(c + Vector2(r, -4), r + grow, cc, true, -1.0, true)
 				var p2 := PackedVector2Array()
 				for p in pts:
 					p2.append(c + (p - c) * (1.0 + grow / 18.0))
@@ -784,10 +856,10 @@ class VirtualStick extends Control:
 		var held := _touch != -2
 		var a_base := 0.85 if held or not floating else 0.55
 		# Gölge + lacivert dış çerçeve + krem iç (cam hissi)
-		draw_circle(c + Vector2(0, 8), R + 6, Color(0.08, 0.06, 0.14, 0.22 * a_base))
-		draw_circle(c, R + 6, Color(UI.NAVY, 0.85 * a_base))
-		draw_circle(c, R, Color(1.0, 0.98, 0.94, 0.55 * a_base))
-		draw_circle(c, R * 0.72, Color(1, 1, 1, 0.18 * a_base))
+		draw_circle(c + Vector2(0, 8), R + 6, Color(0.08, 0.06, 0.14, 0.22 * a_base), true, -1.0, true)
+		draw_circle(c, R + 6, Color(UI.NAVY, 0.85 * a_base), true, -1.0, true)
+		draw_circle(c, R, Color(1.0, 0.98, 0.94, 0.55 * a_base), true, -1.0, true)
+		draw_circle(c, R * 0.72, Color(1, 1, 1, 0.18 * a_base), true, -1.0, true)
 		draw_arc(c, R - 2.0, PI * 1.08, PI * 1.92, 32, Color(1, 1, 1, 0.55 * a_base), 4.0, true)
 		# Örgü dikiş halkası (kesik çizgi)
 		for i in 28:
@@ -807,9 +879,9 @@ class VirtualStick extends Control:
 		# Topuz: parlak yün yumağı
 		var k := c + _knob
 		var kr := R * 0.42
-		draw_circle(k + Vector2(0, 7), kr, Color(0.08, 0.06, 0.14, 0.3))
-		draw_circle(k, kr, UI.SKY.darkened(0.25))
-		draw_circle(k + Vector2(0, -2), kr * 0.94, UI.SKY)
+		draw_circle(k + Vector2(0, 7), kr, Color(0.08, 0.06, 0.14, 0.3), true, -1.0, true)
+		draw_circle(k, kr, UI.SKY.darkened(0.25), true, -1.0, true)
+		draw_circle(k + Vector2(0, -2), kr * 0.94, UI.SKY, true, -1.0, true)
 		for i in 4:
 			var off := (i - 1.5) * kr * 0.3
 			draw_arc(k + Vector2(off, -off * 0.4), kr * 0.78, PI * 0.12, PI * 0.88, 18, Color(1, 1, 1, 0.2), 3.5, true)
@@ -862,15 +934,15 @@ class TouchBtn extends Control:
 		var base := size / 2.0 - Vector2(0, 8)
 		var c := base + Vector2(0, press)
 		# Yumuşak gölge + lacivert çerçeve (marka çerçevesi) + alt dudak
-		draw_circle(base + Vector2(0, 12), r + 8, Color(0.08, 0.06, 0.14, 0.25))
-		draw_circle(base + Vector2(0, 7), r + 7, UI.NAVY.darkened(0.25))
-		draw_circle(c, r + 7, UI.NAVY)
-		draw_circle(c, r + 2, Color(1, 1, 1, 0.9))
+		draw_circle(base + Vector2(0, 12), r + 8, Color(0.08, 0.06, 0.14, 0.25), true, -1.0, true)
+		draw_circle(base + Vector2(0, 7), r + 7, UI.NAVY.darkened(0.25), true, -1.0, true)
+		draw_circle(c, r + 7, UI.NAVY, true, -1.0, true)
+		draw_circle(c, r + 2, Color(1, 1, 1, 0.9), true, -1.0, true)
 		# Gövde: kenardan ortaya açılan degrade
 		var steps := 10
 		for k in steps:
 			var t := float(k) / steps
-			draw_circle(c + Vector2(0, t * r * 0.12), r * (1.0 - t * 0.55), col.darkened(0.22 * (1.0 - t)).lightened(0.12 * t))
+			draw_circle(c + Vector2(0, t * r * 0.12), r * (1.0 - t * 0.55), col.darkened(0.22 * (1.0 - t)).lightened(0.12 * t), true, -1.0, true)
 		# İç dikiş halkası
 		for i in 32:
 			var a := TAU * i / 32.0

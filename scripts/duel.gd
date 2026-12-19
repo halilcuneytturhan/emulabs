@@ -5,6 +5,7 @@ extends Node3D
 ##  - dugme : Düğme Avı, altın düğmeleri topla; vurulan yarısını saçar
 
 signal exit_to_menu
+signal exit_to_shop
 signal finished(player_won: bool)
 signal replay
 
@@ -76,6 +77,7 @@ func _ready() -> void:
 	hud.buy_pressed.connect(_on_buy)
 	hud.jump_pressed.connect(_on_jump)
 	hud.attack_pressed.connect(_on_attack)
+	hud.shop_requested.connect(func(): exit_to_shop.emit())
 	hud.restart_pressed.connect(restart_match)
 	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; get_tree().paused = false; exit_to_menu.emit())
 	if mode == "minder":
@@ -186,7 +188,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				player.move_input = _player_move()
 			if not freeze_enemy:
-				_run_ai(enemy, delta, 1.0)
+				_run_ai(enemy, delta, Profile.bot(0.6, 1.0, 1.35))
 			else:
 				enemy.move_input = Vector3.ZERO
 			if mode == "minder":
@@ -294,7 +296,7 @@ func _on_threw(f: Fighter, origin: Vector3) -> void:
 				var tt := d2 / (speed * 0.95)
 				aim = target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * tt * 0.85
 			# Yardımlı nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
-			var spread := 0.8 if (f != player or autopilot) else 0.5
+			var spread := Profile.bot(1.5, 0.8, 0.5) if (f != player or autopilot) else 0.5
 			aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * spread
 			dir = SpearShot.solve(origin, aim, speed)
 	Sfx.play("throw", -10.0)
@@ -374,7 +376,7 @@ func _on_buy() -> void:
 		hud.toast("Piksel emote paketi açıldı!")
 		player.show_emote("havali")
 	else:
-		hud.toast(Tr.t("Yeterli elmas yok (%d / %d)") % [Profile.diamonds, Profile.EMOTE_PACK_PRICE])
+		hud.show_gem_short(Profile.EMOTE_PACK_PRICE)
 
 
 # ---------------------------------------------------------------- Puanlı modlar

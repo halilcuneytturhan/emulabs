@@ -4,6 +4,7 @@ extends Node3D
 
 signal play_requested(look_index: int, mode_id: String)
 
+const SHOW_SCALE := 1.18   ## vitrindeki karakter boyu
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
 var index := 0
@@ -52,7 +53,7 @@ func _ready() -> void:
 	# Örgü halı minder: logodaki renk halkaları
 	_rug = Node3D.new()
 	add_child(_rug)
-	_rug.position = Vector3(0, -1.75, 0)
+	_rug.position = Vector3(0, -2.02, 0)
 	Plush.add_mesh(_rug, Plush.cylinder(1.9, 0.35), Plush.wool(UI.PAPER, 6.0, 0.4, 0.45))
 	var ring_cols := [UI.PINK, UI.SKY, UI.ORANGE, UI.GREEN]
 	for i in 4:
@@ -277,7 +278,7 @@ func _build_ui() -> void:
 	var choose := UI.button("OYUN SEÇ", UI.SKY, Color.WHITE, "", "grid", 30)
 	choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choose.custom_minimum_size.y = 92
-	choose.pressed.connect(_open_picker)
+	choose.pressed.connect(func(): _open_picker())
 	row.add_child(choose)
 	var shop := UI.button("MAĞAZA", UI.PINK, Color.WHITE, "", "bag", 30)
 	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -324,27 +325,102 @@ func _play() -> void:
 func _open_modes() -> void:
 	var v := UI.modal(_ui, "Nasıl oynamak istersin?", UI.GREEN)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
+	row.add_theme_constant_override("separation", 20)
 	v.add_child(row)
 	var opts := [
-		["online", "ONLINE", "Dünyadan oyunculara karşı", UI.GREEN, "star"],
-		["friends", "ARKADAŞLARLA", "Oda kur, kodla davet et", UI.PINK, "person"],
-		["bots", "BOTLARA KARŞI", "İnternet gerekmez, hemen başla", UI.SKY, "gear"],
+		["online", "Online", "Dünyanın her yerinden gerçek oyuncularla yarış.", UI.GREEN, "globe", "RAKİP BUL"],
+		["friends", "Arkadaşlarla", "Oda kur ya da arkadaşının koduyla odasına katıl.", UI.PINK, "people", "ODA AÇ"],
+		["bots", "Botlara karşı", "Oyunu ve zorluğu sen seç. İnternet gerekmez.", UI.SKY, "robot", "OYUN SEÇ"],
 	]
 	for o in opts:
-		var b := UI.button(o[1], o[3], Color.WHITE, o[2], o[4], 30)
-		b.custom_minimum_size = Vector2(330, 230)
+		var b := _mode_card(o[1], o[2], o[3], o[4], o[5])
 		var mid: String = o[0]
 		b.pressed.connect(func(): _start_mode(mid))
 		row.add_child(b)
-	var note := UI.label("Her turdan önce rulet döner ve 3 mini oyun seçer.", 24, UI.NAVY.lerp(UI.KNIT, 0.3), false)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(note)
+
+
+## Oynama şekli kartı: renkli başlıkta büyük simge, altında ad, açıklama ve düğme.
+func _mode_card(title: String, text: String, color: Color, icon: String, go: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(336, 398)
+	b.focus_mode = Control.FOCUS_NONE
+	var n := UI.box(Color("fffdf8"), 30, 7, Color("e2d6c0"))
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", UI.box(Color("fffdf8"), 30, 7, color))
+	b.add_theme_stylebox_override("pressed", UI.box(Color("f6efe2"), 30, 7, color))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	UI._juice(b, 1.02)
+	var head := Panel.new()
+	var hs := StyleBoxFlat.new()
+	hs.bg_color = color
+	hs.corner_radius_top_left = 30
+	hs.corner_radius_top_right = 30
+	head.add_theme_stylebox_override("panel", hs)
+	head.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	head.offset_bottom = 136
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(head)
+	# Simge açık bir daire içinde, başlığın tam ortasında
+	var disc := Panel.new()
+	var ds := StyleBoxFlat.new()
+	ds.bg_color = Color(1, 1, 1, 0.22)
+	ds.set_corner_radius_all(52)
+	disc.add_theme_stylebox_override("panel", ds)
+	disc.set_anchors_preset(Control.PRESET_CENTER)
+	disc.offset_left = -52
+	disc.offset_right = 52
+	disc.offset_top = -52
+	disc.offset_bottom = 52
+	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(disc)
+	var iv := Icons.View.new(icon, 76, Color.WHITE)
+	iv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	iv.offset_left = 14
+	iv.offset_top = 14
+	iv.offset_right = -14
+	iv.offset_bottom = -14
+	disc.add_child(iv)
+	var tv := VBoxContainer.new()
+	tv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tv.offset_left = 20
+	tv.offset_right = -20
+	tv.offset_top = 146
+	tv.offset_bottom = -24
+	tv.add_theme_constant_override("separation", 2)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(tv)
+	var t := UI.label(title, UI.fit_size(Tr.t(title), 36, 290), UI.NAVY, false)
+	t.label_settings.font = UI.font_bold()
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(t)
+	var d := UI.label(text, 23, UI.NAVY.lerp(UI.KNIT, 0.2), false)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tv.add_child(d)
+	var pill := PanelContainer.new()
+	var ps := UI.box(color.darkened(0.06), 22, 5)
+	ps.content_margin_top = 6
+	ps.content_margin_bottom = 10
+	ps.shadow_size = 0
+	pill.add_theme_stylebox_override("panel", ps)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gl := UI.label(go, 25, Color.WHITE, false)
+	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gl.label_settings.outline_size = 5
+	gl.label_settings.outline_color = color.darkened(0.4)
+	pill.add_child(gl)
+	tv.add_child(pill)
+	b.pressed.connect(func():
+		Sfx.play("click")
+		Sfx.buzz(10))
+	return b
 
 
 func _start_mode(mid: String) -> void:
 	if mid == "bots":
-		play_requested.emit(index, "party:bots")
+		_open_picker("Botlara karşı")
 		return
 	if not Online.enabled():
 		UI.toast(_ui, "Online şu an kapalı. Botlara karşı oynayabilirsin.")
@@ -473,8 +549,48 @@ const GAME_KINDS := [
 ]
 
 
-func _open_picker() -> void:
-	var v := UI.modal(_ui, "Oyun Seç", UI.SKY)
+const RANDOM_CARD := {"id": "party:bots", "name": "Rastgele", "sub": "Rulet seçsin, 3 oyunluk parti", "icon": "dice", "color": Color("8b6cf0")}
+const LEVELS := [["Kolay", Color("34c474")], ["Orta", Color("f7a823")], ["Zor", Color("ef5a5a")]]
+
+
+## Bot zorluğu: Kolay / Orta / Zor. Seçim kaydedilir, bir sonraki oyunda geçerlidir.
+func _level_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(Icons.View.new("robot", 40, UI.NAVY))
+	var l := UI.label("Bot seviyesi", 22, UI.NAVY, false)
+	l.size_flags_vertical = Control.SIZE_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	var btns: Array[Button] = []
+	var paint := func() -> void:
+		for i in btns.size():
+			_chip_style(btns[i], LEVELS[i][1], i == Profile.bot_level)
+	for i in LEVELS.size():
+		var b := Button.new()
+		b.text = LEVELS[i][0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", UI.font())
+		b.add_theme_font_size_override("font_size", 22)
+		b.custom_minimum_size = Vector2(96, 52)
+		b.pressed.connect(func():
+			Sfx.play("click")
+			Profile.bot_level = i
+			Profile.save()
+			paint.call())
+		row.add_child(b)
+		btns.append(b)
+	paint.call()
+	return row
+
+
+func _open_picker(title := "Oyun Seç") -> void:
+	var v := UI.modal(_ui, title, UI.SKY)
+	var head: HBoxContainer = v.get_child(0)
+	var lv := _level_row()
+	head.add_child(lv)
+	head.move_child(lv, head.get_child_count() - 2)   # kapat düğmesinin solu
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 10)
 	v.add_child(chips)
@@ -491,6 +607,7 @@ func _open_picker() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	sc.add_child(grid)
 	var cards := {}
+	grid.add_child(_game_card(RANDOM_CARD))   # her türde ilk sırada
 	for g in MiniGames.LIST:
 		var card := _game_card(g)
 		grid.add_child(card)
@@ -612,6 +729,13 @@ func _open_shop(tab := "hat") -> void:
 	sh.changed.connect(func():
 		_refresh_gems()
 		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
+	var shop_dim: Control = v.get_meta("dim")
+	sh.play_wanted.connect(func():
+		for d in _ui.get_children():
+			if d is ColorRect:
+				d.queue_free()
+		shop_dim.queue_free()
+		_open_modes())
 	v.add_child(sh)
 	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1052,19 +1176,19 @@ class _ClanEmblem extends Control:
 		var h := w * 1.15
 		var o := Vector2((size.x - w) / 2.0, (size.y - h) / 2.0)
 		# gölge
-		draw_colored_polygon(_shield(o + Vector2(0, h * 0.03), w, h), Color(0, 0, 0, 0.22))
+		Icons._p(self, _shield(o + Vector2(0, h * 0.03), w, h), Color(0, 0, 0, 0.22))
 		# dış çerçeve + altın halka + gövde
-		draw_colored_polygon(_shield(o, w, h), UI.NAVY)
-		draw_colored_polygon(_shield(o, w, h, -0.035), Color("f7d36b"))
-		draw_colored_polygon(_shield(o, w, h, -0.06), color.darkened(0.18))
-		draw_colored_polygon(_shield(o, w, h, -0.075), color)
+		Icons._p(self, _shield(o, w, h), UI.NAVY)
+		Icons._p(self, _shield(o, w, h, -0.035), Color("f7d36b"))
+		Icons._p(self, _shield(o, w, h, -0.06), color.darkened(0.18))
+		Icons._p(self, _shield(o, w, h, -0.075), color)
 		# üst parlama
 		var hl := _shield(o, w, h * 0.5, -0.09)
-		draw_colored_polygon(hl, Color(1, 1, 1, 0.16))
+		Icons._p(self, hl, Color(1, 1, 1, 0.16))
 		# simge: yuvarlak zemin üzerinde
 		var c := o + Vector2(w * 0.5, h * 0.42)
-		draw_circle(c + Vector2(0, 3), w * 0.27, Color(0, 0, 0, 0.18))
-		draw_circle(c, w * 0.27, Color(1, 1, 1, 0.22))
+		draw_circle(c + Vector2(0, 3), w * 0.27, Color(0, 0, 0, 0.18), true, -1.0, true)
+		draw_circle(c, w * 0.27, Color(1, 1, 1, 0.22), true, -1.0, true)
 		draw_arc(c, w * 0.27, 0.0, TAU, 40, Color(1, 1, 1, 0.55), 2.5, true)
 		Icons.draw(self, icon, c, w * 0.34, Color.WHITE)
 		# etiket şeridi
@@ -1129,13 +1253,39 @@ func _open_settings() -> void:
 		Profile.vibrate = on
 		Profile.save()
 		Sfx.buzz(40)))
+	# Gizlilik: kapalı durur, dokununca açılır
 	var priv := PanelContainer.new()
 	var ps := UI.box(Color("f6efe2"), 20, 0, Color("e2d6c0"))
 	ps.set_border_width_all(2)
+	ps.set_content_margin_all(8)
+	ps.content_margin_left = 16
+	ps.content_margin_right = 16
 	priv.add_theme_stylebox_override("panel", ps)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	priv.add_child(box)
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 14)
+	ph.mouse_filter = Control.MOUSE_FILTER_STOP
+	ph.add_child(Icons.View.new("shield", 40, UI.NAVY))
+	var pt := UI.label("Gizlilik ve koşullar", 26, UI.NAVY, false)
+	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pt.size_flags_vertical = Control.SIZE_FILL
+	pt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ph.add_child(pt)
+	var arrow := Icons.View.new("down", 34, UI.NAVY)
+	ph.add_child(arrow)
+	box.add_child(ph)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 8)
-	priv.add_child(pv)
+	pv.visible = false
+	box.add_child(pv)
+	ph.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			Sfx.play("click")
+			pv.visible = not pv.visible
+			arrow.icon = "up" if pv.visible else "down"
+			arrow.queue_redraw())
 	var pl := UI.label("Gizlilik: Analitik yok. Reklamlar Google AdMob ile gösterilir; kişiselleştirme\nyalnızca takip izni verirsen yapılır. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 17, UI.NAVY, false)
 	pv.add_child(pl)
 	var links := HBoxContainer.new()
@@ -1144,6 +1294,7 @@ func _open_settings() -> void:
 		var lb := UI.button(lk[0], Color("e8dfcf"), UI.NAVY, "", "", 18)
 		var url: String = lk[1]
 		lb.pressed.connect(func(): OS.shell_open(url))
+		lb.custom_minimum_size.y = 46
 		links.add_child(lb)
 	pv.add_child(links)
 	v.add_child(priv)
@@ -1168,11 +1319,10 @@ func _open_settings() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	foot.add_child(reset)
-	if Online.enabled():
-		var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
-		del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		del.pressed.connect(_confirm_delete_online)
-		foot.add_child(del)
+	var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
+	del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	del.pressed.connect(_confirm_delete_online)
+	foot.add_child(del)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
@@ -1215,6 +1365,9 @@ func _set_lang(code: String) -> void:
 
 ## Sunucudaki anonim hesabı ve tüm online verileri kalıcı olarak siler.
 func _confirm_delete_online() -> void:
+	if not Online.enabled():
+		UI.toast(_ui, "Online şu an kapalı, sunucuda silinecek bir verin yok.")
+		return
 	var v := UI.modal(_ui, "Verilerimi sil", UI.RED)
 	var t := UI.label("Sunucudaki anonim hesabın, oyuncu kaydın, kupa sıralaman,\nklan üyeliğin ve oda kayıtların kalıcı olarak silinir.\nCihazdaki ilerlemen (elmaslar, kıyafetler) kalır.", 22, UI.NAVY, false)
 	v.add_child(t)
@@ -1318,8 +1471,8 @@ func _show(i: int) -> void:
 	Plush.build_body(_display, look)
 	Plush.build_display_limbs(_display, look)
 	_display.rotation.y = PI + 0.5
-	_display.scale = Vector3.ONE * 0.85
-	create_tween().tween_property(_display, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_display.scale = Vector3.ONE * 0.85 * SHOW_SCALE
+	create_tween().tween_property(_display, "scale", Vector3.ONE * SHOW_SCALE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_name.text = look.name
 	if Profile.look_unlocked(index):
 		_species.text = SPECIES.get(look.species, "")
@@ -1332,7 +1485,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _display:
 		_display.rotation.y += delta * 0.5
-		_display.position.y = sin(_t * 2.2) * 0.04
+		_display.position.y = -0.08 + sin(_t * 2.2) * 0.04
 	if _rug:
 		_rug.rotation.y -= delta * 0.15
 
@@ -1363,9 +1516,9 @@ class Switch extends Control:
 	func _draw() -> void:
 		var h := size.y
 		var col := Color("d9cfbe").lerp(UI.GREEN, _k)
-		draw_circle(Vector2(h / 2, h / 2), h / 2, col)
-		draw_circle(Vector2(size.x - h / 2, h / 2), h / 2, col)
+		draw_circle(Vector2(h / 2, h / 2), h / 2, col, true, -1.0, true)
+		draw_circle(Vector2(size.x - h / 2, h / 2), h / 2, col, true, -1.0, true)
 		draw_rect(Rect2(h / 2, 0, size.x - h, h), col)
 		var x := lerpf(h / 2, size.x - h / 2, _k)
-		draw_circle(Vector2(x, h / 2 + 2), h / 2 - 5, Color(0, 0, 0, 0.12))
-		draw_circle(Vector2(x, h / 2), h / 2 - 6, Color.WHITE)
+		draw_circle(Vector2(x, h / 2 + 2), h / 2 - 5, Color(0, 0, 0, 0.12), true, -1.0, true)
+		draw_circle(Vector2(x, h / 2), h / 2 - 6, Color.WHITE, true, -1.0, true)

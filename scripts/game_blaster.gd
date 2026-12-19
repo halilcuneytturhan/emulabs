@@ -128,7 +128,7 @@ func _on_fire(f: Fighter, origin: Vector3) -> void:
 			var aim := target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * t * 0.7
 			aim.y += 0.5 * 2.0 * t * t
 			# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
-			var spread := 1.1 if (f != fighters[0] or autopilot) else 0.65
+			var spread := Profile.bot(1.9, 1.1, 0.7) if (f != fighters[0] or autopilot) else 0.65
 			aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * spread
 			dir = (aim - origin).normalized()
 	Sfx.play("throw", -16.0, 1.6)
@@ -266,7 +266,7 @@ func _run_ai(f: Fighter, delta: float) -> void:
 	st.fire -= delta
 	if dist < 24.0 and f.face_dir.dot(dir) > 0.9 and st.fire <= 0.0:
 		f.request_attack()
-		st.fire = _rng.randf_range(0.45, 1.1)
+		st.fire = _rng.randf_range(0.45, 1.1) * Profile.bot(1.7, 1.0, 0.75)
 
 
 func _finish() -> void:

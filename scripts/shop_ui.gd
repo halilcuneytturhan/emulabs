@@ -3,6 +3,9 @@ extends HBoxContainer
 ## sağda sekmeler (Karakter, Şapka, Gözlük, Kolye, Saat, Ayakkabı, Emote)
 ## ve marka kartları. Seçili ürün önizlemede karakterin üstünde görünür.
 
+const ART := preload("res://scripts/item_art.gd")
+
+signal play_wanted   ## elmas kazanmak için oynama ekranı istendi
 signal changed   ## elmas/kıyafet değişti (menü yenilensin)
 
 var look_index := 0
@@ -393,7 +396,13 @@ func _on_action() -> void:
 			ok = Profile.buy_item(_sel_id)
 			msg = "Satın alındı ve giyildi!"
 	if not ok:
-		UI.toast(get_parent().get_parent(), "Yeterli elmas yok. Oyun kazanarak elmas topla!")
+		var price := Profile.EMOTE_PACK_PRICE
+		if _sel_id.begins_with("look:"):
+			price = Shop.LOOK_PRICE
+		elif _sel_id != "emote":
+			price = int(Shop.item(_sel_id).price)
+		var host: Control = get_parent().get_meta("dim").get_parent()
+		UI.gem_short(host, price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL")
 		Sfx.play("lose", -8.0)
 		return
 	if msg != "":
@@ -405,27 +414,30 @@ func _on_action() -> void:
 	changed.emit()
 
 
-## Ürün ikonu: kategoriye göre çizilen vektör şekil.
+## Ürün ikonu: ItemArt çizimini karta ya da altın çerçeveli kadrana yerleştirir.
 class _ItemIcon extends Control:
 	var item: Dictionary
 	var halo := Color(0, 0, 0, 0)   ## arkadaki yumuşak daire; ikon dışına çıkabilir
 	var framed := false   ## altın çerçeveli büyük kadran
 
-	## Çizimin merkeze göre kapladığı alan (aşağıdaki şekillerle aynı ölçüler).
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## Çizimin merkeze göre kapladığı alan (ItemArt'taki şekillerin ölçüsü).
 	static func bounds(it: Dictionary) -> Rect2:
 		var k := Shop.kind(it)
 		match it.slot:
 			"hat":
 				match k:
-					"tac": return Rect2(-48, -32, 96, 56)
-					"beyzbol": return Rect2(-44, -24, 100, 44)
-					"fotr": return Rect2(-58, -30, 116, 56)
-					"kasket": return Rect2(-60, -26, 104, 54)
-				return Rect2(-44, -42, 88, 68)
-			"glasses": return Rect2(-52, -22, 104, 44)
-			"necklace": return Rect2(-56, -24, 112, 60) if k != "inci" and k != "gerdanlik" else Rect2(-56, -24, 112, 48)
-			"watch": return Rect2(-38, -44, 76, 88)
-		return Rect2(-52, -60, 106, 86) if k == "bot" else Rect2(-52, -25, 106, 51)
+					"tac": return Rect2(-53, -36, 106, 64)
+					"beyzbol": return Rect2(-48, -32, 106, 56)
+					"fotr": return Rect2(-59, -33, 118, 62)
+					"kasket": return Rect2(-59, -30, 104, 59)
+				return Rect2(-45, -44, 90, 71)
+			"glasses": return Rect2(-59, -21, 118, 43)
+			"necklace": return Rect2(-59, -28, 118, 68) if k != "inci" and k != "gerdanlik" else Rect2(-59, -27, 118, 52)
+			"watch": return Rect2(-36, -46, 73, 92)
+		return Rect2(-52, -60, 106, 88) if k == "bot" else Rect2(-53, -26, 109, 53)
 
 	## Ürün kartı: şekil alanı doldurur (en çok 0.95 kat).
 	static func card_scale(it: Dictionary, area: Vector2) -> float:
@@ -436,139 +448,20 @@ class _ItemIcon extends Control:
 	static func fit_scale(it: Dictionary, radius: float) -> float:
 		return radius * 0.92 / (bounds(it).size.length() / 2.0)
 
-	## Yarım daire kubbe (şapka tepesi).
-	func _dome(c: Vector2, r: float, col: Color) -> void:
-		var pts := PackedVector2Array()
-		for i in 25:
-			var a := PI + PI * i / 24.0
-			pts.append(c + Vector2(cos(a), sin(a)) * r)
-		draw_colored_polygon(pts, col)
-
 	func _draw() -> void:
 		var mid := size / 2.0
 		var rad := minf(size.x, size.y) * 0.5
 		if halo.a > 0.0:
-			draw_circle(mid, rad, halo)
+			draw_circle(mid, rad, halo, true, -1.0, true)
 		if framed:
-			draw_circle(mid, rad, Color(1, 1, 1, 0.85))
-			draw_arc(mid, rad - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
+			draw_circle(mid, rad, Color(1, 1, 1, 0.85), true, -1.0, true)
+			draw_arc(mid, rad - 2, 0, TAU, 64, Color("e9c46a"), 3.0, true)
+		var tex := ART.texture(item)
+		if tex == null:
+			return
 		var fit := fit_scale(item, rad) if framed else card_scale(item, size)
-		draw_set_transform(mid - bounds(item).get_center() * fit, 0.0, Vector2(fit, fit))
-		var c := Vector2.ZERO
-		var c1: Color = item.c1
-		var c2: Color = item.c2
-		var dk := c1.darkened(0.35)
-		match item.slot:
-			"hat":
-				if Shop.kind(item) == "tac":
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 24), c + Vector2(44, 24), c + Vector2(48, -24), c + Vector2(24, 0), c + Vector2(0, -32), c + Vector2(-24, 0), c + Vector2(-48, -24)]), c1)
-					draw_circle(c + Vector2(0, 12), 7, c2)
-				elif Shop.kind(item) == "beyzbol":
-					_dome(c + Vector2(-6, 14), 38, c1)
-					draw_rect(Rect2(c + Vector2(-6, 10), Vector2(62, 10)), dk)
-					draw_circle(c + Vector2(-6, -8), 10, c2)
-				elif Shop.kind(item) == "fotr":
-					draw_rect(Rect2(c + Vector2(-58, 14), Vector2(116, 12)), c1)
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-34, 16), c + Vector2(34, 16), c + Vector2(28, -30), c + Vector2(-28, -30)]), c1)
-					draw_rect(Rect2(c + Vector2(-33, 2), Vector2(66, 10)), c2)
-				else:
-					_dome(c + Vector2(0, 14), 40, c1)
-					draw_rect(Rect2(c + Vector2(-44, 12), Vector2(88, 14)), dk)
-					if Shop.kind(item) == "kasket":
-						draw_rect(Rect2(c + Vector2(-60, 20), Vector2(52, 8)), dk)
-					else:
-						draw_circle(c + Vector2(0, -30), 12, c2)
-			"glasses":
-				for s in [-1.0, 1.0]:
-					var p := c + Vector2(s * 28, 0)
-					if Shop.kind(item) == "kalp":
-						draw_circle(p + Vector2(-8, -6), 12, c1)
-						draw_circle(p + Vector2(8, -6), 12, c1)
-						draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(20, -2), p + Vector2(0, 20)]), c1)
-					elif Shop.kind(item) == "kalin":
-						draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 36)), c1)
-						draw_rect(Rect2(p - Vector2(17, 11), Vector2(34, 22)), Color(c2, 0.7))
-					else:
-						draw_circle(p, 22, c1)
-						draw_circle(p, 17, c2)
-				draw_line(c + Vector2(-8, -4), c + Vector2(8, -4), c1, 5)
-			"necklace":
-				var pts := PackedVector2Array()
-				for i in 25:
-					var a := PI * i / 24.0
-					pts.append(c + Vector2(cos(a) * 50, sin(a) * 30 - 18))
-				if Shop.kind(item) == "inci":
-					for p in pts:
-						draw_circle(p, 5.5, c1)
-						draw_arc(p, 5.5, 0, TAU, 12, Color(0, 0, 0, 0.15), 1.0)
-				elif Shop.kind(item) == "gerdanlik":
-					draw_polyline(pts, c1, 12.0, true)
-					draw_circle(c + Vector2(0, 14), 9, c2)
-				else:
-					draw_polyline(pts, c1, 7.0, true)
-					draw_circle(c + Vector2(0, 22), 14, c1)
-					if Shop.kind(item) == "madalyon":
-						draw_circle(c + Vector2(0, 22), 8, c2)
-			"watch":
-				draw_rect(Rect2(c + Vector2(-14, -42), Vector2(28, 84)), c1)
-				var wk := Shop.kind(item)
-				var c3: Color = item.get("c3", c2)
-				var stc: Color = item.get("strap", Color(0, 0, 0, 0))
-				if stc.a > 0.0:
-					draw_rect(Rect2(c + Vector2(-16, -44), Vector2(32, 88)), stc)
-				if wk == "yastik":
-					draw_rect(Rect2(c - Vector2(34, 32), Vector2(68, 64)), c1.darkened(0.1))
-					draw_rect(Rect2(c - Vector2(25, 23), Vector2(50, 46)), c2)
-					for k in 6:
-						draw_line(c + Vector2(-23, -18 + k * 7), c + Vector2(23, -18 + k * 7), c3, 2)
-					if item.get("gems", false):
-						for k in 8:
-							var t := -26.0 + k * 7.4
-							for p2 in [Vector2(t, -28), Vector2(t, 28), Vector2(-30, t), Vector2(30, t)]:
-								draw_rect(Rect2(c + p2 - Vector2(2.5, 2), Vector2(5, 4)), Color("dff4ff"))
-				elif wk == "krono" or wk == "pirlanta":
-					draw_circle(c, 33, c1.darkened(0.1))
-					draw_circle(c, 29, item.get("bezel", c1) if wk == "krono" else c1)
-					if wk == "pirlanta":
-						for k in 20:
-							var a := TAU * k / 20.0
-							draw_rect(Rect2(c + Vector2(cos(a), sin(a)) * 25 - Vector2(2.5, 2.5), Vector2(5, 5)), Color("dff4ff"))
-							draw_rect(Rect2(c + Vector2(cos(a), sin(a)) * 25 - Vector2(2.5, 2.5), Vector2(5, 5)), Color("8fb8d8"), false, 1.0)
-					draw_circle(c, 21, c2)
-					if wk == "krono":
-						for sd in [Vector2(-9, 0), Vector2(9, 0), Vector2(0, 9)]:
-							draw_circle(c + sd, 5.5, c3)
-						draw_rect(Rect2(c + Vector2(32, -16), Vector2(6, 7)), c1)
-						draw_rect(Rect2(c + Vector2(32, 9), Vector2(6, 7)), c1)
-				elif wk == "kare":
-					draw_rect(Rect2(c - Vector2(28, 32), Vector2(56, 64)), c1.darkened(0.15))
-					draw_rect(Rect2(c - Vector2(21, 25), Vector2(42, 50)), c2)
-				else:
-					draw_circle(c, 28, c1.darkened(0.15))
-					if Shop.kind(item) == "dalgic":
-						draw_circle(c, 26, c2.darkened(0.2))
-						draw_circle(c, 19, c2.darkened(0.6))
-					else:
-						draw_circle(c, 22, c2)
-						if wk == "gunluk":
-							draw_rect(Rect2(c + Vector2(6, -4), Vector2(13, 8)), Color.WHITE)
-				var hand := Color(0.1, 0.1, 0.12) if c2.get_luminance() > 0.45 else Color(0.95, 0.95, 0.92)
-				draw_line(c, c + Vector2(0, -15), hand, 3)
-				draw_line(c, c + Vector2(11, 0), hand, 3)
-			"shoes":
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
-					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6)]), c1)
-				draw_rect(Rect2(c + Vector2(-52, 14), Vector2(106, 12)), c2 if Shop.kind(item) != "loafer" else dk)
-				if Shop.kind(item) == "altinspor":
-					draw_line(c + Vector2(-30, -16), c + Vector2(-10, 4), c2, 4)
-					draw_line(c + Vector2(-10, -16), c + Vector2(-30, 4), c2, 4)
-				if Shop.kind(item) == "bot":
-					draw_rect(Rect2(c + Vector2(-46, -56), Vector2(42, 40)), c1)
-					draw_rect(Rect2(c + Vector2(-48, -60), Vector2(46, 10)), c2)
-				if Shop.kind(item) == "loafer":
-					draw_rect(Rect2(c + Vector2(4, -8), Vector2(18, 6)), c2)
-				draw_polyline(PackedVector2Array([c + Vector2(-50, 16), c + Vector2(52, 16), c + Vector2(52, 2), c + Vector2(20, -6),
-					c + Vector2(-6, -24), c + Vector2(-44, -24), c + Vector2(-50, -6), c + Vector2(-50, 16)]), dk, 2.0, true)
+		var full := Vector2.ONE * ART.SPAN * fit
+		draw_texture_rect(tex, Rect2(mid - bounds(item).get_center() * fit - full / 2.0, full), false)
 
 
 ## Karakter ikonu: renkli yuvarlak yüz + düğme gözler.
@@ -577,10 +470,10 @@ class _LookIcon extends Control:
 
 	func _draw() -> void:
 		var c := size / 2.0
-		draw_circle(c, 38, col)
-		draw_arc(c, 38, 0, TAU, 32, col.darkened(0.3), 3.0, true)
+		draw_circle(c, 38, col, true, -1.0, true)
+		draw_arc(c, 38, 0, TAU, 64, col.darkened(0.3), 3.0, true)
 		for s in [-1.0, 1.0]:
-			draw_circle(c + Vector2(s * 13, -4), 7, Color.WHITE)
-			draw_circle(c + Vector2(s * 13, -3), 4, Color(0.12, 0.1, 0.14))
-		draw_circle(c + Vector2(-22, 10), 5, Color(0.97, 0.55, 0.66, 0.8))
-		draw_circle(c + Vector2(22, 10), 5, Color(0.97, 0.55, 0.66, 0.8))
+			draw_circle(c + Vector2(s * 13, -4), 7, Color.WHITE, true, -1.0, true)
+			draw_circle(c + Vector2(s * 13, -3), 4, Color(0.12, 0.1, 0.14), true, -1.0, true)
+		draw_circle(c + Vector2(-22, 10), 5, Color(0.97, 0.55, 0.66, 0.8), true, -1.0, true)
+		draw_circle(c + Vector2(22, 10), 5, Color(0.97, 0.55, 0.66, 0.8), true, -1.0, true)

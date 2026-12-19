@@ -79,7 +79,7 @@ func _start() -> void:
 		_progress[f] = 0
 		_on_pad[f] = -1
 		name_tag(f)
-		_ai[f] = {"delay": 0.0, "plan": [], "acc": [0.95, 0.86, 0.78][maxi(i - 1, 0)], "k": 0}
+		_ai[f] = {"delay": 0.0, "plan": [], "acc": minf([0.95, 0.86, 0.78][maxi(i - 1, 0)] + Profile.bot(-0.12, 0.0, 0.05), 0.98), "k": 0}
 	hud.set_action("")
 	_update_hud()
 
@@ -155,8 +155,7 @@ func _next_pad() -> int:
 
 func _update_hud() -> void:
 	var left := _alive().size()
-	hud.set_score(0 if _out.has(fighters[0]) else _round, left)
-	hud.set_info(Tr.t("TUR %d  ·  KALAN %d") % [_round, left])
+	hud.set_stats("RAUNT", str(_round), "KALAN", "%d/%d" % [left, fighters.size()])
 
 
 func _tick(delta: float) -> void:

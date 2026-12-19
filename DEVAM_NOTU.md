@@ -90,6 +90,16 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Lobi yenilendi (`lobby.gd`): oyuncu kartları, geri sayım, kod kutuları + kopyala, hata ekranı (tekrar dene / botlarla oyna),
   sahibi kaybolan odadan 25 sn sonra kendi odasına geçer. Testler sahte sunucuyla; **canlı sunucuda denenmedi**.
 - Oyunlarda oyuncu her zaman MAVİ, rakip KIRMIZI; baş üstünde "SEN" yazar (`Fighter.tag`), skor altında kim olduğu (`hud.set_sides`).
+- Mağaza ürünleri artık `scripts/item_art.gd` içinde SVG olarak yazılıyor ve yüksek çözünürlükte resme çevriliyor (eski çizimin kenarları
+  yumuşatılmıyordu; Compatibility çizicide 2B MSAA yok). Yeni ürün türü: `_hat/_glasses/...` içine şekil, `_ItemIcon.bounds` içine ölçü.
+- Ana sayfa: karakter %18 büyüdü (`SHOW_SCALE`), minder indi. "Nasıl oynamak istersin" üç büyük kart (`_mode_card`).
+- Botlara karşı: Oyun Seç penceresi açılır; ilk kart "Rastgele" (3 oyunluk parti), üstte bot seviyesi Kolay/Orta/Zor (`Profile.bot_level`).
+  Oyunlar `Profile.bot(kolay, orta, zor)` ile okur; orta = eski denge. Online ve arkadaş odalarında hep orta (`Profile.play_level`).
+  **Kolay/Zor değerleri oynanarak denenmedi.**
+- Elmas yetmezse `UI.gem_short` penceresi: oyunda duraklatıp mağazaya, mağazada oynama ekranına götürür.
+- Ayarlar: gizlilik kartı dokununca açılır; "Online verilerimi sil" artık online kapalıyken de görünür (silinecek veri olmadığını söyler).
+- Oyun içi üst çubuk yenilendi: tek tabela, süre çubuğu içinde, ek bilgi altta hap. Karşılıklı skor olmayan oyunlar `hud.set_stats` kullanır
+  (TUR 2/3 · SIRA 3/3 gibi adlı kutular).
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.

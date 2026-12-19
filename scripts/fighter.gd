@@ -13,6 +13,7 @@ signal threw(thrower: Fighter, origin: Vector3)
 const MAX_HP := 2
 const STAND_HEIGHT := 1.32
 const MOVE_SPEED := 5.5
+var pace := 1.0   ## bot zorluğu: yürüyüş hızı katsayısı
 const WINDUP := 0.22   ## kolu geri çekme
 const THROW_AT := 0.3  ## mızrak elden çıkar
 const ATTACK_LEN := 0.55
@@ -383,7 +384,7 @@ func _physics_process(delta: float) -> void:
 	var v := torso.linear_velocity
 	var hv := Vector3(v.x, 0, v.z)
 	var mi := Vector3(move_input.x, 0, move_input.z).limit_length(1.0)
-	var desired := mi * MOVE_SPEED
+	var desired := mi * MOVE_SPEED * pace
 	stun = maxf(0.0, stun - delta)
 	var acc := (desired - hv) * (9.0 if grounded else 2.0) * (0.06 if stun > 0.0 else 1.0)
 	torso.apply_force(acc * torso.mass, torso.global_basis.y * 0.2)

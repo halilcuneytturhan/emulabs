@@ -111,8 +111,7 @@ func _start() -> void:
 
 func _update_score() -> void:
 	var left := fighters.size() - _out.size()
-	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info(Tr.t("KALAN %d") % left)
+	hud.set_stats("KALAN", str(left), "ELENEN", str(_out.size()))
 
 
 func _on_jump() -> void:
@@ -229,7 +228,7 @@ func _run_ai(f: Fighter, delta: float) -> void:
 	# Şiş yaklaşıyorsa zıpla
 	if f.grounded and _bar_near(f, _speed * 0.28) and not st.get("decided", false):
 		st.decided = true
-		if _rng.randf() < st.skill:
+		if _rng.randf() < st.skill + Profile.bot(-0.14, 0.0, 0.04):
 			f.jump_requested = true
 	elif not _bar_near(f, _speed * 0.28):
 		st.decided = false

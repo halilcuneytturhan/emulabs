@@ -125,6 +125,14 @@ func show_menu() -> void:
 	_swap(m)
 
 
+## Oyundan mağazaya: emote paketi orada, elmasın nasıl kazanıldığı da yazıyor.
+func _show_shop() -> void:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	show_menu()
+	current._open_shop.call_deferred("emote")
+
+
 func _on_play(look_index: int, id: String) -> void:
 	_look = look_index
 	if id.begins_with("lobby"):
@@ -216,6 +224,8 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	_game_t0 = Time.get_ticks_msec()
+	# Online ve arkadaş odalarında herkes aynı (orta) botlarla oynar
+	Profile.play_level = Profile.bot_level if _room.is_empty() or not party else 1
 	if MiniGames.DUEL_MODES.has(id):
 		start_duel(look_index, id, autopilot)
 		current.party = party
@@ -228,6 +238,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.game_id = id
 	g.party = party
 	g.exit_to_menu.connect(show_menu)
+	g.exit_to_shop.connect(_show_shop)
 	g.finished.connect(_on_finished)
 	g.replay.connect(func(): start_game(look_index, id, autopilot))
 	_swap(g)
@@ -357,6 +368,7 @@ func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> voi
 	d.enemy_look = _pick_other(look_index)
 	d.autopilot = autopilot
 	d.exit_to_menu.connect(show_menu)
+	d.exit_to_shop.connect(_show_shop)
 	_swap(d)
 	d.replay.connect(func(): start_game(look_index, mode_id, autopilot))
 
