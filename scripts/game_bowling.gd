@@ -133,7 +133,7 @@ func _begin_turn() -> void:
 	state = "aim"
 	_st_t = 0.0
 	_marker.visible = true
-	_plan = {"aim": _rng.randfn(0.0, 0.8), "power": _rng.randf_range(0.7, 1.0), "t1": _rng.randf_range(0.9, 1.5), "t2": _rng.randf_range(0.5, 0.9)}
+	_plan = {"aim": _rng.randfn(0.0, Profile.bot(1.5, 0.8, 0.45)), "power": _rng.randf_range(0.7, 1.0), "t1": _rng.randf_range(0.9, 1.5), "t2": _rng.randf_range(0.5, 0.9)}
 	if turn % PLAYERS == 0 and not autopilot:
 		hud.toast("Sıra sende! Dokun, nişanı kilitle.")
 	_update_hud()

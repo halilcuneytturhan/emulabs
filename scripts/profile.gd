@@ -27,6 +27,8 @@ static var trophies := 0
 static var clan := {}             ## {name, tag, icon, color, code}
 static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
+static var bot_level := 1         ## bot zorluğu: 0 kolay, 1 orta, 2 zor
+static var play_level := 1        ## o anki oyunda geçerli zorluk (online odalarda hep orta)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
 static var plus := false          ## EmuLabs Plus üyesi mi (App Store'dan doğrulanır, bkz. Iap)
 static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
@@ -70,6 +72,7 @@ static func load_data() -> void:
 	free_day = cfg.get_value("p", "free_day", free_day)
 	free_used = cfg.get_value("p", "free_used", free_used)
 	lang = cfg.get_value("p", "lang", lang)
+	bot_level = clampi(int(cfg.get_value("p", "bot_level", bot_level)), 0, 2)
 
 
 static func save() -> bool:
@@ -100,7 +103,13 @@ static func save() -> bool:
 	cfg.set_value("p", "ad_parties", ad_parties)
 	cfg.set_value("p", "free_day", free_day)
 	cfg.set_value("p", "free_used", free_used)
+	cfg.set_value("p", "bot_level", bot_level)
 	return cfg.save(PATH) == OK
+
+
+## Botun o anki zorluğa göre kullanacağı değer.
+static func bot(easy: float, mid: float, hard: float) -> float:
+	return [easy, mid, hard][play_level]
 
 
 static func add_diamonds(n: int) -> void:

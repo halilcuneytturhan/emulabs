@@ -374,6 +374,68 @@ static func modal(parent: Control, title: String, accent := SKY) -> VBoxContaine
 	return v
 
 
+## "Elmas yetmiyor" penceresi: fiyat, eldeki elmas, kalan miktar ve ne yapılacağı.
+## Dönen düğüm pencerenin perdesidir; silinince pencere kapanır.
+static func gem_short(parent: Control, price: int, go_text: String, go_icon: String, go: Callable,
+		back_text: String, warn := "") -> Control:
+	var v := modal(parent, "Elmas yetmiyor", SKY)
+	v.add_theme_constant_override("separation", 14)
+	var dim: Control = v.get_meta("dim")
+	var have := Profile.diamonds
+	var soft := NAVY.lerp(KNIT, 0.35)
+	var p := PanelContainer.new()
+	var st := box(Color("f6efe2"), 26, 0, Color("e2d6c0"))
+	st.set_border_width_all(2)
+	st.set_content_margin_all(20)
+	p.add_theme_stylebox_override("panel", st)
+	v.add_child(p)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	p.add_child(row)
+	row.add_child(Icons.View.new("gem", 92, SKY))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 6)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(label(Tr.t("%d elmas daha lazım") % maxi(price - have, 0), 32, NAVY, false))
+	var bar := ProgressBar.new()
+	bar.max_value = price
+	bar.value = have
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(440, 18)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for q in [["background", Color("e2d6c0")], ["fill", SKY]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = q[1]
+		b.set_corner_radius_all(9)
+		bar.add_theme_stylebox_override(q[0], b)
+	col.add_child(bar)
+	col.add_child(label(Tr.t("Sende %d  ·  Fiyatı %d") % [have, price], 22, soft, false))
+	var m := MiniGames.MEDAL_REWARD
+	var tip := label(Tr.t("Oyunlarda madalya kazandıkça elmas alırsın: altın %d, gümüş %d, bronz %d.") % [m[0], m[1], m[2]], 22, NAVY, false)
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(590, 0)
+	v.add_child(tip)
+	if warn != "":
+		var w := label(warn, 20, soft, false)
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.custom_minimum_size = Vector2(590, 0)
+		v.add_child(w)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 14)
+	v.add_child(btns)
+	var back := button(back_text, Color("efe6d6"), NAVY, "", "", 26)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(dim.queue_free)
+	btns.add_child(back)
+	var ok := button(go_text, GREEN, Color.WHITE, "", go_icon, 26)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ok.pressed.connect(go)
+	btns.add_child(ok)
+	return dim
+
+
 ## Ekranın altında kısa süreli bilgi balonu.
 static func toast(parent: Node, text: String) -> void:
 	var p := PanelContainer.new()

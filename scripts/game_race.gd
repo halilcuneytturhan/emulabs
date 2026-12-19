@@ -171,7 +171,7 @@ func _start() -> void:
 		var heading := (_point(s0 + 1.0) - _point(s0)).normalized()
 		karts.append({"node": n, "look": looks[i], "pos": pos, "dir": heading, "speed": 0.0,
 			"last_s": s0, "progress": -(_total - s0), "turbo": 0.0, "turbo_cd": 0.0,
-			"lane": lane, "skill": [1.0, 1.0, 0.96][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
+			"lane": lane, "skill": [1.0, 1.0, 0.96][i] + (Profile.bot(-0.08, 0.0, 0.03) if i > 0 else 0.0), "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
 		if i == 0:
 			var tg := Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR)
@@ -295,8 +295,7 @@ func _rank(k: Dictionary) -> int:
 func _update_hud() -> void:
 	var me: Dictionary = karts[0]
 	var lap := clampi(int(floor(me.progress / _total)) + 1, 1, LAPS)
-	hud.set_info(Tr.t("TUR %d/%d   ·   SIRA %d/3") % [lap, LAPS, _rank(me)])
-	hud.set_score(lap, _rank(me))
+	hud.set_stats("TUR", "%d/%d" % [lap, LAPS], "SIRA", "%d/%d" % [_rank(me), karts.size()])
 
 
 func _on_finish(k: Dictionary) -> void:

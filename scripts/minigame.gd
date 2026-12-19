@@ -4,6 +4,7 @@ extends Node3D
 ## joystick/klavye, HUD, bitiş ve parti akışı (finished sinyali).
 
 signal exit_to_menu
+signal exit_to_shop
 signal finished(player_won: bool)
 signal replay
 
@@ -47,9 +48,10 @@ func _ready() -> void:
 			hud.refresh_shop()
 			hud.toast("Piksel emote paketi açıldı!")
 		else:
-			hud.toast(Tr.t("Yeterli elmas yok (%d / %d)") % [Profile.diamonds, Profile.EMOTE_PACK_PRICE]))
+			hud.show_gem_short(Profile.EMOTE_PACK_PRICE))
 	hud.jump_pressed.connect(func(): if phase == Phase.PLAY: _on_jump())
 	hud.attack_pressed.connect(func(): if phase == Phase.PLAY: _on_action())
+	hud.shop_requested.connect(func(): exit_to_shop.emit())
 	hud.restart_pressed.connect(func(): replay.emit())
 	hud.menu_pressed.connect(func():
 		Engine.time_scale = 1.0

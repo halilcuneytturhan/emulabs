@@ -113,8 +113,7 @@ func _alive() -> Array:
 
 func _update_score() -> void:
 	var left := _alive().size()
-	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info(Tr.t("KALAN %d   ·   İP HIZI %.1f") % [left, 1.0 / _period() * 2.0])
+	hud.set_stats("KALAN", "%d/%d" % [left, fighters.size()], "İP HIZI", "%.1f" % (1.0 / _period() * 2.0))
 
 
 func _period() -> float:
@@ -160,7 +159,7 @@ func _tick(delta: float) -> void:
 			# Yeni tur: zamanlama ve hata payı yenilenir
 			st.armed = true
 			st.jump_at = _rng.randf_range(0.3, 0.62)
-			st.skip = _rng.randf() < clampf((_passes - 3) * 0.045, 0.0, 0.55)
+			st.skip = _rng.randf() < clampf((_passes - 3) * 0.045, 0.0, 0.55) * Profile.bot(1.7, 1.0, 0.5)
 	# İp yere değdi mi? (θ = π geçişi)
 	if prev < PI and cur >= PI:
 		_passes += 1

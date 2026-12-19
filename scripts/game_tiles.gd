@@ -79,8 +79,7 @@ func _update_score() -> void:
 	for f in fighters:
 		if not _out.has(f):
 			left += 1
-	hud.set_score(0 if _out.has(fighters[0]) else 1, left)
-	hud.set_info(Tr.t("KALAN %d") % left)
+	hud.set_stats("KALAN", str(left), "ELENEN", str(_out.size()))
 
 
 func _on_jump() -> void:
@@ -191,7 +190,7 @@ func _run_ai(f: Fighter, delta: float) -> void:
 	var to: Vector3 = st.goal - f.center()
 	to.y = 0
 	if st.think <= 0.0 or to.length() < 0.6:
-		st.think = _rng.randf_range(0.5, 1.2)
+		st.think = _rng.randf_range(0.5, 1.2) * Profile.bot(1.7, 1.0, 0.8)
 		st.goal = _pick_goal(f)
 		to = st.goal - f.center()
 		to.y = 0

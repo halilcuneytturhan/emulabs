@@ -98,8 +98,7 @@ func _alive() -> Array:
 
 func _update_hud() -> void:
 	var suspects := _alive().size() - 1
-	hud.set_score(guesses, suspects)
-	hud.set_info(Tr.t("HAK %d   ·   ŞÜPHELİ %d") % [guesses, suspects])
+	hud.set_stats("HAK", str(guesses), "ŞÜPHELİ", str(suspects))
 
 
 func _on_jump() -> void:
@@ -245,7 +244,7 @@ func _cut(k: Fighter, v: Fighter) -> void:
 	for j in 6:
 		Plush.add_mesh(pile, Plush.sphere(_rng.randf_range(0.25, 0.45)), Plush.wool(v.look.color, 14.0),
 			Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)))
-	_kill_cd = _rng.randf_range(12.0, 18.0)
+	_kill_cd = _rng.randf_range(12.0, 18.0) * Profile.bot(1.35, 1.0, 0.75)
 	_trail_t = 6.0
 	_update_hud()
 	if v == fighters[0]:

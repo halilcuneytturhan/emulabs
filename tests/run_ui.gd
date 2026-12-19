@@ -66,6 +66,7 @@ func _run() -> void:
 					var right: float = box.end.x - last.get_global_rect().end.x
 					check(absf(left - right) <= 2.0 and left >= 6.0, "%s: kupa kartı ortalı değil %.0f/%.0f" % [tag, left, right])
 			await _modals(m, tag)
+			await _gems(m, tag)
 			await _hud(tag)
 			await _pause(tag)
 			m._open_shop("hat")
@@ -112,12 +113,23 @@ func _modals(m, tag: String) -> void:
 		_rows(dim, fn + " " + tag)
 		if fn == "_open_picker":
 			var cards: Array = dim.find_children("*", "GridContainer", true, false)[0].get_children()
-			check(cards.size() == MiniGames.LIST.size(), tag + ": oyun kartı eksik")
+			check(cards.size() == MiniGames.LIST.size() + 1, tag + ": oyun kartı eksik (rastgele + oyunlar)")
+			_levels(dim, tag)
 			for c in cards:
 				for l in c.find_children("*", "Label", true, false):
 					check(c.get_global_rect().encloses(l.get_global_rect()), "%s: oyun kartından yazı taşıyor: %s" % [tag, l.text])
 			for g in MiniGames.LIST:
 				check(m.GAME_KINDS.filter(func(k): return g.id in k[2]).size() == 1, "oyun tek bir türde değil: " + g.id)
+		if fn == "_open_modes":
+			for c in dim.find_children("*", "Button", true, false):
+				for l in c.find_children("*", "Label", true, false):
+					check(c.get_global_rect().grow(-10.0).encloses(l.get_global_rect()), "%s: oynama kartından yazı taşıyor: %s" % [tag, l.text])
+					check(l.get_visible_line_count() >= l.get_line_count(), "%s: oynama kartında yazı kesik: %s" % [tag, l.text])
+				for iv in c.find_children("*", "Control", true, false).filter(func(x): return x is Icons.View):
+					var head: Rect2 = iv.get_parent().get_parent().get_global_rect()
+					check(head.grow(-12.0).encloses(iv.get_global_rect()), tag + ": oynama kartının simgesi kenara yapışık")
+		if fn == "_open_settings":
+			await _privacy(dim, tag, vs)
 		if fn == "_open_profile":
 			_profile_name(dim, tag)
 		dim.free()
@@ -156,6 +168,82 @@ func _plus(m, tag: String) -> void:
 	dim.free()
 
 
+## Bot seviyesi düğmeleri seçimi kaydeder.
+func _levels(dim: Control, tag: String) -> void:
+	var old := Profile.bot_level
+	var b: Array = dim.find_children("*", "Button", true, false).filter(func(x): return x.text in ["Kolay", "Orta", "Zor"])
+	check(b.size() == 3, tag + ": bot seviyesi düğmeleri eksik")
+	for i in b.size():
+		b[i].pressed.emit()
+		check(Profile.bot_level == i, tag + ": bot seviyesi seçilmedi")
+	Profile.bot_level = old
+	Profile.save()
+
+
+## Gizlilik kartı kapalı başlar, dokununca açılır ve pencere yine ekrana sığar.
+func _privacy(dim: Control, tag: String, vs: Vector2) -> void:
+	var t: Label = dim.find_children("*", "Label", true, false).filter(func(l): return l.text == "Gizlilik ve koşullar")[0]
+	var head: Control = t.get_parent()
+	var body: Control = head.get_parent().get_child(1)
+	check(not body.visible, tag + ": gizlilik kartı açık başlıyor")
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	head.gui_input.emit(e)
+	await _frames(3)
+	check(body.visible, tag + ": gizlilik kartı açılmadı")
+	var r: Rect2 = dim.get_child(0).get_global_rect()
+	check(Rect2(Vector2.ZERO, vs).encloses(r), "%s: gizlilik açılınca ayarlar ekrana sığmıyor %s" % [tag, r])
+	check(dim.find_children("*", "Label", true, false).any(func(l): return l.text == "Online verilerimi sil"), tag + ": veri silme düğmesi yok")
+
+
+## Elmas yetmeyince: oyunda durup mağazaya götürür, mağazada oynamaya.
+func _gems(m, tag: String) -> void:
+	var vs := root.get_visible_rect()
+	var old := Profile.diamonds
+	Profile.diamonds = 5
+	var h = load("res://scripts/hud.gd").new()
+	root.add_child(h)
+	h.setup(Plush.LOOKS[0], Plush.LOOKS[1], "x")
+	var got := []
+	h.shop_requested.connect(func(): got.append(1))
+	for press in ["OYUNA DÖN", "MAĞAZAYA GİT"]:
+		h.show_gem_short(200)
+		await create_timer(0.3).timeout
+		check(paused, tag + ": elmas penceresinde oyun durmadı")
+		check(vs.encloses(h._gem_layer.get_child(0).get_child(0).get_global_rect()), tag + ": elmas penceresi taşıyor")
+		_press(h._gem_layer, press)
+		await _frames(3)
+		check(not paused, tag + ": elmas penceresi kapanınca oyun devam etmedi")
+	check(got.size() == 1, tag + ": mağazaya gitme isteği gelmedi")
+	h.free()
+	m._open_shop("hat")
+	await _frames(3)
+	var shop = m.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("_set_tab"))[0]
+	shop._select("tac")
+	shop._on_action()
+	await _frames(3)
+	check(Profile.diamonds == 5, tag + ": elmas yetmeden alındı")
+	_press(m._ui, "OYNA VE KAZAN")
+	await _frames(3)
+	var left: Array = m._ui.get_children().filter(func(c): return c is ColorRect)
+	check(left.size() == 1 and left[0].find_children("*", "Label", true, false).any(func(l): return l.text == "Nasıl oynamak istersin?"), tag + ": mağazadan oynama ekranı açılmadı")
+	for d in left:
+		d.free()
+	Profile.diamonds = old
+	Profile.save()
+
+
+func _press(n: Node, text: String) -> void:
+	var hit := n.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("title") and b.get_meta("title").text == text)
+	check(hit.size() == 1, "düğme yok: " + text)
+	if hit.size() == 1:
+		hit[0].pressed.emit()
+
+
+const STATS := [["SAKLANAN", "4", "YAKALANAN", "0"], ["TUR", "2/3", "SIRA", "3/3"], ["HAK", "3", "ŞÜPHELİ", "5"], ["KALAN", "4/4", "İP HIZI", "1.7"]]
+
+
 ## Oyun içi kartlar ortadaki skor tablosuna ve birbirine binmemeli.
 func _hud(tag: String) -> void:
 	for i in Plush.LOOKS.size():
@@ -168,9 +256,20 @@ func _hud(tag: String) -> void:
 		var chips: Array = h.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("hearts"))
 		var a: Rect2 = chips[0].get_global_rect()
 		var b: Rect2 = chips[1].get_global_rect()
-		var board: Rect2 = h._score_p.get_meta("panel").get_parent().get_global_rect()
+		var frame: Control = h._score_p.get_meta("panel").get_parent().get_parent()
+		var board: Rect2 = frame.get_global_rect()
+		check(board.encloses(h._time_bar.get_parent().get_global_rect()), tag + ": süre çubuğu tabeladan taşıyor")
+		check(not h._info_pill.visible, tag + ": boş bilgi hapı görünüyor")
 		check(a.end.x < board.position.x and b.position.x > board.end.x, tag + ": oyuncu kartı skor tablosuna biniyor")
 		check(a.size.y >= 66.0 and a.end.y < 180.0, "%s: oyuncu kartı boyu %s" % [tag, a])
+		for st in STATS:
+			h.set_stats(st[0], st[1], st[2], st[3])
+			h.set_timer(59.0)
+			h.set_info("AVCI SAYIYOR")
+			await _frames(2)
+			board = frame.get_global_rect()
+			check(a.end.x < board.position.x and b.position.x > board.end.x, "%s: %s tabelası oyuncu kartına biniyor %s %s %s" % [tag, st[0], a, board, b])
+			check(not board.intersects(h._info_pill.get_global_rect()), tag + ": bilgi hapı tabelaya biniyor")
 		h.free()
 
 

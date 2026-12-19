@@ -159,8 +159,7 @@ func _rank(f: Fighter) -> int:
 func _update_hud() -> void:
 	var p := fighters[0]
 	var prog := clampf(-p.center().z / -FINISH_Z, 0.0, 1.0)
-	hud.set_info(Tr.t("SIRA %d/4   ·   %%%d") % [_rank(p), int(prog * 100)])
-	hud.set_score(_rank(p), 4)
+	hud.set_stats("SIRA", "%d/4" % _rank(p), "YOL", "%%%d" % int(prog * 100))
 
 
 func _tick(delta: float) -> void:
@@ -263,6 +262,7 @@ func _hazards(f: Fighter) -> void:
 
 
 func _run_ai(f: Fighter, delta: float) -> void:
+	f.pace = Profile.bot(0.86, 1.0, 1.07)
 	var st: Dictionary = _ai[f.look.name]
 	var c := f.center()
 	var target := Vector3(st.lane, 0, c.z - 6.0)

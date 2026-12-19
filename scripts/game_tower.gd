@@ -180,7 +180,7 @@ func _update_hud() -> void:
 		if f != p and not _out.has(f):
 			best = maxi(best, _height_step(f))
 	hud.set_score(my, best)
-	hud.set_info(Tr.t("BASAMAK %d/%d   ·   KALAN %d") % [my, STEPS, fighters.size() - _out.size()])
+	hud.set_info(Tr.t("HEDEF %d. BASAMAK  ·  KALAN %d") % [STEPS, fighters.size() - _out.size()])
 
 
 func _tick(delta: float) -> void:
@@ -244,6 +244,7 @@ func _bar_check(f: Fighter) -> void:
 
 
 func _run_ai(f: Fighter, delta: float) -> void:
+	f.pace = Profile.bot(0.86, 1.0, 1.07)
 	var st: Dictionary = _ai[f]
 	st.cd = maxf(0.0, st.cd - delta)
 	var c := f.center()
@@ -289,7 +290,7 @@ func _run_ai(f: Fighter, delta: float) -> void:
 				var along := Vector3(cos(ang), 0, -sin(ang))
 				var perp := local - along * local.dot(along)
 				perp.y = 0
-				if perp.length() < 1.0 and _rng.randf() < st.skill:
+				if perp.length() < 1.0 and _rng.randf() < st.skill * Profile.bot(0.6, 1.0, 1.0):
 					f.jump_requested = true
 					st.cd = 0.8
 

@@ -213,7 +213,7 @@ func _tick(delta: float) -> void:
 			# Bot: bloğun kule üstünde olduğu anı kollar
 			if t != towers[0] or autopilot:
 				var off := absf(_crane_x(t) - t.x)
-				var tol := 0.1 + t.skill * 0.55
+				var tol := (0.1 + t.skill * 0.55) * Profile.bot(1.5, 1.0, 0.65)
 				if off < tol and _rng.randf() < 0.1:
 					_drop(t)
 	if int(_t * 10.0) % 2 == 0:

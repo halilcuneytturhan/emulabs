@@ -365,10 +365,10 @@ class _Badge extends Control:
 
 	func _draw() -> void:
 		var c := size / 2.0
-		draw_circle(c + Vector2(0, 4), size.x * 0.5, Color(0, 0, 0, 0.16))
-		draw_circle(c, size.x * 0.5, accent.darkened(0.15))
-		draw_circle(c, size.x * 0.44, accent)
-		draw_circle(c - Vector2(0, size.y * 0.14), size.x * 0.3, Color(1, 1, 1, 0.16))
+		draw_circle(c + Vector2(0, 4), size.x * 0.5, Color(0, 0, 0, 0.16), true, -1.0, true)
+		draw_circle(c, size.x * 0.5, accent.darkened(0.15), true, -1.0, true)
+		draw_circle(c, size.x * 0.44, accent, true, -1.0, true)
+		draw_circle(c - Vector2(0, size.y * 0.14), size.x * 0.3, Color(1, 1, 1, 0.16), true, -1.0, true)
 		Icons.draw(self, icon, c, size.x * 0.46, Color.WHITE)
 
 
@@ -411,6 +411,6 @@ class _Medal extends Control:
 		if earned:
 			var q := c + Vector2(size.x * 0.32, size.y * 0.3)
 			var r := size.x * 0.15
-			draw_circle(q, r * 1.15, Color.WHITE)
-			draw_circle(q, r, UI.GREEN)
+			draw_circle(q, r * 1.15, Color.WHITE, true, -1.0, true)
+			draw_circle(q, r, UI.GREEN, true, -1.0, true)
 			draw_polyline(PackedVector2Array([q + Vector2(-r * 0.45, 0), q + Vector2(-r * 0.1, r * 0.38), q + Vector2(r * 0.5, -r * 0.35)]), Color.WHITE, r * 0.3, true)

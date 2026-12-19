@@ -48,14 +48,14 @@ func _draw() -> void:
 				r *= lerpf(0.6, 1.0, ease(_pop, -2.0))
 			# Parıltı
 			for k in 4:
-				draw_circle(c, r + 10 + k * 6, Color(1, 0.85, 0.35, 0.10 - k * 0.02))
+				draw_circle(c, r + 10 + k * 6, Color(1, 0.85, 0.35, 0.10 - k * 0.02), true, -1.0, true)
 		# Madalyon: lacivert dış, altın/gümüş halka, renkli iç
-		draw_circle(c + Vector2(0, 5), r + 6, Color(0, 0, 0, 0.3))
-		draw_circle(c, r + 6, UI.NAVY)
+		draw_circle(c + Vector2(0, 5), r + 6, Color(0, 0, 0, 0.3), true, -1.0, true)
+		draw_circle(c, r + 6, UI.NAVY, true, -1.0, true)
 		var ring := Color("f7b733") if (finished or is_cur) else Color(0.75, 0.75, 0.85)
-		draw_circle(c, r + 2, ring)
+		draw_circle(c, r + 2, ring, true, -1.0, true)
 		var inner: Color = g.color if has_game else Color(0.32, 0.29, 0.5)
-		draw_circle(c, r - 4, inner)
+		draw_circle(c, r - 4, inner, true, -1.0, true)
 		draw_arc(c, r - 9, PI * 1.1, PI * 1.9, 20, Color(1, 1, 1, 0.35), 4.0, true)
 		if has_game:
 			Icons.draw(self, g.icon, c, r * 1.0, Color.WHITE)
@@ -68,8 +68,8 @@ func _draw() -> void:
 		if finished:
 			var won: bool = results[i]
 			var bc := c + Vector2(r * 0.72, -r * 0.72)
-			draw_circle(bc, 15, Color.WHITE)
-			draw_circle(bc, 12, UI.GREEN if won else Color("e5566b"))
+			draw_circle(bc, 15, Color.WHITE, true, -1.0, true)
+			draw_circle(bc, 12, UI.GREEN if won else Color("e5566b"), true, -1.0, true)
 			if won:
 				draw_polyline(PackedVector2Array([bc + Vector2(-6, 0), bc + Vector2(-1, 5), bc + Vector2(7, -5)]), Color.WHITE, 3.5, true)
 			else:

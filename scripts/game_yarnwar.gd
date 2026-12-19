@@ -106,7 +106,7 @@ func _throw(f: Fighter) -> void:
 	var tgt := _enemy_of(f)
 	if tgt == null:
 		return
-	_cd[f] = 1.05 if f == fighters[0] else _rng.randf_range(1.1, 1.7)
+	_cd[f] = 1.05 if f == fighters[0] else _rng.randf_range(1.1, 1.7) * Profile.bot(1.5, 1.0, 0.75)
 	var origin := f.center() + Vector3(0, 0.7, 0) + (tgt.center() - f.center()).normalized() * Vector3(1, 0, 1) * 0.9
 	var d := tgt.center() - origin
 	d.y = 0
@@ -115,7 +115,7 @@ func _throw(f: Fighter) -> void:
 	lead.y = 0
 	var aim := tgt.center() + lead
 	# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli.
-	var spread := (0.55 if f == fighters[0] else 0.9) * spread_scale
+	var spread := (0.55 if f == fighters[0] else Profile.bot(1.5, 0.9, 0.6)) * spread_scale
 	aim += Vector3(_rng.randfn(0.0, spread * 0.85), 0, _rng.randfn(0.0, spread))
 	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	var delta := aim - origin
@@ -174,7 +174,7 @@ func _totals() -> Array:
 func _update_hud() -> void:
 	var t := _totals()
 	hud.set_score(t[0], t[1])
-	hud.set_info(Tr.t("CANIN %d   ·   TAKIM %d  -  %d") % [hp[fighters[0]], t[0], t[1]])
+	hud.set_info(Tr.t("CANIN %d") % hp[fighters[0]])
 
 
 func _tick(delta: float) -> void:

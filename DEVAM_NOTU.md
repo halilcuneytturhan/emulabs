@@ -90,9 +90,33 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Lobi yenilendi (`lobby.gd`): oyuncu kartları, geri sayım, kod kutuları + kopyala, hata ekranı (tekrar dene / botlarla oyna),
   sahibi kaybolan odadan 25 sn sonra kendi odasına geçer. Testler sahte sunucuyla; **canlı sunucuda denenmedi**.
 - Oyunlarda oyuncu her zaman MAVİ, rakip KIRMIZI; baş üstünde "SEN" yazar (`Fighter.tag`), skor altında kim olduğu (`hud.set_sides`).
+- Mağaza ürünleri artık `scripts/item_art.gd` içinde SVG olarak yazılıyor ve yüksek çözünürlükte resme çevriliyor (eski çizimin kenarları
+  yumuşatılmıyordu; Compatibility çizicide 2B MSAA yok). Yeni ürün türü: `_hat/_glasses/...` içine şekil, `_ItemIcon.bounds` içine ölçü.
+- Ana sayfa: karakter %18 büyüdü (`SHOW_SCALE`), minder indi. "Nasıl oynamak istersin" üç büyük kart (`_mode_card`).
+- Botlara karşı: Oyun Seç penceresi açılır; ilk kart "Rastgele" (3 oyunluk parti), üstte bot seviyesi Kolay/Orta/Zor (`Profile.bot_level`).
+  Oyunlar `Profile.bot(kolay, orta, zor)` ile okur; orta = eski denge. Online ve arkadaş odalarında hep orta (`Profile.play_level`).
+  **Kolay/Zor değerleri oynanarak denenmedi.**
+- Elmas yetmezse `UI.gem_short` penceresi: oyunda duraklatıp mağazaya, mağazada oynama ekranına götürür.
+- Ayarlar: gizlilik kartı dokununca açılır; "Online verilerimi sil" artık online kapalıyken de görünür (silinecek veri olmadığını söyler).
+- Oyun içi üst çubuk yenilendi: tek tabela, süre çubuğu içinde, ek bilgi altta hap. Karşılıklı skor olmayan oyunlar `hud.set_stats` kullanır
+  (TUR 2/3 · SIRA 3/3 gibi adlı kutular).
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
+
+### 2026-12-19 — Reklam, üyelik, elmas satışı (telefonda DENENMEDİ)
+- `scripts/ads.gd` (AdMob, Poing eklentisi 5.1.0 `addons/admob`): ödüllü = parti sonu (birinci +100, diğer +50) ve mağazada
+  bedava 50 elmas (günde 5). Geçiş = parti bitince ve 3 tek oyunda bir, en az 3 dk arayla; ilk partide, oyun içinde, lobide yok.
+- `scripts/iap.gd` (StoreKit 2, hrk4649/godot_ios_plugin_iap 0.5.0): ürün kimlikleri `emulabs_plus_weekly|monthly|yearly`,
+  `emulabs_gems_500|1200|3000|7000`. Fiyatlar App Store'dan okunur. `scripts/plus_ui.gd` üyelik penceresi. Mağazada "Elmas" sekmesi
+  yalnız satın alma olan cihazda (iPhone) görünür. Plus üyesi ödülleri reklamsız alır.
+- Elmaslar yalnız cihazda: uygulama silinirse parayla alınan da gider (mağazada ve koşullarda yazıyor).
+- Codemagic: `emulabs_yayin` grubuna `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` **zorunlu**, yoksa build durur.
+  Kimlikler gelmeden deneme için `ADMOB_TEST=1` (App Store'a gönderirken silinir). Satın alma eklentisi Godot 4.7.2 ile kaynaktan derlenir
+  (hazır paketi 4.8 için). Bu adımlar Codemagic'te henüz çalıştırılmadı.
+- AdMob panelinde GDPR ve IDFA mesajları yayınlanmazsa izin durumu belli olmaz, reklam çıkmaz.
+- `docs/privacy.html` ve `docs/terms.html` güncellendi; **canlı siteye henüz konmadı**.
+- App Store Connect: Paid Apps sözleşmesi + banka/vergi, 3 abonelik (tek grup) ve 4 sarf malzemesi (consumable), ilk gönderimde sürüme eklenmeli.
 
 ## Açık işler (sırayla)
 
@@ -126,10 +150,10 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - **Uygulama adı: EmuLabs** (karar 2026-12-19; eski ad "EMU Mini Oyunlar"). Paket kimliği aynı: `com.emulabs.minioyunlar`.
 
 - Push yalnızca kullanıcı isteyince. Gizli anahtarları (service_role, Apple, imza) kullanıcı girer.
-- Gerçek parayla satış yok; elmaslar oyunla kazanılır. Analitik yok.
+- **Gerçek parayla satış (karar 2026-12-19, eski "satış yok" kararının yerine):** elmas paketleri + EmuLabs Plus (haftalık/aylık/yıllık, reklamsız). Analitik yok.
 - **Reklam (karar 2026-12-18): Google AdMob, kişiselleştirilmiş (ATT izniyle), ödüllü + geçiş reklamı.**
   Metinler buna göre güncellendi (docs/privacy.html, docs/terms.html, menu.gd Ayarlar gizlilik yazısı).
-  Kod henüz yazılmadı. Gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),
+  Kod 2026-12-19'da yazıldı (bkz. Yapılanlar, "Reklam, üyelik, elmas satışı"). İlk plandaki gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),
   GADApplicationIdentifier + SKAdNetworkItems Info.plist, Google UMP (AB/UK izni), Codemagic'e gerçek
   AdMob kimlikleri (emulabs_yayin), test kimliğiyle yayına çıkmama kontrolü (EmuAstro yaml'ı gibi).
   App Privacy: Device ID + Advertising Data = Third-Party Advertising, takip EVET; Coarse Location,

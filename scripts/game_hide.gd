@@ -230,8 +230,8 @@ func _update_hud() -> void:
 	for f in hiders:
 		if not _caught.has(f):
 			left += 1
-	hud.set_score(left, _caught.size())
-	hud.set_info(Tr.t("SAKLANAN %d   ·   AVCI %s") % [left, Tr.t("SAYIYOR") if _t < COUNT_SECS else Tr.t("AVDA")])
+	hud.set_stats("SAKLANAN", str(left), "YAKALANAN", str(_caught.size()))
+	hud.set_info("AVCI SAYIYOR" if _t < COUNT_SECS else "AVCI AVDA")
 
 
 func _tick(delta: float) -> void:
@@ -296,7 +296,7 @@ func _seeker_ai(delta: float) -> void:
 		var in_view := d < 9.0 and (d < 3.0 or seeker.face_dir.dot(to.normalized()) > 0.35)
 		if in_view:
 			_seen[f] = _seen.get(f, 0.0) + delta
-			if _seen[f] > (0.9 if d > 4.0 else 0.35):
+			if _seen[f] > (0.9 if d > 4.0 else 0.35) * Profile.bot(1.5, 1.0, 0.7):
 				_catch(f)
 				return
 			_s_target = {"pos": f.center(), "hider": f}
@@ -316,7 +316,7 @@ func _seeker_ai(delta: float) -> void:
 			if q.has("prop") and _checked.has(q.prop):
 				w *= 0.15
 			elif q.has("hider"):
-				w *= 3.0   # yeni beliren eşya dikkat çeker
+				w *= Profile.bot(1.8, 3.0, 4.5)   # yeni beliren eşya dikkat çeker
 			weights.append(w)
 		var sum := 0.0
 		for w in weights:

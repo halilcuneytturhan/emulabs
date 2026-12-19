@@ -239,6 +239,7 @@ func _tick(delta: float) -> void:
 
 
 func _run_ai(f: Fighter, delta: float) -> void:
+	f.pace = Profile.bot(0.86, 1.0, 1.07)
 	var st: Dictionary = _ai[f]
 	var c := f.center()
 	var mv := Vector3.ZERO

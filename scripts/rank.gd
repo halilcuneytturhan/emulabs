@@ -62,19 +62,19 @@ class Badge extends Control:
 		var sh := PackedVector2Array()
 		for p in pts:
 			sh.append(p + Vector2(0, s * 0.05))
-		draw_colored_polygon(sh, Color(0, 0, 0, 0.25))
-		draw_colored_polygon(pts, UI.NAVY)
+		Icons._p(self, sh, Color(0, 0, 0, 0.25))
+		Icons._p(self, pts, UI.NAVY)
 		var inner := PackedVector2Array()
 		for p in pts:
 			inner.append(c + (p - c) * 0.82)
-		draw_colored_polygon(inner, col)
+		Icons._p(self, inner, col)
 		var hi := PackedVector2Array()
 		for p in inner:
 			hi.append(c + (p - c) * 0.62 + Vector2(0, -s * 0.04))
-		draw_colored_polygon(hi, col.lightened(0.25))
+		Icons._p(self, hi, col.lightened(0.25))
 		Icons.draw(self, t.icon, c + Vector2(0, -s * 0.02), s * 0.42, Color.WHITE)
 		# Lig basamağı: küçük yıldızlar
 		var n := Rank.tier_index(trophies) + 1
 		for i in n:
 			var p := c + Vector2((i - (n - 1) / 2.0) * s * 0.13, h * 0.62)
-			draw_circle(p, s * 0.045, Color("ffd34d"))
+			draw_circle(p, s * 0.045, Color("ffd34d"), true, -1.0, true)
