@@ -1419,6 +1419,11 @@ func _open_settings() -> void:
 		links.add_child(ab)
 	pv.add_child(links)
 	v.add_child(priv)
+	# Dil satırı gizlilik kartına yapışmasın; kart açılınca yer dar, boşluk kalkar
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 12
+	v.add_child(gap)
+	pv.visibility_changed.connect(func(): gap.visible = not pv.visible)
 	v.add_child(_lang_row())
 	var reset := UI.button("İlerlemeyi sıfırla", Color("e8dfcf"), UI.NAVY, "", "", 22)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
