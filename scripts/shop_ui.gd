@@ -43,14 +43,14 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_vp)
 	_build_preview_scene()
-	# Saat seçilince sağ altta büyük kadran detayı
+	# Saat seçilince sağ üstte büyük kadran detayı
 	_detail = _ItemIcon.new()
-	_detail.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_detail.offset_left = -130
-	_detail.offset_top = -130
-	_detail.offset_right = -8
-	_detail.offset_bottom = -8
-	_detail.zoom = 1.35
+	_detail.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_detail.offset_left = -98
+	_detail.offset_top = 10
+	_detail.offset_right = -10
+	_detail.offset_bottom = 98
+	_detail.framed = true
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail.visible = false
 	var holder := Control.new()
@@ -136,18 +136,19 @@ func _build_preview_scene() -> void:
 	rim.light_energy = 1.5
 	_vp.add_child(rim)
 	var ped := Node3D.new()
-	ped.position = Vector3(0, -1.65, 0)
+	ped.position = Vector3(0, -1.41, 0)   # peluşun ayaklarının hemen altı
 	_vp.add_child(ped)
-	Plush.add_mesh(ped, Plush.cylinder(1.2, 0.22), Plush.wool(UI.PAPER, 6.0, 0.4, 0.45))
+	Plush.add_mesh(ped, Plush.cylinder(0.98, 0.22), Plush.wool(UI.PAPER, 6.0, 0.4, 0.45))
 	var ring := TorusMesh.new()
-	ring.inner_radius = 1.12
-	ring.outer_radius = 1.3
+	ring.inner_radius = 0.9
+	ring.outer_radius = 1.06
 	Plush.add_mesh(ped, ring, Plush.wool(UI.PINK, 12.0, 0.4), Vector3(0, 0.1, 0))
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.position = Vector3(0, 0.45, 5.4)
+	# En uzun kulak + en yüksek şapka ve minderin tamamı kadrajda kalacak uzaklık
+	cam.position = Vector3(0, 0.7, 7.2)
 	_vp.add_child(cam)
-	cam.look_at(Vector3(0, 0.0, 0))
+	cam.look_at(Vector3(0, -0.08, 0))
 	_rebuild_plush()
 
 
@@ -221,7 +222,7 @@ func _first_locked() -> int:
 
 func _card_shell(brand_name: String, city: String, col: Color, accent: Color, sel: bool) -> Array:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(196, 222)
+	b.custom_minimum_size = Vector2(196, 234)
 	var st := UI.box(Color("fffdf8"), 22, 4, Color("e6dcc8"))
 	st.set_border_width_all(2)
 	st.border_color = UI.ORANGE if sel else Color("ece3d2")
@@ -232,11 +233,11 @@ func _card_shell(brand_name: String, city: String, col: Color, accent: Color, se
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 10
 	v.offset_right = -10
-	v.offset_top = 12
-	v.offset_bottom = -12
+	v.offset_top = 10
+	v.offset_bottom = -16   # alt dudak + boşluk
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 1)
 	b.add_child(v)
 	var bl := UI.label(brand_name if city == "" else "%s  ·  %s" % [brand_name, city.to_upper()], 11, col.lerp(Color("8a8070"), 0.3), false)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -255,7 +256,7 @@ func _item_card(it: Dictionary) -> Button:
 	var icon := _ItemIcon.new()
 	icon.item = it
 	icon.halo = Color(rar.color, 0.14)
-	icon.custom_minimum_size = Vector2(0, 96)
+	icon.custom_minimum_size = Vector2(0, 92)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
 	var nl := UI.label(it.name, 17, UI.NAVY, false)
@@ -301,10 +302,8 @@ func _price_row(price: int, owned: bool, worn: bool) -> Control:
 	if owned:
 		h.add_child(UI.label("ÜSTÜNDE" if worn else "SENİN", 18, UI.GREEN, false))
 		return h
-	var gem := Icons.View.new("gem", 22, UI.SKY)
-	gem.custom_minimum_size = Vector2(22, 22)
-	h.add_child(gem)
-	h.add_child(UI.label(str(price), 20, UI.NAVY, false))
+	h.add_child(Icons.View.new("gem", 30, UI.SKY))
+	h.add_child(UI.label(str(price), 22, UI.NAVY, false))
 	return h
 
 
@@ -407,17 +406,48 @@ func _on_action() -> void:
 ## Ürün ikonu: kategoriye göre çizilen vektör şekil.
 class _ItemIcon extends Control:
 	var item: Dictionary
-	var zoom := 1.0
+	var framed := false   ## altın çerçeveli büyük kadran
 	var halo := Color(0, 0, 0, 0)
 
+	## Çizimin merkeze göre kapladığı alan (aşağıdaki şekillerle aynı ölçüler).
+	static func bounds(it: Dictionary) -> Rect2:
+		var k := Shop.kind(it)
+		match it.slot:
+			"hat":
+				match k:
+					"tac": return Rect2(-48, -32, 96, 56)
+					"beyzbol": return Rect2(-44, -24, 100, 44)
+					"fotr": return Rect2(-58, -30, 116, 56)
+					"kasket": return Rect2(-60, -26, 104, 54)
+				return Rect2(-44, -42, 88, 68)
+			"glasses": return Rect2(-52, -22, 104, 44)
+			"necklace": return Rect2(-56, -24, 112, 60) if k != "inci" and k != "gerdanlik" else Rect2(-56, -24, 112, 48)
+			"watch": return Rect2(-38, -44, 76, 88)
+		return Rect2(-52, -60, 106, 86) if k == "bot" else Rect2(-52, -25, 106, 51)
+
+	## Şekli dairenin içine tam sığdıran ölçek (köşeleri bile taşmaz).
+	static func fit_scale(it: Dictionary, radius: float) -> float:
+		return radius * 0.92 / (bounds(it).size.length() / 2.0)
+
+	## Yarım daire kubbe (şapka tepesi).
+	func _dome(c: Vector2, r: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 25:
+			var a := PI + PI * i / 24.0
+			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		draw_colored_polygon(pts, col)
+
 	func _draw() -> void:
-		var c := size / 2.0
+		var mid := size / 2.0
+		var rad := minf(size.x, size.y) * 0.5
 		if halo.a > 0.0:
-			draw_circle(c, minf(size.x, size.y) * 0.5, halo)
-		if zoom != 1.0:
-			draw_circle(c, minf(size.x, size.y) * 0.5, Color(1, 1, 1, 0.85))
-			draw_arc(c, minf(size.x, size.y) * 0.5 - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
-			draw_set_transform(c * (1.0 - zoom), 0.0, Vector2(zoom, zoom))
+			draw_circle(mid, rad, halo)
+		if framed:
+			draw_circle(mid, rad, Color(1, 1, 1, 0.85))
+			draw_arc(mid, rad - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
+		var fit := fit_scale(item, rad)
+		draw_set_transform(mid - bounds(item).get_center() * fit, 0.0, Vector2(fit, fit))
+		var c := Vector2.ZERO
 		var c1: Color = item.c1
 		var c2: Color = item.c2
 		var dk := c1.darkened(0.35)
@@ -427,8 +457,7 @@ class _ItemIcon extends Control:
 					draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 24), c + Vector2(44, 24), c + Vector2(48, -24), c + Vector2(24, 0), c + Vector2(0, -32), c + Vector2(-24, 0), c + Vector2(-48, -24)]), c1)
 					draw_circle(c + Vector2(0, 12), 7, c2)
 				elif Shop.kind(item) == "beyzbol":
-					draw_circle(c + Vector2(-6, 14), 38, c1)
-					draw_rect(Rect2(c + Vector2(-50, 14), Vector2(110, 22)), Color(0, 0, 0, 0))
+					_dome(c + Vector2(-6, 14), 38, c1)
 					draw_rect(Rect2(c + Vector2(-6, 10), Vector2(62, 10)), dk)
 					draw_circle(c + Vector2(-6, -8), 10, c2)
 				elif Shop.kind(item) == "fotr":
@@ -436,8 +465,7 @@ class _ItemIcon extends Control:
 					draw_colored_polygon(PackedVector2Array([c + Vector2(-34, 16), c + Vector2(34, 16), c + Vector2(28, -30), c + Vector2(-28, -30)]), c1)
 					draw_rect(Rect2(c + Vector2(-33, 2), Vector2(66, 10)), c2)
 				else:
-					draw_circle(c + Vector2(0, 14), 40, c1)
-					draw_rect(Rect2(c + Vector2(-46, 14), Vector2(92, 22)), Color(0, 0, 0, 0))
+					_dome(c + Vector2(0, 14), 40, c1)
 					draw_rect(Rect2(c + Vector2(-44, 12), Vector2(88, 14)), dk)
 					if Shop.kind(item) == "kasket":
 						draw_rect(Rect2(c + Vector2(-60, 20), Vector2(52, 8)), dk)

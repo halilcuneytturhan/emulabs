@@ -139,14 +139,26 @@ func _build_ui() -> void:
 	rank_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rank_btn.pressed.connect(_open_profile)
 	var rb := Rank.Badge.new(Profile.trophies, 54)
-	rb.position = Vector2(8, 4)
-	rank_btn.add_child(rb)
+	rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rrow := HBoxContainer.new()
+	rrow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rrow.offset_bottom = -4   # kartın alt dudağı
+	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	rrow.add_theme_constant_override("separation", 10)
+	rrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rank_btn.add_child(rrow)
+	rrow.add_child(rb)
+	var rtxt := VBoxContainer.new()
+	rtxt.alignment = BoxContainer.ALIGNMENT_CENTER
+	rtxt.add_theme_constant_override("separation", -9)
+	rtxt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rrow.add_child(rtxt)
 	var rl := UI.label(Tr.t("%d kupa") % Profile.trophies, 22, UI.NAVY, false)
-	rl.position = Vector2(66, 2)
-	rank_btn.add_child(rl)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rtxt.add_child(rl)
 	var rn := UI.label(Rank.tier(Profile.trophies).name, 15, (Rank.tier(Profile.trophies).color as Color).darkened(0.3), false)
-	rn.position = Vector2(66, 30)
-	rank_btn.add_child(rn)
+	rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rtxt.add_child(rn)
 	top.add_child(rank_btn)
 	var clan_b := UI.icon_button("shield", UI.SKY, Color.WHITE, 70)
 	clan_b.pressed.connect(_open_clan)

@@ -263,19 +263,17 @@ static func pill(icon_name: String, text: String, _plus := true) -> PanelContain
 	var s := box(PAPER, 40, 4, Color("e2d6c0"))
 	s.set_border_width_all(2)
 	s.border_width_bottom = 4
-	s.content_margin_left = 14
-	s.content_margin_right = 24
-	s.content_margin_top = 6
-	s.content_margin_bottom = 8
+	s.content_margin_left = 20
+	s.content_margin_right = 22
+	s.content_margin_top = 5
+	s.content_margin_bottom = 7
 	s.shadow_size = 6
 	p.add_theme_stylebox_override("panel", s)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(44, 44)
-	var bg := Icons.View.new(icon_name if icon_name != "gem" else "gem", 40, SKY if icon_name == "gem" else ORANGE)
-	ic.add_child(bg)
-	row.add_child(ic)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	# İkon satır boyunca uzar ve ortasına çizilir: yazıyla aynı hizada durur
+	row.add_child(Icons.View.new(icon_name, 44, SKY if icon_name == "gem" else ORANGE))
 	var l := label(text, 32, NAVY, false)
 	row.add_child(l)
 	p.add_child(row)

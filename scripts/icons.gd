@@ -14,8 +14,13 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 				for y in [-1, 1]:
 					_rrect(ci, Rect2(c + Vector2(x * s * 0.22 - s * 0.17, y * s * 0.22 - s * 0.17), Vector2(s * 0.34, s * 0.34)), s * 0.08, col)
 		"bag":
-			_rrect(ci, Rect2(c + Vector2(-s * 0.36, -s * 0.18), Vector2(s * 0.72, s * 0.56)), s * 0.1, col)
-			ci.draw_arc(c + Vector2(0, -s * 0.2), s * 0.18, PI, TAU, 16, col, w, true)
+			# Alışveriş arabası (eski çanta kilide benziyordu)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-s * 0.44, -s * 0.34), c + Vector2(-s * 0.3, -s * 0.34), c + Vector2(-s * 0.16, s * 0.15), c + Vector2(s * 0.3, s * 0.15)]), col, w * 0.75, true)
+			ci.draw_circle(c + Vector2(-s * 0.44, -s * 0.34), w * 0.37, col)
+			ci.draw_circle(c + Vector2(s * 0.3, s * 0.15), w * 0.37, col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.25, -s * 0.22), c + Vector2(s * 0.44, -s * 0.22), c + Vector2(s * 0.33, s * 0.06), c + Vector2(-s * 0.17, s * 0.06)]), col)
+			ci.draw_circle(c + Vector2(-s * 0.1, s * 0.32), s * 0.085, col)
+			ci.draw_circle(c + Vector2(s * 0.24, s * 0.32), s * 0.085, col)
 		"home":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.42), c + Vector2(s * 0.42, -s * 0.04), c + Vector2(-s * 0.42, -s * 0.04)]), col)
 			_rrect(ci, Rect2(c + Vector2(-s * 0.3, -s * 0.1), Vector2(s * 0.6, s * 0.48)), s * 0.06, col)

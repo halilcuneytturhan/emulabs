@@ -13,4 +13,5 @@ if [ "$1" = "smoke" ]; then
 else
   "$GODOT" --headless --script res://tests/run_tests.gd
   "$GODOT" --headless --script res://tests/physics_tests.gd
+  "$GODOT" --headless --script res://tests/run_ui.gd
 fi
