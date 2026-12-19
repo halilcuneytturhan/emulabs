@@ -69,7 +69,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Ayarlar anahtarları telefonda çift tetikleniyordu (dokunma + fare olayı): `Switch` yalnız fare olayını dinler.
 - "Online verilerimi sil" sonucu pencerede kalıyor. `--notch` argümanı iPhone çentik payını taklit eder.
 - Ana sayfa kartlarında ikon/yazı ortalandı, mağaza ikonu alışveriş arabası oldu (`Icons` "bag").
-- Mağaza: karakter ve minder önizlemeye sığıyor, ürün ikonları daireye göre ölçekleniyor (`_ItemIcon.fit_scale`),
+- Mağaza: karakter ve minder önizlemeye sığıyor, ürün ikonları büyük, arkada daire var ve ikon dışına çıkabilir (`_ItemIcon.card_scale`; kullanıcı kararı),
   fiyat kartın altına değmiyor. `tests/run_ui.gd` bunları pencere açmadan ölçer (3 ekran boyu x 3 dil).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
 

@@ -246,7 +246,7 @@ func _card_shell(brand_name: String, city: String, col: Color, accent: Color, se
 	return [b, v]
 
 
-## Ürün kartı: marka · büyük ikon (yumuşak daire içinde) · ad · nadirlik · fiyat
+## Ürün kartı: marka · büyük ikon · ad · nadirlik · fiyat
 func _item_card(it: Dictionary) -> Button:
 	var br: Dictionary = Shop.BRANDS[it.brand]
 	var r := _card_shell(br.name, br.city, br.color, br.accent, _sel_id == it.id)
@@ -406,8 +406,8 @@ func _on_action() -> void:
 ## Ürün ikonu: kategoriye göre çizilen vektör şekil.
 class _ItemIcon extends Control:
 	var item: Dictionary
+	var halo := Color(0, 0, 0, 0)   ## arkadaki yumuşak daire; ikon dışına çıkabilir
 	var framed := false   ## altın çerçeveli büyük kadran
-	var halo := Color(0, 0, 0, 0)
 
 	## Çizimin merkeze göre kapladığı alan (aşağıdaki şekillerle aynı ölçüler).
 	static func bounds(it: Dictionary) -> Rect2:
@@ -425,7 +425,12 @@ class _ItemIcon extends Control:
 			"watch": return Rect2(-38, -44, 76, 88)
 		return Rect2(-52, -60, 106, 86) if k == "bot" else Rect2(-52, -25, 106, 51)
 
-	## Şekli dairenin içine tam sığdıran ölçek (köşeleri bile taşmaz).
+	## Ürün kartı: şekil alanı doldurur (en çok 0.95 kat).
+	static func card_scale(it: Dictionary, area: Vector2) -> float:
+		var b := bounds(it).size
+		return minf(0.95, minf((area.x - 20.0) / b.x, (area.y - 4.0) / b.y))
+
+	## Çerçeveli kadran: şekil dairenin içine tam sığar (köşeleri bile taşmaz).
 	static func fit_scale(it: Dictionary, radius: float) -> float:
 		return radius * 0.92 / (bounds(it).size.length() / 2.0)
 
@@ -445,7 +450,7 @@ class _ItemIcon extends Control:
 		if framed:
 			draw_circle(mid, rad, Color(1, 1, 1, 0.85))
 			draw_arc(mid, rad - 2, 0, TAU, 48, Color("e9c46a"), 3.0, true)
-		var fit := fit_scale(item, rad)
+		var fit := fit_scale(item, rad) if framed else card_scale(item, size)
 		draw_set_transform(mid - bounds(item).get_center() * fit, 0.0, Vector2(fit, fit))
 		var c := Vector2.ZERO
 		var c1: Color = item.c1

@@ -71,7 +71,10 @@ func _run() -> void:
 			m.free()
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
-		check(C.bounds(it).size.length() / 2.0 * C.fit_scale(it, 46.0) <= 46.0, "ikon daireden taşıyor: " + it.name)
+		var area := Vector2(176, 92)
+		var sz: Vector2 = C.bounds(it).size * C.card_scale(it, area)
+		check(sz.x <= area.x and sz.y <= area.y, "ikon kart alanından taşıyor: " + it.name)
+		check(maxf(sz.x, sz.y) >= 80.0, "ikon küçük kalıyor: %s %s" % [it.name, sz])
 	print("YERLEŞİM: ", checks, " kontrol, ", fails, " hata")
 	quit(1 if fails > 0 else 0)
 
