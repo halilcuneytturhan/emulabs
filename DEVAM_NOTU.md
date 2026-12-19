@@ -26,7 +26,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 
 - Çalışma dalı: **`main`** (2026-12-19'da `claude/wonderful-cerf-89j3go` main'e birleştirildi ve kaldırıldı; Codemagic build'i de main'den).
-- Godot 4.7.2. `GODOT=godot bash tests/run.sh`: birim 26028, fizik 20, yerleşim 2793 kontrol, 0 hata (2026-12-19).
+- Godot 4.7.2. `GODOT=godot bash tests/run.sh`: birim, fizik ve yerleşim testleri, 0 hata (2026-12-19).
   4.7 açınca `.import` dosyalarında satır sonu farkı çıkıyor, gerçek değişiklik değil; commit'leme.
 - Supabase projesi: `algslhztwofywqsminqp` (https://algslhztwofywqsminqp.supabase.co).
   `online_config.cfg` yerelde var, `.gitignore`'da (anon anahtar gizli değil ama repoya girmiyor).
@@ -107,7 +107,8 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   (TUR 2/3 · SIRA 3/3 gibi adlı kutular).
 - Can sistemi (`Profile.spend_heart / settle_heart / tick_hearts`): 5 can, 15 dakikada 1 dolar, 50 elmasa hepsi dolar. Yalnız botlara karşı
   oyunlar 1 can harcar (3 oyunluk parti toplam 1); madalya ya da partide ilk iki canı geri verir. Online/arkadaş odası harcamaz.
-  Can oyun başında alınır, yarıda çıkınca geri gelmez. AdMob gelince `_open_hearts` penceresine "reklam izle, 1 can kazan" düğmesi eklenecek.
+  Can oyun başında alınır, yarıda çıkınca geri gelmez. Can penceresinde "Reklam izle · 1 can" düğmesi var (`Ads.take_heart`, günde 5; Plus üyesi reklamsız alır;
+  reklam hazır değilse düğme görünmez).
 - Elmas ekonomisi (karar 2026-12-19, satın alımlara hazırlık): madalya o oyunda rekor olunca tam (60/40/25, sınırsız),
   tekrarında 12/8/5 (`MEDAL_REPEAT`). Tekrar madalya, isabet (+5), raunt (+20), parti şampiyonu (+50, eskiden 100)
   `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 250. Satın alma ve başlangıç elması `add_diamonds`.

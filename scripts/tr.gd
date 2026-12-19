@@ -44,6 +44,9 @@ static func apply() -> void:
 
 const TEXTS := {
 	# --- Can sistemi
+	"REKLAM İZLE  ·  1 CAN": ["WATCH AD  ·  1 HEART", "VER ANUNCIO  ·  1 CORAZÓN"],
+	"1 CAN AL": ["GET 1 HEART", "OBTENER 1 CORAZÓN"],
+	"1 can kazandın!": ["You got 1 heart!", "¡Ganaste 1 corazón!"],
 	"Canların": ["Your hearts", "Tus corazones"],
 	"Canın bitti": ["Out of hearts", "Sin corazones"],
 	"Canların dolu": ["Hearts are full", "Corazones llenos"],

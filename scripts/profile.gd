@@ -44,6 +44,8 @@ static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
 static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
 static var free_day := ""         ## mağazadaki bedava elmasın son günü
 static var free_used := 0
+static var heart_day := ""        ## reklamla can kazanılan son gün
+static var heart_used := 0         ## o gün reklamla kazanılan can
 static var _loaded := false
 
 
@@ -80,6 +82,8 @@ static func load_data() -> void:
 	ad_parties = cfg.get_value("p", "ad_parties", ad_parties)
 	free_day = cfg.get_value("p", "free_day", free_day)
 	free_used = cfg.get_value("p", "free_used", free_used)
+	heart_used = cfg.get_value("p", "heart_used", heart_used)
+	heart_day = cfg.get_value("p", "heart_day", heart_day)
 	lang = cfg.get_value("p", "lang", lang)
 	hearts = clampi(int(cfg.get_value("p", "hearts", hearts)), 0, HEARTS_MAX)
 	hearts_at = float(cfg.get_value("p", "hearts_at", hearts_at))
@@ -116,6 +120,8 @@ static func save() -> bool:
 	cfg.set_value("p", "ad_parties", ad_parties)
 	cfg.set_value("p", "free_day", free_day)
 	cfg.set_value("p", "free_used", free_used)
+	cfg.set_value("p", "heart_used", heart_used)
+	cfg.set_value("p", "heart_day", heart_day)
 	cfg.set_value("p", "bot_level", bot_level)
 	cfg.set_value("p", "hearts", hearts)
 	cfg.set_value("p", "earned_today", earned_today)

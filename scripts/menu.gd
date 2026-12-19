@@ -617,6 +617,22 @@ func _open_hearts() -> void:
 	v.add_child(o)
 	if Profile.hearts >= Profile.HEARTS_MAX:
 		return
+	# Reklamla 1 can: yalnız reklam hazırken ve günlük hak varken görünür
+	if Ads.reward_ready() and Ads.hearts_left() > 0:
+		var watch := UI.button("1 CAN AL" if Profile.plus else "REKLAM İZLE  ·  1 CAN", UI.PINK, Color.WHITE, "", "heart", 28)
+		watch.pressed.connect(func():
+			watch.disabled = true
+			Ads.reward(func(won: bool):
+				var got := won and Ads.take_heart()
+				if not is_inside_tree():
+					return
+				_refresh_hearts()
+				if got:
+					Sfx.play("coin")
+					UI.toast(_ui, "1 can kazandın!")
+				if is_instance_valid(dim):
+					dim.queue_free()))
+		v.add_child(watch)
 	var fill := UI.button(Tr.t("HEPSİNİ DOLDUR  ·  %d") % Profile.HEARTS_PRICE, UI.GREEN, Color.WHITE, "", "gem", 28)
 	fill.pressed.connect(func():
 		if Profile.refill_hearts():

@@ -198,6 +198,19 @@ func _test_ads() -> void:
 	check(Profile.diamonds == d + Ads.FREE_PER_DAY * Ads.FREE_GEMS and Ads.free_left() == 0, "günlük bedava elmas sınırı")
 	Profile.free_day = "2000-01-01"
 	check(Ads.free_left() == Ads.FREE_PER_DAY, "ertesi gün hak yenilenmedi")
+	var old_h := [Profile.hearts, Profile.hearts_at, Profile.heart_day, Profile.heart_used]
+	Profile.hearts_at = Time.get_unix_time_from_system()
+	Profile.heart_day = ""
+	Profile.hearts = Profile.HEARTS_MAX
+	check(not Ads.take_heart() and Ads.hearts_left() == Ads.HEARTS_PER_DAY, "can doluyken reklam hakkı harcandı")
+	for i in 7:
+		Profile.hearts = 0
+		check(Ads.take_heart() == (i < Ads.HEARTS_PER_DAY), "günlük reklam canı sınırı")
+	Profile.hearts = old_h[0]
+	Profile.hearts_at = old_h[1]
+	Profile.heart_day = old_h[2]
+	Profile.heart_used = old_h[3]
+	Profile.save()
 
 
 func _init() -> void:

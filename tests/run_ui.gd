@@ -149,6 +149,24 @@ func _heart_flow() -> void:
 	await _frames(3)
 	M._on_play(0, "lobby:online")
 	check(Profile.hearts == 1, "online can harcadı")
+	# Plus üyesi reklamsız 1 can alır, pencere kapanır
+	var was_plus := Profile.plus
+	var day := Profile.heart_day
+	Profile.plus = true
+	Profile.heart_day = ""
+	Profile.hearts = 0
+	M.show_menu()
+	await _frames(2)
+	M.current._open_hearts()
+	await _frames(3)
+	var hd: Control = M.current._ui.get_child(M.current._ui.get_child_count() - 1)
+	await create_timer(0.3).timeout
+	check(root.get_visible_rect().encloses(hd.get_child(0).get_global_rect()), "iki düğmeli can penceresi taşıyor")
+	_press(hd, "1 CAN AL")
+	await _frames(3)
+	check(Profile.hearts == 1 and not is_instance_valid(hd), "reklam canı verilmedi ya da pencere kapanmadı")
+	Profile.plus = was_plus
+	Profile.heart_day = day
 	for id in ["sis", "mizrak"]:
 		Profile.hearts = 1
 		M.show_menu()
