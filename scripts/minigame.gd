@@ -134,6 +134,10 @@ func end_game(won: bool, text := "") -> void:
 	hud.show_banner(text if text != "" else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
 	medal = _medal_tier(won)
 	hud.show_hint(Medals.grant(game_id, medal))
+	if not party:
+		var ht := Profile.settle_heart(medal >= 0)
+		if ht != "":
+			hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t(ht))
 	hud.refresh_shop()
 	if party:
 		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Sıradaki oyun geliyor..."))

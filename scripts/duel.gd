@@ -78,7 +78,7 @@ func _ready() -> void:
 	hud.jump_pressed.connect(_on_jump)
 	hud.attack_pressed.connect(_on_attack)
 	hud.shop_requested.connect(func(): exit_to_shop.emit())
-	hud.restart_pressed.connect(restart_match)
+	hud.restart_pressed.connect(_on_restart)
 	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; get_tree().paused = false; exit_to_menu.emit())
 	if mode == "minder":
 		_build_zone()
@@ -134,6 +134,14 @@ func _reset_round() -> void:
 
 func _new_ai() -> Dictionary:
 	return {"think": 0.0, "move": Vector3.ZERO, "attack": 1.0}
+
+
+## Tek oyunda yeniden başlamak yeni bir can ister (main.gd `_replay`).
+func _on_restart() -> void:
+	if party:
+		restart_match()
+	else:
+		replay.emit()
 
 
 func restart_match() -> void:
@@ -319,7 +327,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 	_shake(0.35)
 	if attacker == player:
 		p_hits += 1
-		Profile.add_diamonds(5)
+		Profile.earn_diamonds(5)
 		hud.refresh_shop()
 	_burst(point, victim.look.color, 22)
 	_burst(point, Color(0.97, 0.96, 0.92), 12)
@@ -346,7 +354,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 func _win_round(player_won: bool) -> void:
 	if player_won:
 		p_wins += 1
-		Profile.add_diamonds(20)
+		Profile.earn_diamonds(20)
 		hud.refresh_shop()
 	else:
 		e_wins += 1
@@ -701,6 +709,10 @@ func _finish(won: bool) -> void:
 	Sfx.play("win" if won else "lose")
 	medal = _medal_tier(won)
 	hud.show_hint(Medals.grant(mode, medal))
+	if not party:
+		var ht := Profile.settle_heart(medal >= 0)
+		if ht != "":
+			hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t(ht))
 	hud.refresh_shop()
 	if party:
 		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Sıradaki oyun geliyor..."))

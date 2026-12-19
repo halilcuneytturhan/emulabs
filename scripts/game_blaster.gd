@@ -162,7 +162,7 @@ func _on_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vector3) -
 	kills[attacker.look.name] += 1
 	if attacker == fighters[0]:
 		hud.pop_text("PATLADI!", HUD.ACCENT)
-		Profile.add_diamonds(5)
+		Profile.earn_diamonds(5)
 		hud.refresh_shop()
 	elif victim == fighters[0]:
 		hud.toast(Tr.t("%s seni patlattı!") % attacker.look.name)

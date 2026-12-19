@@ -19,7 +19,14 @@ static func tier(conds: Array) -> int:
 static func grant(game_id: String, t: int) -> String:
 	if t < 0:
 		return "Madalya yok"
-	var reward: int = MiniGames.MEDAL_REWARD[t]
-	Profile.add_diamonds(reward)
+	# Bu oyunda yeni rekor: tam ödül, sınırsız. Tekrar: küçük ödül, günlük sınıra sayılır.
 	var rec := Profile.record_medal(game_id, t)
+	var reward: int
+	if rec:
+		reward = MiniGames.MEDAL_REWARD[t]
+		Profile.add_diamonds(reward)
+	else:
+		reward = Profile.earn_diamonds(MiniGames.MEDAL_REPEAT[t])
+	if reward <= 0:
+		return Tr.t("%s MADALYA  ·  günlük elmas sınırı doldu") % Tr.t(NAMES[t])
 	return Tr.t("%s MADALYA  +%d elmas%s") % [Tr.t(NAMES[t]), reward, "  ·  " + Tr.t("YENİ REKOR") if rec else ""]

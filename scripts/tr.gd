@@ -43,6 +43,17 @@ static func apply() -> void:
 
 
 const TEXTS := {
+	# --- Can sistemi
+	"Canların": ["Your hearts", "Tus corazones"],
+	"Canın bitti": ["Out of hearts", "Sin corazones"],
+	"Canların dolu": ["Hearts are full", "Corazones llenos"],
+	"Canların doldu!": ["Hearts refilled!", "¡Corazones llenos!"],
+	"Sıradaki can: %s": ["Next heart: %s", "Próximo corazón: %s"],
+	"1 can gitti": ["1 heart lost", "Pierdes 1 corazón"],
+	"Canın sende kaldı": ["You keep your heart", "Conservas tu corazón"],
+	"Botlara karşı her oyun 1 can ister. Madalya kazanırsan ya da partide ilk ikiye girersen canın sende kalır. 15 dakikada bir can dolar.": ["Each game versus bots takes 1 heart. Win a medal, or finish in the top two of a party, and you keep it. A heart refills every 15 minutes.", "Cada juego contra bots cuesta 1 corazón. Si ganas una medalla o quedas entre los dos primeros de la fiesta, lo conservas. Se recupera uno cada 15 minutos."],
+	"Online ve Arkadaşlarla can harcamaz.": ["Online and Friends don't use hearts.", "Online y Amigos no gastan corazones."],
+	"HEPSİNİ DOLDUR  ·  %d": ["REFILL ALL  ·  %d", "LLENAR TODO  ·  %d"],
 	# --- Bot seçimi, oynama şekli, elmas penceresi, oyun içi tabela
 	"Online": ["Online", "Online"],
 	"Botlara karşı": ["Versus Bots", "Contra bots"],
@@ -398,6 +409,7 @@ const TEXTS := {
 	"BRONZ": ["BRONZE", "BRONCE"],
 	"Madalya yok": ["No medal", "Sin medalla"],
 	"%s MADALYA  +%d elmas%s": ["%s MEDAL  +%d gems%s", "MEDALLA DE %s  +%d gemas%s"],
+	"%s MADALYA  ·  günlük elmas sınırı doldu": ["%s MEDAL  ·  daily gem limit reached", "MEDALLA DE %s  ·  límite diario de gemas alcanzado"],
 	"YENİ REKOR": ["NEW RECORD", "NUEVO RÉCORD"],
 	"Haha": ["Haha", "Jaja"],
 	"Kızgın": ["Angry", "Enfado"],

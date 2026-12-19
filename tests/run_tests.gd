@@ -182,6 +182,9 @@ func _init() -> void:
 	_test_switch()
 	await _test_music()
 
+	_test_hearts()
+	_test_earn()
+
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")
 
@@ -193,3 +196,62 @@ func _init() -> void:
 
 	print("TESTS: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+## Can: harcama, madalyada geri verme, zamanla dolma, saat geri alınması.
+func _test_hearts() -> void:
+	var old := [Profile.hearts, Profile.hearts_at, Profile.diamonds]
+	var t0 := 1000000.0
+	Profile.hearts = Profile.HEARTS_MAX
+	for i in Profile.HEARTS_MAX:
+		check(Profile.spend_heart(t0), "can varken oyun başlamadı")
+	check(Profile.hearts == 0 and not Profile.spend_heart(t0 + 1.0), "can yokken oyun başladı")
+	check(Profile.settle_heart(true) == "" and Profile.hearts == 0, "harcanmayan can geri verildi")
+	check(Profile.tick_hearts(t0 + Profile.HEART_SECS - 1.0) == 1.0 and Profile.hearts == 0, "can erken doldu")
+	check(Profile.tick_hearts(t0 + Profile.HEART_SECS * 2.5) == Profile.HEART_SECS * 0.5 and Profile.hearts == 2, "iki can dolmalıydı")
+	check(Profile.spend_heart(t0 + Profile.HEART_SECS * 2.5) and Profile.hearts == 1, "can düşmedi")
+	check(Profile.settle_heart(true) != "" and Profile.hearts == 2, "madalyada can geri gelmedi")
+	Profile.settle_heart(true)
+	check(Profile.hearts == 2, "can iki kez geri verildi")
+	Profile.spend_heart(t0 + Profile.HEART_SECS * 2.5)
+	Profile.settle_heart(false)
+	check(Profile.hearts == 1, "kaybedince can gitmeli")
+	check(Profile.tick_hearts(5.0) == Profile.HEART_SECS and Profile.hearts == 1, "saat geri alınınca süre bozuldu")
+	check(Profile.tick_hearts(t0 * 9.0) == 0.0 and Profile.hearts == Profile.HEARTS_MAX, "canlar dolmadı ya da sınırı aştı")
+	Profile.hearts = 1
+	Profile.diamonds = Profile.HEARTS_PRICE - 1
+	check(not Profile.refill_hearts() and Profile.hearts == 1, "elmassız can doldu")
+	Profile.diamonds = Profile.HEARTS_PRICE
+	check(Profile.refill_hearts() and Profile.hearts == Profile.HEARTS_MAX and Profile.diamonds == 0, "elmasla can dolmadı")
+	Profile.hearts = old[0]
+	Profile.hearts_at = old[1]
+	Profile.diamonds = old[2]
+	Profile.save()
+
+
+## Elmas kazancı: rekor madalya tam ödül, tekrar küçük ödül, günlük sınır.
+func _test_earn() -> void:
+	var old := [Profile.diamonds, Profile.medals.duplicate(), Profile.earned_today, Profile.earned_day]
+	Profile.diamonds = 0
+	Profile.medals = {}
+	Profile.earned_day = Time.get_date_string_from_system()
+	Profile.earned_today = 0
+	Medals.grant("boling", 2)
+	check(Profile.diamonds == MiniGames.MEDAL_REWARD[2] and Profile.earned_today == 0, "ilk bronz tam ödül vermedi ya da sınıra sayıldı")
+	Medals.grant("boling", 0)
+	check(Profile.diamonds == MiniGames.MEDAL_REWARD[2] + MiniGames.MEDAL_REWARD[0], "altın rekoru tam ödül vermedi")
+	var d := Profile.diamonds
+	Medals.grant("boling", 0)
+	check(Profile.diamonds == d + MiniGames.MEDAL_REPEAT[0] and Profile.earned_today == MiniGames.MEDAL_REPEAT[0], "tekrar altın küçük ödül vermedi")
+	Medals.grant("boling", 1)
+	check(Profile.medals["boling"] == 0, "kötü madalya rekoru bozdu")
+	Profile.earned_today = Profile.DAILY_EARN_CAP - 3
+	check(Profile.earn_diamonds(20) == 3 and Profile.earned_today == Profile.DAILY_EARN_CAP, "günlük sınır aşıldı")
+	check(Profile.earn_diamonds(5) == 0, "sınır dolunca elmas verildi")
+	check(Profile.earn_diamonds(5, "2099-01-01") == 5 and Profile.earned_today == 5, "yeni günde sınır sıfırlanmadı")
+	check(Profile.earn_diamonds(-4, "2099-01-01") == 0, "eksi kazanç kabul edildi")
+	Profile.diamonds = old[0]
+	Profile.medals = old[1]
+	Profile.earned_today = old[2]
+	Profile.earned_day = old[3]
+	Profile.save()

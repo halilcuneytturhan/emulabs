@@ -16,6 +16,9 @@ var _name: Label
 var _species: Label
 var _ui: Control
 var _gem_label: Label
+var _heart_label: Label
+var _heart_time: Label
+var _heart_wait: Control
 var _t := 0.0
 
 
@@ -125,6 +128,33 @@ func _build_ui() -> void:
 	logo.position = Vector2(-6, -8)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(logo)
+
+	# --- Logonun altında: canlar (dokununca pencere)
+	var hb := Button.new()
+	var hs := UI.box(UI.PAPER, 32, 4, Color("e2d6c0"))
+	for k in ["normal", "hover", "pressed", "focus"]:
+		hb.add_theme_stylebox_override(k, hs)
+	hb.position = Vector2(0, 200)
+	hb.size = Vector2(206, 64)
+	hb.custom_minimum_size = hb.size
+	hb.pressed.connect(func():
+		Sfx.play("click")
+		_open_hearts())
+	var hrow := HBoxContainer.new()
+	hrow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hrow.offset_bottom = -4
+	hrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	hrow.add_theme_constant_override("separation", 8)
+	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(hrow)
+	hrow.add_child(Icons.View.new("heart", 38, UI.RED))
+	_heart_label = UI.label("", 26, UI.NAVY, false)
+	hrow.add_child(_heart_label)
+	_heart_time = UI.label("", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	_heart_time.custom_minimum_size = Vector2(62, 0)
+	hrow.add_child(_heart_time)
+	root.add_child(hb)
+	_refresh_hearts()
 
 	# --- Sağ üst: elmas, profil, ayarlar
 	var top := HBoxContainer.new()
@@ -531,6 +561,77 @@ func _friend_card(row: Control, icon: String, color: Color, title: String, text:
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(d)
 	return v
+
+
+func _refresh_hearts() -> void:
+	var wait := Profile.tick_hearts()
+	var clock := "%d:%02d" % [int(ceil(wait)) / 60, int(ceil(wait)) % 60]
+	_heart_label.text = "%d/%d" % [Profile.hearts, Profile.HEARTS_MAX]
+	_heart_time.visible = wait > 0.0
+	_heart_time.text = clock
+	if is_instance_valid(_heart_wait):
+		_heart_wait.call("show_wait", Profile.hearts, clock if wait > 0.0 else "")
+
+
+## Pencerenin canlı kısmı: beş kalp ve sıradaki cana kalan süre.
+class _HeartRow extends VBoxContainer:
+	var _views: Array = []
+	var _text: Label
+
+	func _init() -> void:
+		add_theme_constant_override("separation", 8)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		add_child(row)
+		for i in Profile.HEARTS_MAX:
+			var iv := Icons.View.new("heart", 78, UI.RED)
+			row.add_child(iv)
+			_views.append(iv)
+		_text = UI.label("", 26, UI.NAVY, false)
+		_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_text)
+
+	func show_wait(n: int, clock: String) -> void:
+		for i in _views.size():
+			_views[i].color = UI.RED if i < n else Color("e2d6c0")
+			_views[i].queue_redraw()
+		_text.text = "Canların dolu" if clock == "" else Tr.t("Sıradaki can: %s") % clock
+
+
+func _open_hearts() -> void:
+	Profile.tick_hearts()
+	var v := UI.modal(_ui, "Canın bitti" if Profile.hearts == 0 else "Canların", UI.RED)
+	var dim: Control = v.get_meta("dim")
+	var hr := _HeartRow.new()
+	_heart_wait = hr
+	v.add_child(hr)
+	_refresh_hearts()
+	var t := UI.label("Botlara karşı her oyun 1 can ister. Madalya kazanırsan ya da partide ilk ikiye girersen canın sende kalır. 15 dakikada bir can dolar.", 22, UI.NAVY, false)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.custom_minimum_size = Vector2(640, 0)
+	v.add_child(t)
+	var o := UI.label("Online ve Arkadaşlarla can harcamaz.", 22, UI.GREEN.darkened(0.25), false)
+	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(o)
+	if Profile.hearts >= Profile.HEARTS_MAX:
+		return
+	var fill := UI.button(Tr.t("HEPSİNİ DOLDUR  ·  %d") % Profile.HEARTS_PRICE, UI.GREEN, Color.WHITE, "", "gem", 28)
+	fill.pressed.connect(func():
+		if Profile.refill_hearts():
+			Sfx.play("coin")
+			_refresh_gems()
+			_refresh_hearts()
+			dim.queue_free()
+			UI.toast(_ui, "Canların doldu!")
+		elif Profile.diamonds < Profile.HEARTS_PRICE:
+			UI.gem_short(_ui, Profile.HEARTS_PRICE, "MAĞAZAYA GİT", "bag", func():
+				for d in _ui.get_children():
+					if d is ColorRect:
+						d.queue_free()
+				_open_shop(), "TAMAM"))
+	v.add_child(fill)
 
 
 func _refresh_gems() -> void:
@@ -1483,6 +1584,8 @@ func _show(i: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if int(_t) != int(_t - delta):
+		_refresh_hearts()
 	if _display:
 		_display.rotation.y += delta * 0.5
 		_display.position.y = -0.08 + sin(_t * 2.2) * 0.04

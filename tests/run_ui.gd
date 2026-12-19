@@ -74,6 +74,7 @@ func _run() -> void:
 			_preview(shop, tag)
 			m.free()
 			await _lobby(tag)
+	await _heart_flow()
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
 		var area := Vector2(176, 92)
@@ -87,7 +88,9 @@ func _run() -> void:
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
-	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop"]:
+	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_hearts"]:
+		Profile.hearts = 0 if fn == "_open_hearts" else Profile.HEARTS_MAX
+		Profile.hearts_at = Time.get_unix_time_from_system()
 		m.call(fn)
 		await create_timer(0.3).timeout
 		var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
@@ -116,6 +119,33 @@ func _modals(m, tag: String) -> void:
 		if fn == "_open_profile":
 			_profile_name(dim, tag)
 		dim.free()
+
+
+## Gerçek akış: oyun 1 can alır, can yoksa oyun yerine pencere açılır.
+func _heart_flow() -> void:
+	var old := [Profile.hearts, Profile.hearts_at]
+	Profile.hearts = 1
+	Profile.hearts_at = Time.get_unix_time_from_system()
+	var M = load("res://scripts/main.gd").new()
+	root.add_child(M)
+	M.show_menu()
+	await _frames(3)
+	M._on_play(0, "lobby:online")
+	check(Profile.hearts == 1, "online can harcadı")
+	for id in ["sis", "mizrak"]:
+		Profile.hearts = 1
+		M.show_menu()
+		M._on_play(0, id)
+		await _frames(3)
+		check(Profile.hearts == 0 and M.current.get("hud") != null, id + ": oyun can harcayıp başlamalı")
+		M.current.hud.restart_pressed.emit()
+		await _frames(4)
+		check(M.current.has_method("_open_hearts"), id + ": cansız tekrar oynandı")
+		check(M.find_children("*", "Label", true, false).any(func(l): return l.text == "Canın bitti"), id + ": can penceresi açılmadı")
+	M.free()
+	Profile.hearts = old[0]
+	Profile.hearts_at = old[1]
+	Profile.save()
 
 
 ## Bot seviyesi düğmeleri seçimi kaydeder.

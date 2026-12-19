@@ -139,6 +139,9 @@ func _on_play(look_index: int, id: String) -> void:
 		var parts := id.split(":")
 		_show_lobby(parts[1] if parts.size() > 1 else "online", parts[2] if parts.size() > 2 else "")
 		return
+	# Botlara karşı oyun 1 can harcar; online ve arkadaş odaları harcamaz
+	if not _pay_heart():
+		return
 	if id.begins_with("party"):
 		_room = {}
 		_party_mode = id.get_slice(":", 1) if id.contains(":") else _party_mode
@@ -149,6 +152,22 @@ func _on_play(look_index: int, id: String) -> void:
 	else:
 		_party.clear()
 		start_game(look_index, id)
+
+
+## Can yoksa oyunu başlatmaz, ana sayfada "Canın bitti" penceresini açar.
+func _pay_heart() -> bool:
+	if shot_dir != "" or Profile.spend_heart():
+		return true
+	if current == null or not current.has_method("_open_hearts"):
+		show_menu()
+	current._open_hearts.call_deferred()
+	return false
+
+
+func _replay(look_index: int, id: String, autopilot: bool, party: bool) -> void:
+	get_tree().paused = false
+	if party or _pay_heart():
+		start_game(look_index, id, autopilot, party)
 
 
 func _show_lobby(kind: String, code := "") -> void:
@@ -240,7 +259,7 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.exit_to_menu.connect(show_menu)
 	g.exit_to_shop.connect(_show_shop)
 	g.finished.connect(_on_finished)
-	g.replay.connect(func(): start_game(look_index, id, autopilot))
+	g.replay.connect(func(): _replay(look_index, id, autopilot, party))
 	_swap(g)
 	if party:
 		g.hud.toast(Tr.t("TUR %d / 3") % (_party_i + 1))
@@ -274,6 +293,7 @@ func _show_results() -> void:
 		return
 	var wins := _party_results.count(true)
 	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
+	Profile.settle_heart(place <= 2)   # partide ilk iki canını korur
 	var me: Dictionary = Plush.player_look(_look)
 	var others: Array = []
 	for l in Plush.unlocked_looks():
@@ -346,10 +366,8 @@ func _present_winner(podium: Array, place: int) -> void:
 	w.player_place = place
 	w.party_ids = _party.duplicate()
 	w.party_results = _party_results.duplicate()
-	w.bonus = 100 if place == 1 else 0
+	w.bonus = Profile.earn_diamonds(50) if place == 1 else 0
 	w.trophy_delta = Profile.add_party_place(place)
-	if w.bonus > 0:
-		Profile.add_diamonds(w.bonus)
 	if _room.is_empty():
 		w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
 	else:
@@ -370,7 +388,7 @@ func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> voi
 	d.exit_to_menu.connect(show_menu)
 	d.exit_to_shop.connect(_show_shop)
 	_swap(d)
-	d.replay.connect(func(): start_game(look_index, mode_id, autopilot))
+	d.replay.connect(func(): _replay(look_index, mode_id, autopilot, false))
 
 
 func _run_shots() -> void:

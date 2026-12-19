@@ -6,6 +6,10 @@ extends RefCounted
 
 const PATH := "user://profile.cfg"
 const EMOTE_PACK_PRICE := 200
+const HEARTS_MAX := 5
+const HEART_SECS := 900.0   ## bir canın dolma süresi (15 dk)
+const HEARTS_PRICE := 50    ## bütün canları elmasla doldurma
+const DAILY_EARN_CAP := 250 ## oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
 
 static var diamonds := 265
 static var emote_pack := false
@@ -29,6 +33,11 @@ static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 güm
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
 static var bot_level := 1         ## bot zorluğu: 0 kolay, 1 orta, 2 zor
 static var play_level := 1        ## o anki oyunda geçerli zorluk (online odalarda hep orta)
+static var hearts := HEARTS_MAX   ## can: botlara karşı bir oyun 1 can harcar
+static var hearts_at := 0.0       ## sıradaki canın dolmaya başladığı an (unix sn)
+static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse geri verilir
+static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
+static var earned_day := ""       ## earned_today'in ait olduğu gün (YYYY-MM-DD)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
 static var _loaded := false
 
@@ -62,7 +71,11 @@ static func load_data() -> void:
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
 	lang = cfg.get_value("p", "lang", lang)
+	hearts = clampi(int(cfg.get_value("p", "hearts", hearts)), 0, HEARTS_MAX)
+	hearts_at = float(cfg.get_value("p", "hearts_at", hearts_at))
 	bot_level = clampi(int(cfg.get_value("p", "bot_level", bot_level)), 0, 2)
+	earned_today = int(cfg.get_value("p", "earned_today", earned_today))
+	earned_day = str(cfg.get_value("p", "earned_day", earned_day))
 
 
 static func save() -> void:
@@ -89,7 +102,60 @@ static func save() -> void:
 	cfg.set_value("p", "blocked", blocked)
 	cfg.set_value("p", "lang", lang)
 	cfg.set_value("p", "bot_level", bot_level)
+	cfg.set_value("p", "hearts", hearts)
+	cfg.set_value("p", "earned_today", earned_today)
+	cfg.set_value("p", "earned_day", earned_day)
+	cfg.set_value("p", "hearts_at", hearts_at)
 	cfg.save(PATH)
+
+
+## Geçen süreye göre canları doldurur. Sıradaki cana kalan saniyeyi döndürür (doluysa 0).
+static func tick_hearts(now := Time.get_unix_time_from_system()) -> float:
+	if hearts >= HEARTS_MAX:
+		return 0.0
+	if now < hearts_at:
+		hearts_at = now   # cihaz saati geri alınmış
+	var gained := int((now - hearts_at) / HEART_SECS)
+	if gained > 0:
+		hearts = mini(HEARTS_MAX, hearts + gained)
+		hearts_at += gained * HEART_SECS
+		save()
+	return 0.0 if hearts >= HEARTS_MAX else HEART_SECS - (now - hearts_at)
+
+
+## Oyun başlarken 1 can alır. Can yoksa false.
+static func spend_heart(now := Time.get_unix_time_from_system()) -> bool:
+	tick_hearts(now)
+	_heart_due = false
+	if hearts <= 0:
+		return false
+	if hearts == HEARTS_MAX:
+		hearts_at = now
+	hearts -= 1
+	_heart_due = true
+	save()
+	return true
+
+
+## Oyun bitti: madalya geldiyse can geri verilir. Oyuncuya gösterilecek kısa yazıyı döndürür.
+static func settle_heart(keep: bool) -> String:
+	if not _heart_due:
+		return ""
+	_heart_due = false
+	if not keep:
+		return "1 can gitti"
+	hearts = mini(HEARTS_MAX, hearts + 1)
+	save()
+	return "Canın sende kaldı"
+
+
+static func refill_hearts() -> bool:
+	if hearts >= HEARTS_MAX or diamonds < HEARTS_PRICE:
+		return false
+	diamonds -= HEARTS_PRICE
+	hearts = HEARTS_MAX
+	save()
+	return true
 
 
 ## Botun o anki zorluğa göre kullanacağı değer.
@@ -100,6 +166,18 @@ static func bot(easy: float, mid: float, hard: float) -> float:
 static func add_diamonds(n: int) -> void:
 	diamonds += n
 	save()
+
+
+## Oynayarak kazanılan elmas: günlük sınıra (DAILY_EARN_CAP) sayılır. Verilen miktarı döndürür.
+static func earn_diamonds(n: int, day := Time.get_date_string_from_system()) -> int:
+	if earned_day != day:
+		earned_day = day
+		earned_today = 0
+	var give := clampi(n, 0, maxi(0, DAILY_EARN_CAP - earned_today))
+	earned_today += give
+	diamonds += give
+	save()
+	return give
 
 
 ## Madalyayı kaydeder (daha iyisi varsa korunur). Yeni rekorsa true.

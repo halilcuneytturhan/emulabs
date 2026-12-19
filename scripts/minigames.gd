@@ -45,7 +45,8 @@ const INTRO := {
 	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
 	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
-const MEDAL_REWARD := [60, 40, 25]
+const MEDAL_REWARD := [60, 40, 25]   ## o oyunda madalya rekoru kırılınca
+const MEDAL_REPEAT := [12, 8, 5]     ## tekrar alınca (günlük sınıra sayılır)
 
 
 static func preview(id: String) -> Texture2D:

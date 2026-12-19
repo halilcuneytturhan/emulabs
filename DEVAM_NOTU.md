@@ -100,6 +100,16 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Ayarlar: gizlilik kartı dokununca açılır; "Online verilerimi sil" artık online kapalıyken de görünür (silinecek veri olmadığını söyler).
 - Oyun içi üst çubuk yenilendi: tek tabela, süre çubuğu içinde, ek bilgi altta hap. Karşılıklı skor olmayan oyunlar `hud.set_stats` kullanır
   (TUR 2/3 · SIRA 3/3 gibi adlı kutular).
+- Can sistemi (`Profile.spend_heart / settle_heart / tick_hearts`): 5 can, 15 dakikada 1 dolar, 50 elmasa hepsi dolar. Yalnız botlara karşı
+  oyunlar 1 can harcar (3 oyunluk parti toplam 1); madalya ya da partide ilk iki canı geri verir. Online/arkadaş odası harcamaz.
+  Can oyun başında alınır, yarıda çıkınca geri gelmez. AdMob gelince `_open_hearts` penceresine "reklam izle, 1 can kazan" düğmesi eklenecek.
+- Elmas ekonomisi (karar 2026-12-19, satın alımlara hazırlık): madalya o oyunda rekor olunca tam (60/40/25, sınırsız),
+  tekrarında 12/8/5 (`MEDAL_REPEAT`). Tekrar madalya, isabet (+5), raunt (+20), parti şampiyonu (+50, eskiden 100)
+  `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 250. Satın alma ve başlangıç elması `add_diamonds`.
+  Planlanan (henüz yok): 7 günlük giriş ödülü 20-30-40-50-60-80-150, ödüllü reklam +25 elmas günde 5 kez.
+  Fiyat önerisi: paketler 300/800/1800/5000/11000 elmas = 49,99/119,99/249,99/599,99/1199,99 ₺; başlangıç paketi
+  59,99 ₺; EMU Kulüp (reklamsız, sınırsız can, günde 100 elmas, madalya x2, rozet, ayda 1 özel kıyafet)
+  haftalık 89,99 / aylık 249,99 / yıllık 1499,99 ₺ (yıllıkta 3 gün deneme). Kullanıcı fiyatları henüz onaylamadı.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
@@ -136,7 +146,11 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - **Uygulama adı: EmuLabs** (karar 2026-12-19; eski ad "EMU Mini Oyunlar"). Paket kimliği aynı: `com.emulabs.minioyunlar`.
 
 - Push yalnızca kullanıcı isteyince. Gizli anahtarları (service_role, Apple, imza) kullanıcı girer.
-- Gerçek parayla satış yok; elmaslar oyunla kazanılır. Analitik yok.
+- ~~Gerçek parayla satış yok; elmaslar oyunla kazanılır.~~ **Değişti (karar 2026-12-19): uygulama içi satın alma olacak:
+  haftalık, aylık, yıllık abonelik ve elmas paketleri.** Elmaslar oyunla da kazanılmaya devam eder. Abonelik içeriği,
+  fiyatlar ve paket miktarları henüz belirlenmedi. Gerekenler: StoreKit / Google Play Billing eklentisi, App Store
+  Connect'te ürünler, satın alımları geri yükle düğmesi, abonelik koşulları ve EULA bağlantısı (Apple 3.1.2),
+  docs/privacy.html ve terms.html güncellemesi, App Privacy'ye Purchases. Analitik yok.
 - **Reklam (karar 2026-12-18): Google AdMob, kişiselleştirilmiş (ATT izniyle), ödüllü + geçiş reklamı.**
   Metinler buna göre güncellendi (docs/privacy.html, docs/terms.html, menu.gd Ayarlar gizlilik yazısı).
   Kod henüz yazılmadı. Gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),

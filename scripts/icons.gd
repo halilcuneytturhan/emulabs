@@ -79,6 +79,13 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 		"left", "right":
 			var d := -1.0 if name == "left" else 1.0
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-d * s * 0.12, -s * 0.3), c + Vector2(d * s * 0.16, 0), c + Vector2(-d * s * 0.12, s * 0.3)]), col, w * 1.3, true)
+		"heart":
+			var hp := PackedVector2Array()
+			for i in 40:
+				var a := TAU * i / 40.0
+				var sx := sin(a)
+				hp.append(c + Vector2(16.0 * sx * sx * sx, -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) - 2.0) * s * 0.026)
+			_p(ci, hp, col)
 		"up", "down":
 			var q := -1.0 if name == "up" else 1.0
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-s * 0.28, -s * 0.13 * q), c + Vector2(0, s * 0.15 * q), c + Vector2(s * 0.28, -s * 0.13 * q)]), col, w, true)
