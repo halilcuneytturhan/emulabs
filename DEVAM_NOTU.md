@@ -17,8 +17,8 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 4. Reklam ve satın alma (kod main'de, derleme ve telefon denemesi bekliyor). Build'den ÖNCE Codemagic `emulabs_yayin` grubuna
    `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` ya da deneme için `ADMOB_TEST=1` eklenmeli, yoksa build durur.
-   App Store Connect'te 3 abonelik + 4 elmas paketi açılmalı (kimlikler aşağıda); önerilen fiyatlar ₺49,99 / 129,99 / 799,99 ve
-   ₺39,99 / 79,99 / 179,99 / 349,99, kullanıcı henüz onaylamadı.
+   App Store Connect'te 3 abonelik + 4 elmas paketi açılmalı (kimlikler aşağıda); fiyatlar ₺49,99 / 129,99 / 799,99 ve
+   ₺39,99 / 79,99 / 179,99 / 349,99 (kullanıcı 2026-12-19 onayladı).
 
 **Sonra:** gizlilik ve koşullar sayfalarının canlı siteye konması (orada hâlâ "satış yok" yazıyor), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
 (oyunu açmak gerekir, önce kullanıcıya sor), yükleme, inceleme notu.
@@ -112,10 +112,8 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   tekrarında 12/8/5 (`MEDAL_REPEAT`). Tekrar madalya, isabet (+5), raunt (+20), parti şampiyonu (+50, eskiden 100)
   `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 250. Satın alma ve başlangıç elması `add_diamonds`.
   Reklam ödülleri (ads.gd: mağazada bedava 50 elmas günde 5, parti sonu ödüllü reklam) sınıra sayılmaz.
-  Birleştirmede (2026-12-19) iki fiyat önerisi çıktı, kullanıcı birini seçecek: (a) diğer oturumun koddaki paketleri
-  500/1200/3000/7000 elmas = 39,99/79,99/179,99/349,99 ₺, Plus 49,99/129,99/799,99 ₺; (b) bu oturumun önerisi
-  300/800/1800/5000/11000 = 49,99/119,99/249,99/599,99/1199,99 ₺, Plus 89,99/249,99/1499,99 ₺, başlangıç paketi 59,99 ₺,
-  7 günlük giriş ödülü (20-30-40-50-60-80-150). Plus'a sınırsız can ve günde elmas eklenmesi de öneri (b)'de.
+  **Fiyat kararı (kullanıcı 2026-12-19): koddakiler kalır** — paketler 500/1200/3000/7000 elmas = 39,99/79,99/179,99/349,99 ₺,
+  Plus (yalnız reklamsız) 49,99/129,99/799,99 ₺. Reddedilen öneri: 5 paket + başlangıç paketi + Plus'a can/elmas, 7 günlük giriş ödülü.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
