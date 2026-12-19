@@ -7,10 +7,21 @@
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
 
-## Durum (2026-12-18)
+## Durum (son güncelleme 2026-12-19)
+
+**Sıradaki adım:** Codemagic'ten main'in build'i alınıp telefonda şunlar denenecek (hiçbiri henüz telefonda görülmedi):
+1. Online: oyuncu kartları ve geri sayım çıkıyor mu? Kullanıcı eski build'de "hiçbir şey çıkmıyor" dedi, sebebi bilinmiyor.
+   Kırmızı hata çıkarsa altındaki küçük gri yazı sunucunun asıl mesajıdır.
+2. Arkadaşlarla: iki telefonla oda kur / kodla katıl.
+3. Müzik kapalı kalıyor mu, duraklatma perdesi tam ekran mı, mağaza ve Oyun Seç parmakla kayıyor mu, profil adı kalıcı mı?
+
+**Sonra:** AdMob (20 Aralık'ta planlı, aşağıda "Reklam" kararı), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
+(oyunu açmak gerekir, önce kullanıcıya sor), yükleme, inceleme notu.
+**Kullanıcının kararı bekleniyor:** oyun yatay; dikey ekran istendi, sonra "değiştirme" dendi (dikeyde menü, mağaza ve tanıtım bozuluyor).
+
 
 - Çalışma dalı: **`main`** (2026-12-19'da `claude/wonderful-cerf-89j3go` main'e birleştirildi ve kaldırıldı; Codemagic build'i de main'den).
-- Godot: proje 4.5.1 ile yazıldı; bu makinede 4.7.2 var, testler onunla geçiyor (104 kontrol, 0 hata).
+- Godot 4.7.2. `GODOT=godot bash tests/run.sh`: birim 26028, fizik 20, yerleşim 2793 kontrol, 0 hata (2026-12-19).
   4.7 açınca `.import` dosyalarında satır sonu farkı çıkıyor, gerçek değişiklik değil; commit'leme.
 - Supabase projesi: `algslhztwofywqsminqp` (https://algslhztwofywqsminqp.supabase.co).
   `online_config.cfg` yerelde var, `.gitignore`'da (anon anahtar gizli değil ama repoya girmiyor).
@@ -101,7 +112,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
    Koşullarda "24 saat" sözü verildi.
 4. Gerçek cihazda deneme: bayrak düğmesi, şikayet/engelle, "Online verilerimi sil", gizlilik bağlantıları.
 5. App Store Connect (gönderimde):
-   - Age Rating: User-Generated Content = Evet (adlar diğerlerine görünüyor). Reklam yok.
+   - Age Rating: User-Generated Content = Evet (adlar diğerlerine görünüyor), Advertising = Evet.
    - App Privacy: User ID, Other User Content (oyuncu/klan adı), Gameplay Content → App Functionality, bağlı, takip yok.
    - Privacy URL: https://halilcuneytturhan.github.io/emulabs/privacy.html
    - İnceleme notuna: hesap yok (anonim), şikayet/engelle yerleri, veri silme yeri, online'ın arkadaşla nasıl deneneceği.
