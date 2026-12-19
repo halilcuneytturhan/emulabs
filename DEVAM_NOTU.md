@@ -20,7 +20,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
    App Store Connect'te 3 abonelik + 4 elmas paketi açılmalı (kimlikler aşağıda); fiyatlar ₺49,99 / 129,99 / 799,99 ve
    ₺39,99 / 79,99 / 179,99 / 349,99 (kullanıcı 2026-12-19 onayladı).
 
-**Sonra:** gizlilik ve koşullar sayfalarının canlı siteye konması (orada hâlâ "satış yok" yazıyor), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
+**Sonra:** mağaza görsellerinin yeni arayüzle yeniden çekilmesi
 (oyunu açmak gerekir, önce kullanıcıya sor), yükleme, inceleme notu.
 **Kullanıcının kararı bekleniyor:** oyun yatay; dikey ekran istendi, sonra "değiştirme" dendi (dikeyde menü, mağaza ve tanıtım bozuluyor).
 
@@ -129,7 +129,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   Kimlikler gelmeden deneme için `ADMOB_TEST=1` (App Store'a gönderirken silinir). Satın alma eklentisi Godot 4.7.2 ile kaynaktan derlenir
   (hazır paketi 4.8 için). Bu adımlar Codemagic'te henüz çalıştırılmadı.
 - AdMob panelinde GDPR ve IDFA mesajları yayınlanmazsa izin durumu belli olmaz, reklam çıkmaz.
-- `docs/privacy.html` ve `docs/terms.html` güncellendi; **canlı siteye henüz konmadı**.
+- `docs/privacy.html` ve `docs/terms.html` güncellendi; canlı siteye 2026-12-19 kondu (sürüm 1.1).
 - App Store Connect: Paid Apps sözleşmesi + banka/vergi, 3 abonelik (tek grup) ve 4 sarf malzemesi (consumable), ilk gönderimde sürüme eklenmeli.
 
 ## Açık işler (sırayla)
