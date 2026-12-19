@@ -309,3 +309,7 @@ func _time_up() -> void:
 func _medal_tier(won: bool) -> int:
 	var r := survival_rank(fighters, _out)
 	return Medals.tier([won, r <= 2 and not _out.has(fighters[0]), _peak >= STEPS / 2])
+
+
+func _crew_value(i: int) -> String:
+	return "" if _crew_out(i) else str(_height_step(fighters[i]))

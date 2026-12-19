@@ -303,3 +303,11 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	return Medals.tier([won, my_hits >= 2, my_hits >= 1])
+
+
+func _is_mate(i: int) -> bool:
+	return i == 1
+
+
+func _crew_value(i: int) -> String:
+	return str(maxi(0, hp[fighters[i]]))

@@ -319,3 +319,13 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	return Medals.tier([_my_rank == 1, _my_rank in [1, 2], _my_rank > 0])
+
+
+func _crew_value(i: int) -> String:
+	var f := fighters[i]
+	var done := _finished.find(f.look.name)
+	return "%d." % (done + 1 if done >= 0 else _rank(f))
+
+
+func _crew_out(_i: int) -> bool:
+	return false

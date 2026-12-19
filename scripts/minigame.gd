@@ -27,6 +27,7 @@ var phase := Phase.INTRO
 var phase_time := 0.0
 var time_left := 60.0
 var _count_shown := -1
+var _crew_n := 0   ## üst tabelada görünen diğer oyuncu sayısı
 var _shake_amt := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -63,6 +64,14 @@ func _ready() -> void:
 	hud.set_timer(time_left)
 	hud.set_score(0, 0)
 	_start()
+	var crew := _crew_looks()
+	var others := []
+	for i in range(1, crew.size()):
+		others.append({"look": crew[i], "mate": _is_mate(i)})
+	if others.size() > 1:
+		hud.set_players(others)
+		_crew_n = others.size()
+		_refresh_crew()
 	hud.show_banner(Tr.up(title), HUD.ACCENT)
 	hud.show_hint(hint)
 	_update_camera(1.0, true)
@@ -80,6 +89,31 @@ func _camera_offset() -> Vector3: return Vector3(0, 9, 12)
 func _time_up() -> void: end_game(false)
 
 
+# --- Üst tabeladaki oyuncular (0 = sen)
+func _crew_looks() -> Array:
+	return get("fighters").map(func(f): return f.look) if get("fighters") is Array else []
+
+
+func _is_mate(_i: int) -> bool:
+	return false
+
+
+## Köşede yazacak puan ya da sıra; boşsa yazılmaz.
+func _crew_value(_i: int) -> String:
+	return ""
+
+
+func _crew_out(i: int) -> bool:
+	var all: Array = get("fighters")
+	var gone: Variant = get("_out")
+	return not is_instance_valid(all[i]) or not all[i].alive or (gone is Array and gone.has(all[i]))
+
+
+func _refresh_crew() -> void:
+	for i in range(1, _crew_n + 1):
+		hud.set_player(i - 1, _crew_value(i), _crew_out(i))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.PLAY:
 		return
@@ -93,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	phase_time += delta
+	if _crew_n > 0 and Engine.get_physics_frames() % 10 == 0:
+		_refresh_crew()
 	match phase:
 		Phase.INTRO:
 			var c := int((phase_time - 1.2) / 0.6)

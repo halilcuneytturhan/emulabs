@@ -318,6 +318,23 @@ func _hud(tag: String) -> void:
 			board = frame.get_global_rect()
 			check(a.end.x < board.position.x and b.position.x > board.end.x, "%s: %s tabelası oyuncu kartına biniyor %s %s %s" % [tag, st[0], a, board, b])
 			check(not board.intersects(h._info_pill.get_global_rect()), tag + ": bilgi hapı tabelaya biniyor")
+		# Kalabalık oyunlar: herkes görünür, hiçbir kutu tabelaya ya da ekran dışına taşmaz
+		for crew in [[false, false], [false, false, false], [true, false, false], [true, true, false], [false, false, false, false, false]]:
+			for old in h.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("crew")):
+				old.free()
+			var list := []
+			for k in crew.size():
+				list.append({"look": Plush.LOOKS[(i + k + 1) % Plush.LOOKS.size()], "mate": crew[k]})
+			h.set_players(list)
+			for k in crew.size():
+				h.set_player(k, "20" if k else "", k == 1)
+			await _frames(2)
+			board = frame.get_global_rect()
+			check(h._crew.size() == crew.size() and not h._rival_chip.is_visible_in_tree(), tag + ": oyuncu sayısı yanlış")
+			for c in h._crew:
+				var r: Rect2 = c.get_global_rect()
+				check(root.get_visible_rect().encloses(r) and not r.grow(4).intersects(board), "%s: %d kişilik tabela sığmıyor %s %s" % [tag, crew.size() + 1, r, board])
+				check(c._name.get_minimum_size().x <= 64.0, "%s: ad kutuya sığmıyor %s" % [tag, c._name.text])
 		h.free()
 
 

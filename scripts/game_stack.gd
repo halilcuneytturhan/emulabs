@@ -272,3 +272,15 @@ func _time_up() -> void:
 func _medal_tier(won: bool) -> int:
 	var me := _blocks_of(towers[0].height)
 	return Medals.tier([won, me >= 6, me >= 3])
+
+
+func _crew_looks() -> Array:
+	return towers.map(func(t): return t.look)
+
+
+func _crew_value(i: int) -> String:
+	return str(_blocks_of(towers[i].height))
+
+
+func _crew_out(_i: int) -> bool:
+	return false

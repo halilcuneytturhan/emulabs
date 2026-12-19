@@ -25,6 +25,10 @@ var _info_pill: Control
 var _gem_layer: Control
 var _pause_layer: Control
 var time_total := 40.0
+var _left: HBoxContainer
+var _right: HBoxContainer
+var _rival_chip: Control
+var _crew: Array = []   ## sen dışındaki oyuncuların kutucukları (CrewCell)
 var _round: Label
 var _timer: Label
 var _banner: Label
@@ -169,6 +173,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	rrow.size_flags_horizontal = Control.SIZE_SHRINK_END   # ipucu genişliğine uzamasın
 	rrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rp := _chip(enemy_look, UI.RED, true)
+	_left = left
+	_right = rrow
+	_rival_chip = rp
 	_e_hp = rp.get_meta("hearts")
 	rrow.add_child(rp)
 	var pause := PauseBtn.new("pause")
@@ -348,6 +355,46 @@ func set_stats(a_name: String, a: String, b_name: String, b: String) -> void:
 		var who: Label = l.get_meta("who")
 		who.text = q[1]
 		who.visible = true
+
+
+## İkiden fazla oyunculu oyunlar: tek rakip kartı yerine herkes görünür. Takım arkadaşı
+## senin kartının yanında (mavi), rakipler sağda (kırmızı). list: [{look, mate}], sen hariç.
+func set_players(list: Array) -> void:
+	_rival_chip.visible = false
+	for mate in [true, false]:
+		var some := list.filter(func(p): return p.mate == mate)
+		if some.is_empty():
+			continue
+		var box := PanelContainer.new()
+		var st := UI.box(Color(UI.NAVY, 0.9), 24, 0)
+		st.set_border_width_all(2)
+		st.border_color = Color(UI.BLUE if mate else UI.RED, 0.85)
+		st.content_margin_left = 4
+		st.content_margin_right = 4
+		st.content_margin_top = 4
+		st.content_margin_bottom = 4
+		box.add_theme_stylebox_override("panel", st)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.set_meta("crew", true)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		box.add_child(row)
+		for p in some:
+			p["cell"] = CrewCell.new(p.look, UI.BLUE if mate else UI.RED)
+			row.add_child(p.cell)
+		if mate:
+			_left.add_theme_constant_override("separation", 6)
+			_left.add_child(box)
+		else:
+			_right.add_child(box)
+			_right.move_child(box, 0)
+	_crew = list.map(func(p): return p.cell)
+
+
+## i. oyuncunun (sen hariç) puanı/sırası ve elenip elenmediği.
+func set_player(i: int, value: String, out: bool) -> void:
+	if i < _crew.size():
+		_crew[i].put(value, out)
 
 
 ## Skorların üstüne kimin olduğunu yazar (mavi = sen, kırmızı = rakip).
@@ -687,6 +734,64 @@ func show_end(visible_: bool) -> void:
 
 
 ## Yuvarlak avatar: takım renginde halka + karakter rengi + piksel yüz.
+## Küçük oyuncu kutucuğu: yüz, altında adı, köşede puanı; elenen soluklaşır ve çarpı alır.
+class CrewCell extends Control:
+	var _face: Avatar
+	var _name: Label
+	var _pill: PanelContainer
+	var _val: Label
+	var _cross: Control
+	var out := false
+
+	func _init(look: Dictionary, ring: Color) -> void:
+		custom_minimum_size = Vector2(62, 64)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_face = Avatar.new(look, ring, false)
+		_face.position = Vector2(8, 0)
+		_face.size = Vector2(46, 46)
+		add_child(_face)
+		_name = UI.label(look.name, 14, Color.WHITE, false)
+		_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_name.position = Vector2(0, 44)
+		_name.size = Vector2(62, 20)
+		add_child(_name)
+		_cross = Control.new()
+		_cross.position = Vector2(8, 0)
+		_cross.size = Vector2(46, 46)
+		_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cross.visible = false
+		_cross.draw.connect(func():
+			for p in [[Vector2(12, 12), Vector2(34, 34)], [Vector2(34, 12), Vector2(12, 34)]]:
+				_cross.draw_line(p[0], p[1], Color.WHITE, 9.0, true)
+				_cross.draw_line(p[0], p[1], UI.RED, 5.0, true))
+		add_child(_cross)
+		_pill = PanelContainer.new()
+		var st := UI.box(UI.GOLD, 10, 0)
+		st.content_margin_left = 6
+		st.content_margin_right = 6
+		st.content_margin_top = 0
+		st.content_margin_bottom = 0
+		st.shadow_size = 0
+		_pill.add_theme_stylebox_override("panel", st)
+		_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pill.visible = false
+		_val = UI.label("", 15, UI.NAVY, false)
+		_pill.add_child(_val)
+		add_child(_pill)
+
+	func put(value: String, p_out: bool) -> void:
+		if value == _val.text and p_out == out:
+			return
+		out = p_out
+		_val.text = value
+		_pill.visible = value != ""
+		_pill.reset_size()
+		_pill.position = Vector2(62 - _pill.get_combined_minimum_size().x, 0)
+		_cross.visible = out
+		_face.modulate.a = 0.45 if out else 1.0
+		_name.modulate.a = 0.55 if out else 1.0
+
+
 class Avatar extends Control:
 	var look: Dictionary
 	var ring: Color

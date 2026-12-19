@@ -334,3 +334,15 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	return Medals.tier([_my_rank == 1, _my_rank == 2, _my_rank > 0])
+
+
+func _crew_looks() -> Array:
+	return karts.map(func(k): return k.look)
+
+
+func _crew_value(i: int) -> String:
+	return "%d." % _rank(karts[i])
+
+
+func _crew_out(_i: int) -> bool:
+	return false

@@ -304,3 +304,7 @@ func _nearest_to_shield() -> Fighter:
 			bd = d
 			best = f
 	return best
+
+
+func _crew_value(i: int) -> String:
+	return str(int(held[fighters[i].look.name]))

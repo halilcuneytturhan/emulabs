@@ -391,3 +391,16 @@ func _time_up() -> void:
 func _medal_tier(won: bool) -> int:
 	var p := hiders[0]
 	return Medals.tier([won, elapsed() - COUNT_SECS >= 30.0, _hider_state.has(p) or _disguise.has(p)])
+
+
+## Saklananlar mavi, avcı kırmızı.
+func _crew_looks() -> Array:
+	return hiders.map(func(f): return f.look) + [seeker.look]
+
+
+func _is_mate(i: int) -> bool:
+	return i < hiders.size()
+
+
+func _crew_out(i: int) -> bool:
+	return i < hiders.size() and _caught.has(hiders[i])

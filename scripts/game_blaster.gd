@@ -288,3 +288,7 @@ func _time_up() -> void:
 func _medal_tier(won: bool) -> int:
 	var k: int = kills[fighters[0].look.name]
 	return Medals.tier([k >= 8, k >= 4, k >= 1])
+
+
+func _crew_value(i: int) -> String:
+	return str(kills[fighters[i].look.name])

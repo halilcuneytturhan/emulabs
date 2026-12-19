@@ -342,3 +342,7 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	return Medals.tier([score[0] > score[1], score[0] == score[1], score[0] >= 1])
+
+
+func _is_mate(i: int) -> bool:
+	return i == 1
