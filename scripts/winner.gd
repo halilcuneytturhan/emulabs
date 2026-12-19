@@ -337,7 +337,7 @@ func _ui() -> void:
 	_title.add_theme_constant_override("outline_size", 26)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_title.position = Vector2(-450, 8 + ins.z)
+	_title.position = Vector2(-450, 8 + ins.y)
 	_title.size = Vector2(900, 100)
 	_title.pivot_offset = Vector2(450, 50)
 	root.add_child(_title)
@@ -349,7 +349,7 @@ func _ui() -> void:
 	var rib := _Ribbon.new()
 	rib.text = who
 	rib.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	rib.position = Vector2(-230, 116 + ins.z)
+	rib.position = Vector2(-230, 116 + ins.y)
 	rib.size = Vector2(460, 64)
 	rib.pivot_offset = rib.size / 2.0
 	root.add_child(rib)

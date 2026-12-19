@@ -69,6 +69,8 @@ func _ready() -> void:
 		_layout_shots()
 	elif shot_dir != "" and shot_mode == "balance":
 		_balance()
+	elif shot_dir != "" and shot_mode == "store":
+		_store_shots()
 	elif shot_dir != "" and shot_mode == "previews":
 		_make_previews()
 	elif shot_dir != "":
@@ -644,6 +646,60 @@ func _smoke() -> void:
 			print("SMOKE OK ", g.id)
 	print("SMOKE DONE fails=", fails)
 	get_tree().quit(fails)
+
+
+## Geliştirici aracı: App Store görüntüleri. Çalıştır (iPhone 6.9"):
+## STORE_SIZE=2868x1320 godot -- --shot=<klasör> --mode=store --lang=en
+## iPad 13": STORE_SIZE=2752x2064. STORE_ONLY=futbol,menu ile seçilir.
+## Profil dosyasını değiştirir; önce user://profile.cfg yedeklenmeli.
+func _store_shots() -> void:
+	# Kenarlıksız pencere: Windows boyutu ekrana sığdırmaya çalışmasın
+	var wh := OS.get_environment("STORE_SIZE").split("x")
+	if wh.size() == 2:
+		get_window().borderless = true
+		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+		get_window().position = Vector2i.ZERO
+	var only := OS.get_environment("STORE_ONLY")
+	var want := func(k: String) -> bool: return only == "" or only.split(",").has(k)
+	Profile.emote_pack = true
+	Profile.diamonds = 20000
+	for id in ["fotr", "riviera", "zincir", "kronograf", "altinspor"]:
+		Profile.buy_item(id)
+	Profile.diamonds = 1250
+	Profile.trophies = 270
+	show_menu()
+	await _wait(2.0)
+	if want.call("menu"):
+		await _capture("menu")
+	if want.call("shop"):
+		current._open_shop("watch")
+		await _wait(3.0)
+		await _capture("shop")
+	_party_mode = "bots"
+	if want.call("roulette"):
+		_party = ["karolar"]
+		_party_results = [true]
+		_party_i = 1
+		_next_party_game()
+		await _wait(5.2)
+		await _capture("roulette")
+	if want.call("winner"):
+		_party = ["karolar", "kule", "futbol"]
+		_party_results = [true, false, true]
+		_show_results()
+		await _wait(2.2)
+		for i in 5:
+			await _wait(0.4)
+			await _capture("winner_%d" % i)
+	for g in ["mizrak", "futbol", "kule", "ralli", "saklambac", "makasci", "sis", "ponpon"]:
+		if not want.call(g):
+			continue
+		start_game(0, g, true)
+		await _wait(6.0)
+		for i in 4:
+			await _wait(2.0)
+			await _capture("%s_%d" % [g, i])
+	get_tree().quit()
 
 
 ## Geliştirici aracı: farklı ekran oranlarında ana ekranlar (--resolution ile).

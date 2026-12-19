@@ -56,6 +56,14 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - ETC2/ASTC doku ayarı açıldı; Codemagic'te yalnız iOS şablonu açılıyor; mikrofon açıklaması eklendi (Godot içinde izin kodu var, oyun kullanmıyor); iOS paketinden `tests/` ve `assets/referans/` çıkarıldı.
 - 4.7.2'de birim + fizik testleri ve 18 oyunluk smoke: 0 hata. iOS derlemesi henüz denenmedi.
 
+### 2026-12-19 — App Store Connect formu
+- Adlar: "EmuLabs: Mini Oyunlar / Mini Games / Minijuegos" (telefonda EmuLabs). Metinler: `store/app-store-metinleri.md`.
+- Kullanıcının bitirdiğini söylediği adımlar: kayıt, kategori, yaş (9+), fiyat/ülkeler (öneri: AB, Çin, Vietnam hariç),
+  App Privacy, açıklamalar. Sırada: görselleri yükleme, inceleme notu. "Add for Review" reklamlı build'den sonra.
+- Görseller: `STORE_SIZE=2868x1320 godot -- --shot=<klasör> --mode=store --lang=en` (iPad 2752x2064). Önce
+  `user://profile.cfg` yedeklenmeli. Seçilenler kullanıcının masaüstünde "EmuLabs App Store Görselleri".
+- Düzeltildi: şampiyon ekranında yazı, üst yerine sağ çentik payı kadar aşağı iniyordu (iPhone'da karakteri örtüyordu).
+
 ## Açık işler (sırayla)
 
 1. **Yeni `backend/schema.sql`: kullanıcı 2026-12-19'da çalıştırdığını söyledi; canlı sınama bekliyor** (bu makinede
