@@ -53,6 +53,8 @@ func _ready() -> void:
 			shot_dir = a.substr(7)
 		if a.begins_with("--mode="):
 			shot_mode = a.substr(7)
+		if a == "--notch":
+			UI.fake_notch = true
 		if a.begins_with("--lang="):
 			Profile.lang = a.substr(7)
 	Tr.apply()

@@ -9,6 +9,8 @@ const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "
 var index := 0
 var _display: Node3D
 var _rug: Node3D
+var _cam: Camera3D
+var _pick: Control
 var _name: Label
 var _species: Label
 var _ui: Control
@@ -69,14 +71,30 @@ func _ready() -> void:
 
 	var cam := Camera3D.new()
 	cam.fov = 40
-	cam.position = Vector3(0.0, 1.0, 8.4)
+	cam.position = Vector3(0.0, 1.0, 9.3)
 	add_child(cam)
 	cam.look_at(Vector3(0.0, -0.55, 0))
-	# Vitrin ekranın sol-ortasında dursun
-	cam.h_offset = 2.15
+	_cam = cam
 
 	_build_ui()
+	get_viewport().size_changed.connect(_place_showcase)
 	_show(index)
+
+
+## Vitrini ekran oranına göre yerleştirir: minder isim kartının üstünde biter,
+## kart minderin tam altında ortalanır.
+func _place_showcase() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var ins := UI.safe_insets(get_viewport())
+	var tall := vs.x / vs.y < 1.6   # tablet
+	_cam.position.z = 12.0 if tall else 9.3
+	_cam.look_at(Vector3(0.0, -0.55, 0))
+	_cam.h_offset = 2.6 if tall else 2.3
+	# Alt pay (iPhone çizgisi) kadar daha yukarı
+	_cam.v_offset = (-0.2 if tall else -0.42) - ins.w * 0.009
+	var x := _cam.unproject_position(_rug.position).x - ins.x - 30
+	_pick.offset_left = x - 300
+	_pick.offset_right = x + 300
 
 
 func _build_ui() -> void:
@@ -101,8 +119,8 @@ func _build_ui() -> void:
 	logo.texture = load("res://assets/logo_mark.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.custom_minimum_size = Vector2(190, 164)
-	logo.size = Vector2(190, 164)
+	logo.custom_minimum_size = Vector2(232, 200)
+	logo.size = Vector2(232, 200)
 	logo.position = Vector2(-6, -8)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(logo)
@@ -150,20 +168,21 @@ func _build_ui() -> void:
 
 	# --- Karakter seçici (vitrinin altında)
 	var pick := HBoxContainer.new()
-	pick.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	pick.anchor_left = 0.0
-	pick.anchor_right = 0.5
-	pick.offset_top = -120
+	pick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_pick = pick
+	pick.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pick.offset_top = 0
 	pick.offset_bottom = 0
-	pick.offset_left = 40
-	pick.offset_right = -10
 	pick.alignment = BoxContainer.ALIGNMENT_CENTER
 	pick.add_theme_constant_override("separation", 16)
 	var prev := UI.icon_button("left", UI.PAPER, UI.NAVY, 76)
 	prev.pressed.connect(func(): _show(index - 1))
 	pick.add_child(prev)
 	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", UI.card(30))
+	var ps := UI.card(30)
+	ps.content_margin_top = 8
+	ps.content_margin_bottom = 14
+	plate.add_theme_stylebox_override("panel", ps)
 	plate.custom_minimum_size = Vector2(270, 0)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", -6)
@@ -179,6 +198,7 @@ func _build_ui() -> void:
 	next.pressed.connect(func(): _show(index + 1))
 	pick.add_child(next)
 	root.add_child(pick)
+	_place_showcase()
 
 	# --- Sağ: parti kartı
 	var cardp := PanelContainer.new()
@@ -208,7 +228,7 @@ func _build_ui() -> void:
 	tag.add_child(UI.label("  PARTİ MODU", 24, UI.SKY, false))
 	col.add_child(tag)
 	col.add_child(UI.label("3 Rastgele Mini Oyun", 44, UI.NAVY, false))
-	var sub := UI.label(Tr.t("%d oyun arasından sırayla 3 tanesi. En çok kazanan şampiyon!") % MiniGames.LIST.size(), 22, UI.NAVY.lerp(UI.KNIT, 0.4), false)
+	var sub := UI.label(Tr.t("%d oyundan 3'ü seçilir. En çok kazanan şampiyon!") % MiniGames.LIST.size(), 22, UI.NAVY.lerp(UI.KNIT, 0.4), false)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size = Vector2(480, 0)
 	col.add_child(sub)
@@ -226,7 +246,7 @@ func _build_ui() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(sp)
 	var play := UI.button("OYNA", UI.GREEN, Color.WHITE, "", "play", 58)
-	play.custom_minimum_size.y = 124
+	play.custom_minimum_size.y = 108
 	play.pressed.connect(_play)
 	# Yumuşak "nefes alan" parlama: dikkat çeker ama göz yormaz
 	var breathe := play.create_tween().set_loops()
@@ -964,13 +984,28 @@ func _confirm_delete_online() -> void:
 	var ok := UI.button("KALICI OLARAK SİL", UI.RED, Color.WHITE, "", "", 28)
 	ok.pressed.connect(func():
 		ok.disabled = true
+		t.text = "Siliniyor..."
 		var r: Dictionary = await Online.inst.delete_my_data()
 		if r.ok:
 			Profile.clan = {}
 			Profile.save()
-		UI.toast(_ui, "Online verilerin silindi" if r.ok else Tr.t("Silinemedi: %s") % Tr.t(r.error))
-		dim.queue_free())
+		if is_instance_valid(dim):
+			dim.queue_free()
+		_delete_result(r))
 	v.add_child(ok)
+
+
+## Silme sonucu: ne silindi, ne kaldı. Oyuncu TAMAM'a basana kadar ekranda durur.
+func _delete_result(r: Dictionary) -> void:
+	var v := UI.modal(_ui, "Online verilerin silindi" if r.ok else "Silinemedi", UI.GREEN if r.ok else UI.RED)
+	var msg: String = "Sunucudaki hesabın, kupa sıralaman, klan üyeliğin\nve oda kayıtların silindi. Elmasların ve kıyafetlerin duruyor.\nOnline oynarsan yeni bir anonim hesap açılır."
+	if not r.ok:
+		msg = Tr.t("Verilerin silinemedi: %s.\nİnternetini kontrol edip yeniden dene.") % Tr.t(str(r.error))
+	v.add_child(UI.label(msg, 24, UI.NAVY, false))
+	var dim: Control = v.get_meta("dim")
+	var done := UI.button("TAMAM", UI.GREEN, Color.WHITE, "", "", 28)
+	done.pressed.connect(dim.queue_free)
+	v.add_child(done)
 
 
 ## Etiketli kaydırıcı: değişince Profile'a yazar.
@@ -1076,7 +1111,9 @@ class Switch extends Control:
 		custom_minimum_size = Vector2(108, 58)
 
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+		# Yalnız fare olayı: telefonda dokunuş ayrıca fare olayı olarak da gelir,
+		# ikisini de dinlemek anahtarı açıp hemen geri kapatıyordu.
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			on = not on
 			toggled_to.emit(on)
 			create_tween().tween_property(self, "_k", 1.0 if on else 0.0, 0.15)

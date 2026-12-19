@@ -14,6 +14,21 @@ func check(cond: bool, msg: String) -> void:
 		print("FAIL: ", msg)
 
 
+## Telefonda bir dokunuş hem dokunma hem fare olayı olarak gelir: anahtar bir kez dönmeli.
+func _test_switch() -> void:
+	var sw = load("res://scripts/menu.gd").Switch.new(true)
+	root.add_child(sw)
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.pressed = true
+	var tc := InputEventScreenTouch.new()
+	tc.pressed = true
+	sw._gui_input(m)
+	sw._gui_input(tc)
+	check(sw.on == false, "anahtar tek dokunuşta bir kez dönmeli")
+	sw.free()
+
+
 ## Çeviri: koddaki her Türkçe metnin karşılığı var, %d / %s sırası aynı.
 func _test_lang() -> void:
 	var need := {}
@@ -131,6 +146,7 @@ func _init() -> void:
 				check(sc != null and sc.source_code.contains("func _medal_tier"), "madalya koşulu yazılmamış: " + f2)
 
 	_test_lang()
+	_test_switch()
 
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")

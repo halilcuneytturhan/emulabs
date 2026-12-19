@@ -321,9 +321,10 @@ static func background() -> Control:
 
 
 ## Çentik/ada için güvenli alan payları (tuval birimi): x=sol, y=üst, z=sağ, w=alt.
+static var fake_notch := false   ## geliştirici: --notch ile iPhone payını taklit eder
 static func safe_insets(vp: Viewport) -> Vector4:
 	if not OS.has_feature("mobile"):
-		return Vector4.ZERO   # masaüstünde çentik yok
+		return Vector4(100, 0, 100, 34) if fake_notch else Vector4.ZERO
 	var win := DisplayServer.window_get_size()
 	var safe := DisplayServer.get_display_safe_area()
 	if win.x <= 0 or safe.size.x <= 0:

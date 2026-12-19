@@ -64,6 +64,12 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   `user://profile.cfg` yedeklenmeli. Seçilenler kullanıcının masaüstünde "EmuLabs App Store Görselleri".
 - Düzeltildi: şampiyon ekranında yazı, üst yerine sağ çentik payı kadar aşağı iniyordu (iPhone'da karakteri örtüyordu).
 
+### 2026-12-19 — Telefon testi düzeltmeleri (1. tur)
+- Ana sayfa: minder ile isim kartı ayrıldı (`menu.gd` `_place_showcase`), logo büyüdü, sağ kart alta yapışmıyor.
+- Ayarlar anahtarları telefonda çift tetikleniyordu (dokunma + fare olayı): `Switch` yalnız fare olayını dinler.
+- "Online verilerimi sil" sonucu pencerede kalıyor. `--notch` argümanı iPhone çentik payını taklit eder.
+- Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
+
 ## Açık işler (sırayla)
 
 1. **Yeni `backend/schema.sql`: kullanıcı 2026-12-19'da çalıştırdığını söyledi; canlı sınama bekliyor** (bu makinede
