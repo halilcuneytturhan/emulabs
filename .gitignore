@@ -1,3 +1,6 @@
 .godot/
 /build/
 /online_config.cfg
+/ads_config.cfg
+/ios/plugins/
+/addons/admob/android/

@@ -28,6 +28,11 @@ static var clan := {}             ## {name, tag, icon, color, code}
 static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 gümüş, 2 bronz)
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
+static var plus := false          ## EmuLabs Plus üyesi mi (App Store'dan doğrulanır, bkz. Iap)
+static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
+static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
+static var free_day := ""         ## mağazadaki bedava elmasın son günü
+static var free_used := 0
 static var _loaded := false
 
 
@@ -59,10 +64,15 @@ static func load_data() -> void:
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
+	plus = cfg.get_value("p", "plus", plus)
+	txns = cfg.get_value("p", "txns", txns)
+	ad_parties = cfg.get_value("p", "ad_parties", ad_parties)
+	free_day = cfg.get_value("p", "free_day", free_day)
+	free_used = cfg.get_value("p", "free_used", free_used)
 	lang = cfg.get_value("p", "lang", lang)
 
 
-static func save() -> void:
+static func save() -> bool:
 	var cfg := ConfigFile.new()
 	cfg.set_value("p", "diamonds", diamonds)
 	cfg.set_value("p", "emote_pack", emote_pack)
@@ -85,7 +95,12 @@ static func save() -> void:
 	cfg.set_value("p", "medals", medals)
 	cfg.set_value("p", "blocked", blocked)
 	cfg.set_value("p", "lang", lang)
-	cfg.save(PATH)
+	cfg.set_value("p", "plus", plus)
+	cfg.set_value("p", "txns", txns)
+	cfg.set_value("p", "ad_parties", ad_parties)
+	cfg.set_value("p", "free_day", free_day)
+	cfg.set_value("p", "free_used", free_used)
+	return cfg.save(PATH) == OK
 
 
 static func add_diamonds(n: int) -> void:

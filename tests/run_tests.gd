@@ -116,6 +116,90 @@ func _test_lang() -> void:
 	Tr.apply()
 
 
+## App Store taklidi: istekleri kaydeder, cevabı testin kendisi yollar.
+class FakeStore extends Object:
+	signal response(what: String, data: Dictionary)
+	var calls: Array = []
+
+	func request(what: String, data: Dictionary) -> int:
+		calls.append([what, data])
+		return 0
+
+
+## Satın alma: elmas bir kez verilir, üyelik açılır/kapanır, iptal ve hata düğmeyi kilitlemez.
+func _test_iap() -> void:
+	var store := FakeStore.new()
+	var iap := Iap.new()
+	root.add_child(iap)
+	iap.connect_store(store)
+	check(store.calls[0][0] == "setAutoFinish" and store.calls[0][1].autoFinish == false, "satın alma teslimden önce bitiriliyor")
+	Profile.diamonds = 100
+	Profile.txns = []
+	Profile.plus = false
+	iap.buy("emulabs_gems_500")
+	check(not iap.busy, "fiyatı gelmemiş ürün satılıyor")
+	iap._on_response("products", {"result": "success", "products": [{"id": "emulabs_gems_500", "displayPrice": "₺1"}, {"id": "emulabs_plus_weekly", "displayPrice": "₺2"}]})
+	iap.buy("emulabs_gems_500")
+	check(iap.busy and store.calls.back() == ["purchase", {"productID": "emulabs_gems_500"}], "satın alma isteği gitmedi")
+	var bought := {"result": "success", "productID": "emulabs_gems_500", "transactionID": "7", "purchasedQuantity": "1"}
+	iap._on_response("purchase", bought)
+	check(Profile.diamonds == 600 and not iap.busy, "elmas eklenmedi")
+	check(store.calls.back() == ["finishTransaction", {"transactionID": "7"}], "işlem bitirilmedi")
+	iap._on_response("purchase", bought)
+	check(Profile.diamonds == 600, "aynı işlem iki kez elmas verdi")
+	for r in ["userCancelled", "pending", "error", "unverified"]:
+		iap.buy("emulabs_gems_500")
+		iap._on_response("purchase", {"result": r})
+		check(not iap.busy and Profile.diamonds == 600, "satın alma sonucu yanlış: " + r)
+	var week := {"productID": "emulabs_plus_weekly"}
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [week]})
+	check(Profile.plus, "üyelik açılmadı")
+	iap._on_response("transactionCurrentEntitlements", {"result": "error"})
+	check(Profile.plus, "bağlantı hatası üyeliği kapattı")
+	for bad in [week.merged({"error": "x"}), week.merged({"revocationDate": "x"}), {"productID": "emulabs_gems_500"}]:
+		iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [bad]})
+		check(not Profile.plus, "geçersiz işlem üyelik açtı")
+	iap.restore()
+	iap._on_response("appStoreSync", {"result": "success"})
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
+	check(not iap.busy, "geri yükleme takılı kaldı")
+	iap.free()
+	store.free()
+
+
+## Reklam kuralları: ilk partide yok, tek oyunda 3'te 1, arada 3 dk, üyeye hiç.
+func _test_ads() -> void:
+	Profile.plus = false
+	Profile.ad_parties = 0
+	Ads._last_full = -INF
+	Ads._singles = 0
+	check(not Ads.party_done(), "ilk partide reklam")
+	check(Ads.party_done(), "ikinci partide reklam yok")
+	var shown := []
+	for i in 6:
+		Ads.single_started()
+		shown.append(Ads.single_done())
+	check(shown == [false, false, true, false, false, true], "tek oyun sıklığı yanlış: %s" % [shown])
+	Ads._last_full = Ads.now()
+	check(not Ads.party_done(), "üst üste reklam")
+	Ads._last_full = -INF
+	Profile.plus = true
+	check(not Ads.party_done(), "üyeye reklam")
+	var got := []
+	Ads.reward(func(w): got.append(w))
+	Profile.plus = false
+	Ads.reward(func(w): got.append(w))
+	Ads.between(func(): got.append("geçti"))
+	check(got == [true, false, "geçti"], "reklamsız cihazda akış durdu: %s" % [got])
+	Profile.free_day = ""
+	var d := Profile.diamonds
+	for i in 7:
+		Ads.take_free()
+	check(Profile.diamonds == d + Ads.FREE_PER_DAY * Ads.FREE_GEMS and Ads.free_left() == 0, "günlük bedava elmas sınırı")
+	Profile.free_day = "2000-01-01"
+	check(Ads.free_left() == Ads.FREE_PER_DAY, "ertesi gün hak yenilenmedi")
+
+
 func _init() -> void:
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	for g in MiniGames.LIST:
@@ -181,6 +265,15 @@ func _init() -> void:
 	_test_lang()
 	_test_switch()
 	await _test_music()
+	# Bu testler kayda yazar: gerçek kayıt dosyası geri konur
+	var real := FileAccess.get_file_as_bytes(Profile.PATH)
+	var had := FileAccess.file_exists(Profile.PATH)
+	_test_iap()
+	_test_ads()
+	if had:
+		FileAccess.open(Profile.PATH, FileAccess.WRITE).store_buffer(real)
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH))
 
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")

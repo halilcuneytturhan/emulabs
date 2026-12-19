@@ -58,6 +58,11 @@ func _ready() -> void:
 		if a.begins_with("--lang="):
 			Profile.lang = a.substr(7)
 	Tr.apply()
+	Iap.boot(self)
+	var notes := CanvasLayer.new()   # satın alma yazıları her ekranın üstünde
+	notes.layer = 100
+	add_child(notes)
+	Iap.inst.notice.connect(func(t: String): UI.toast(notes, t))
 	if shot_dir != "":
 		Profile.diamonds = 265
 		Profile.emote_pack = false
@@ -123,6 +128,7 @@ func show_menu() -> void:
 	var m := MENU.new()
 	m.play_requested.connect(_on_play)
 	_swap(m)
+	Ads.boot(self)   # bir kez çalışır; izin pencereleri açılış ekranından sonra çıkar
 
 
 func _on_play(look_index: int, id: String) -> void:
@@ -216,6 +222,8 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	_game_t0 = Time.get_ticks_msec()
+	if not party:
+		Ads.single_started()
 	if MiniGames.DUEL_MODES.has(id):
 		start_duel(look_index, id, autopilot)
 		current.party = party
@@ -227,12 +235,20 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.autopilot = autopilot
 	g.game_id = id
 	g.party = party
-	g.exit_to_menu.connect(show_menu)
+	g.exit_to_menu.connect(_leave_game.bind(party))
 	g.finished.connect(_on_finished)
 	g.replay.connect(func(): start_game(look_index, id, autopilot))
 	_swap(g)
 	if party:
 		g.hud.toast(Tr.t("TUR %d / 3") % (_party_i + 1))
+
+
+## Oyundan menüye dönüş. Tek oyunlarda her 3 oyunda bir geçiş reklamı; partiden erken çıkışta yok.
+func _leave_game(party: bool) -> void:
+	if not party and Ads.single_done():
+		Ads.between(show_menu)
+	else:
+		show_menu()
 
 
 ## Rakip: yalnızca oyuncunun açtığı karakterlerden, kendisi hariç.
@@ -339,14 +355,20 @@ func _present_winner(podium: Array, place: int) -> void:
 	w.trophy_delta = Profile.add_party_place(place)
 	if w.bonus > 0:
 		Profile.add_diamonds(w.bonus)
+	var ad := Ads.party_done()   # parti bitti: çıkarken geçiş reklamı gösterilsin mi
+	var leave := func(then: Callable):
+		if ad and Ads.may_interrupt():   # bu ekranda ödüllü reklam izlediyse çıkmaz
+			Ads.between(then)
+		else:
+			then.call()
 	if _room.is_empty():
-		w.again.connect(func(): _on_play(_look, "party:" + _party_mode))
+		w.again.connect(leave.bind(func(): _on_play(_look, "party:" + _party_mode)), CONNECT_ONE_SHOT)
 	else:
 		# Online: yeniden oynamak için lobiye dön (eski oda bitti)
-		w.again.connect(func(): _show_lobby("online" if _party_mode == "online" else "create"))
-	w.to_menu.connect(func():
+		w.again.connect(leave.bind(func(): _show_lobby("online" if _party_mode == "online" else "create")), CONNECT_ONE_SHOT)
+	w.to_menu.connect(leave.bind(func():
 		_room = {}
-		show_menu())
+		show_menu()), CONNECT_ONE_SHOT)
 	_swap(w)
 
 
@@ -356,7 +378,7 @@ func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> voi
 	d.player_look = Plush.player_look(look_index)
 	d.enemy_look = _pick_other(look_index)
 	d.autopilot = autopilot
-	d.exit_to_menu.connect(show_menu)
+	d.exit_to_menu.connect(func(): _leave_game(d.party))
 	_swap(d)
 	d.replay.connect(func(): start_game(look_index, mode_id, autopilot))
 

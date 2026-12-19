@@ -14,6 +14,11 @@
 #        SUPABASE_URL      = https://algslhztwofywqsminqp.supabase.co
 #        SUPABASE_ANON_KEY = anon (public) anahtar — service_role DEĞİL
 #      Bunlarla online_config.cfg derlemede oluşturulur (repoda yok).
+#        ADMOB_APP_ID          = ca-app-pub-...~...   (AdMob uygulama kimliği)
+#        ADMOB_REWARDED_ID     = ca-app-pub-.../...   (ödüllü reklam birimi)
+#        ADMOB_INTERSTITIAL_ID = ca-app-pub-.../...   (geçiş reklamı birimi)
+#      Kimlikler gelmeden yalnız TestFlight denemesi için: ADMOB_TEST = 1
+#      (Google'ın test reklamları çıkar; App Store'a gönderirken bu değişkeni SİL).
 #   6. Workflow'u başlat.
 #
 # Takım Kimliği (Team ID) export_presets.cfg'de boş; derlemede imzalama
@@ -24,7 +29,7 @@ workflows:
   ios-app-store:
     name: iOS App Store (TestFlight)
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 90
     integrations:
       app_store_connect: EmuFit ASC
     environment:
@@ -35,6 +40,10 @@ workflows:
         # Xcode 27 (iOS 27 SDK) UIScene ister; Godot 4.5/4.6 desteklemez, uygulama açılmaz.
         GODOT_VERSION: "4.7.2"
         BUNDLE_ID: com.emulabs.minioyunlar
+        ADMOB_PLUGIN: v5.1.0
+        ADMOB_IOS_SHA256: 6e7f1c807761f9c0ad45d335ac4c74acd4bba7a31f9e1c7cd16a5220010cce71
+        # Satın alma eklentisi (0.5.0). Hazır paketi Godot 4.8 için; burada GODOT_VERSION ile derlenir.
+        IAP_COMMIT: ce7c83759824a160afd61463c3718e8c138c46c0
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.emulabs.minioyunlar
@@ -48,6 +57,62 @@ workflows:
           case "$KEY" in eyJ*|sb_publishable_*) ;; *) echo "SUPABASE_ANON_KEY eksik/hatalı" >&2; exit 1 ;; esac
           printf '[server]\nurl = "%s"\nanon_key = "%s"\n' "$URL" "$KEY" > online_config.cfg
           echo "online_config.cfg yazıldı (anahtar uzunluğu ${#KEY})"
+      - name: AdMob kimlikleri
+        script: |
+          set -e
+          export LC_ALL=C
+          temiz() { printf '%s' "${1:-}" | tr -cd 'A-Za-z0-9~/-'; }
+          APP=$(temiz "$ADMOB_APP_ID"); ODUL=$(temiz "$ADMOB_REWARDED_ID"); GECIS=$(temiz "$ADMOB_INTERSTITIAL_ID")
+          if [ "${ADMOB_TEST:-}" = "1" ]; then
+            echo "UYARI: Google TEST reklamları kullanılıyor. Bu build App Store'a GÖNDERİLMEZ."
+            APP="ca-app-pub-3940256099942544~1458002511"
+            ODUL="ca-app-pub-3940256099942544/1712485313"
+            GECIS="ca-app-pub-3940256099942544/4411468910"
+          else
+            case "$APP" in ca-app-pub-*~*) ;; *) echo "ADMOB_APP_ID eksik/hatalı (içinde ~ olmalı)" >&2; exit 1 ;; esac
+            for v in "$ODUL" "$GECIS"; do
+              case "$v" in ca-app-pub-*/*) ;; *) echo "Reklam birimi kimliği eksik/hatalı (içinde / olmalı)" >&2; exit 1 ;; esac
+            done
+            [ "$ODUL" != "$GECIS" ] || { echo "Ödüllü ve geçiş kimliği aynı" >&2; exit 1; }
+            case "$APP$ODUL$GECIS" in *3940256099942544*) echo "Google test kimliğiyle yayına çıkılmaz" >&2; exit 1 ;; esac
+          fi
+          printf '[ads]\nrewarded = "%s"\ninterstitial = "%s"\n' "$ODUL" "$GECIS" > ads_config.cfg
+          printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/admob/plugin.cfg")\n\n[admob]\n\ngeneral/ios/app_id="%s"\n' "$APP" >> project.godot
+          echo "GAD_APP=$APP" >> "$CM_ENV"
+      - name: AdMob iOS kitaplığı
+        script: |
+          set -e
+          T=$(mktemp -d)
+          curl -fsSL -o "$T/i.zip" "https://github.com/poingstudios/godot-admob-plugin/releases/download/$ADMOB_PLUGIN/ios-template-v$GODOT_VERSION.zip"
+          echo "$ADMOB_IOS_SHA256  $T/i.zip" | shasum -a 256 -c -
+          mkdir -p addons/admob/ios/bin addons/admob/android/bin
+          unzip -q "$T/i.zip" 'ads/*' package.gd -d addons/admob/ios/bin
+          # Eklenti Android paketini de indirmeye kalkmasın
+          cp addons/admob/ios/bin/package.gd addons/admob/android/bin/package.gd
+      - name: Satın alma eklentisi (kaynaktan)
+        script: |
+          set -e
+          P="$CM_BUILD_DIR/ios/plugins/ios-in-app-purchase"
+          W="$HOME/iap"; mkdir -p "$W" "$P"; cd "$W"
+          git init -q . && git fetch -q --depth 1 https://github.com/hrk4649/godot_ios_plugin_iap.git "$IAP_COMMIT"
+          git checkout -q FETCH_HEAD
+          cd godot_ios_plugin_iap
+          curl -fsSL -o g.tar.xz "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/godot-$GODOT_VERSION-stable.tar.xz"
+          tar -xf g.tar.xz && mv "godot-$GODOT_VERSION-stable" godot
+          # Eklentinin kullandığı başlıklardan yalnız ikisi derlemede üretiliyor; motorun tamamı derlenmez.
+          python3 -m venv "$W/venv" && "$W/venv/bin/pip" -q install scons
+          (cd godot && "$W/venv/bin/scons" -j8 platform=ios target=template_release \
+            core/disabled_classes.gen.h core/extension/gdextension_interface.gen.h)
+          test -f godot/core/disabled_classes.gen.h && test -f godot/core/extension/gdextension_interface.gen.h
+          xcodebuild -project godot_plugin.xcodeproj -target godot_plugin -configuration Release -sdk iphoneos \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO SYMROOT="$W/out" \
+            GCC_PREPROCESSOR_DEFINITIONS='PluginClass=IOSInAppPurchase THREADS_ENABLED=1' build
+          cp "$W/out/Release-iphoneos/libgodot_plugin.a" "$W/ios-in-app-purchase.a"
+          # Godot iki adı da arar; yayın build'i release olanı kullanır.
+          for k in release debug; do
+            xcodebuild -create-xcframework -library "$W/ios-in-app-purchase.a" -output "$P/ios-in-app-purchase.$k.xcframework"
+          done
+          cp ios-in-app-purchase.gdip ../LICENSE "$P/"
       - name: Godot ve dışa aktarma şablonları
         script: |
           set -e
@@ -94,6 +159,13 @@ workflows:
           INFO=$(ls build/ios/*/*-Info.plist | head -1)
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$INFO" \
             || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$INFO"
+          # Takip izni (ATT) penceresinin açıklaması.
+          /usr/libexec/PlistBuddy -c "Delete :NSUserTrackingUsageDescription" "$INFO" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSUserTrackingUsageDescription string 'If you allow it, the ads you see can match your interests. Your gameplay is not affected.'" "$INFO"
+          # Reklam ve satın alma projeye girdi mi? Eksikse uygulama sessizce reklamsız/satışsız çıkardı.
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$INFO")" = "$GAD_APP" ] || { echo "AdMob uygulama kimliği Info.plist'te yok" >&2; exit 1; }
+          grep -q PoingGodotAdMobDeps build/ios/*.xcodeproj/project.pbxproj || { echo "AdMob paketi Xcode projesine eklenmedi" >&2; exit 1; }
+          grep -rq ios_in_app_purchase_init build/ios --include='*.cpp' --include='*.mm' --include='*.m' || { echo "Satın alma eklentisi projeye eklenmedi" >&2; exit 1; }
           # App Store'da dil listesi: Türkçe, İngilizce, İspanyolca.
           /usr/libexec/PlistBuddy -c "Delete :CFBundleLocalizations" "$INFO" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" \
