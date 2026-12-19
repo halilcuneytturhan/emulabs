@@ -49,11 +49,18 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Kalan: gizlilik/koşullar sayfalarının İngilizce ve İspanyolcası, sunucudaki ad filtresine (`_clean_name`) bu dillerin
   kelimeleri, App Store açıklamasının iki dili.
 
+### 2026-12-19 — Build öncesi inceleme: Godot 4.7.2'ye geçiş
+- Codemagic `xcode: latest` = Xcode 27.2. iOS 27 SDK, UIScene desteklemeyen uygulamayı açmıyor (Apple TN3187);
+  Godot 4.5.1 ve 4.6 desteklemiyor, 4.7.2 destekliyor. Codemagic, GitHub testleri ve proje 4.7.2'ye alındı.
+- Xcode 16+ imzalama profillerini yeni klasöre koyuyor; takım kimliği adımı iki klasöre de bakıyor.
+- ETC2/ASTC doku ayarı açıldı; Codemagic'te yalnız iOS şablonu açılıyor; mikrofon açıklaması eklendi (Godot içinde izin kodu var, oyun kullanmıyor); iOS paketinden `tests/` ve `assets/referans/` çıkarıldı.
+- 4.7.2'de birim + fizik testleri ve 18 oyunluk smoke: 0 hata. iOS derlemesi henüz denenmedi.
+
 ## Açık işler (sırayla)
 
-1. **Yeni `backend/schema.sql` Supabase'de çalıştırılmadı.** 2026-12-18 kontrolünde canlıda hâlâ eski şema vardı
-   (küfürlü ad ve 99999 kupa kabul ediliyordu, `delete_my_data` yoktu). Kullanıcı dosyanın tamamını SQL Editor'de
-   çalıştıracak. Sonra Claude canlıda tekrar sınayacak: `_code` çağrısı reddedilmeli, "orospu" adı "Emuci" olmalı,
+1. **Yeni `backend/schema.sql`: kullanıcı 2026-12-19'da çalıştırdığını söyledi; canlı sınama bekliyor** (bu makinede
+   `online_config.cfg` yok, anon anahtar gerekiyor). 2026-12-18 kontrolünde canlıda hâlâ eski şema vardı
+   (küfürlü ad ve 99999 kupa kabul ediliyordu, `delete_my_data` yoktu). Claude canlıda tekrar sınayacak: `_code` çağrısı reddedilmeli, "orospu" adı "Emuci" olmalı,
    kupa +30 ile sınırlanmalı, `delete_my_data` çalışmalı.
 2. **Test artığı temizlenecek** (eski şemayı sınarken oluştu):
    ```sql

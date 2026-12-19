@@ -2,7 +2,7 @@
 
 EMU karakterleriyle (Emo) yün/peluş temalı 3D parti mini oyunları. Mobil uygulama; ilk hedef iOS (App Store).
 
-- Motor: **Godot 4.5.1** (GL Compatibility). Bütün sahneler `scripts/` içindeki GDScript ile çalışma anında kurulur; giriş `main.tscn` → `scripts/main.gd`.
+- Motor: **Godot 4.7.2** (GL Compatibility). Bütün sahneler `scripts/` içindeki GDScript ile çalışma anında kurulur; giriş `main.tscn` → `scripts/main.gd`.
 - Dışa aktarma ayarları: `export_presets.cfg` — iOS (paket `com.emulabs.minioyunlar`, iOS 15+, Takım Kimliği henüz girilmedi) ve Android (imzalama anahtarı sende).
 - Yazı tipi: Baloo 2 (`fonts/`, OFL lisansı).
 

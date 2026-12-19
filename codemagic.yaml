@@ -32,7 +32,8 @@ workflows:
       groups:
         - emulabs_yayin
       vars:
-        GODOT_VERSION: "4.5.1"
+        # Xcode 27 (iOS 27 SDK) UIScene ister; Godot 4.5/4.6 desteklemez, uygulama açılmaz.
+        GODOT_VERSION: "4.7.2"
         BUNDLE_ID: com.emulabs.minioyunlar
       ios_signing:
         distribution_type: app_store
@@ -52,19 +53,23 @@ workflows:
           set -e
           V="$GODOT_VERSION-stable"
           cd "$HOME"
-          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_macos.universal.zip"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_macos.universal.zip"
           unzip -q godot.zip
-          curl -sSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz"
+          curl -fsSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz"
           T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$T"
-          unzip -q tpl.tpz -d tpl
-          mv tpl/templates/* "$T/"
+          # Yalnız iOS şablonu açılır (arşiv 1,3 GB).
+          unzip -q -j tpl.tpz templates/ios.zip templates/version.txt -d "$T"
+          rm tpl.tpz godot.zip
           echo "GODOT=$HOME/Godot.app/Contents/MacOS/Godot" >> "$CM_ENV"
       - name: Takım kimliği ve sürüm
         script: |
           set -e
           TEAM=""
-          for p in "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision; do
+          # Xcode 16+ profilleri yeni klasöre koyar; ikisine de bak.
+          for p in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision \
+                   "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision; do
+            [ -f "$p" ] || continue
             plist=$(security cms -D -i "$p")
             app=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" /dev/stdin <<< "$plist")
             case "$app" in *".$BUNDLE_ID")
