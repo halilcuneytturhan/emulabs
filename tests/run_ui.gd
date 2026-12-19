@@ -56,6 +56,7 @@ func _run() -> void:
 					check(absf(left - right) <= 2.0 and left >= 6.0, "%s: kupa kartı ortalı değil %.0f/%.0f" % [tag, left, right])
 			await _modals(m, tag)
 			await _hud(tag)
+			await _pause(tag)
 			m._open_shop("hat")
 			await _frames(4)
 			_rows(m, "mağaza " + tag)
@@ -71,6 +72,7 @@ func _run() -> void:
 					check(v.get_child(0).get_global_rect().position.y >= card.get_global_rect().position.y + 6.0, "%s %s: yazı kartın üstüne taşıyor" % [tag, t])
 			_preview(shop, tag)
 			m.free()
+			await _lobby(tag)
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
 		var area := Vector2(176, 92)
@@ -84,7 +86,7 @@ func _run() -> void:
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
-	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_modes", "_open_settings", "_open_shop"]:
+	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop"]:
 		m.call(fn)
 		await create_timer(0.3).timeout
 		var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
@@ -111,14 +113,111 @@ func _hud(tag: String) -> void:
 		root.add_child(h)
 		h.setup(Plush.LOOKS[i], Plush.LOOKS[(i + 1) % Plush.LOOKS.size()], "x")
 		h.set_hearts_visible(i % 2 == 0)
+		h.set_sides("SEN" if i % 2 else "TAKIMIN", Plush.LOOKS[(i + 1) % Plush.LOOKS.size()].name if i % 2 else "RAKİP")
 		await _frames(2)
 		var chips: Array = h.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("hearts"))
 		var a: Rect2 = chips[0].get_global_rect()
 		var b: Rect2 = chips[1].get_global_rect()
-		var board: Rect2 = h._score_p.get_parent().get_parent().get_global_rect()
+		var board: Rect2 = h._score_p.get_meta("panel").get_parent().get_global_rect()
 		check(a.end.x < board.position.x and b.position.x > board.end.x, tag + ": oyuncu kartı skor tablosuna biniyor")
 		check(a.size.y >= 66.0 and a.end.y < 180.0, "%s: oyuncu kartı boyu %s" % [tag, a])
 		h.free()
+
+
+## Duraklatma perdesi çentikli telefonda da bütün ekranı kaplar; ses/müzik kayıtlı ayarı gösterir.
+func _pause(tag: String) -> void:
+	var old := [Profile.sound, Profile.music]
+	UI.fake_notch = true
+	for on in [true, false]:
+		Profile.sound = on
+		Profile.music = not on
+		var h = load("res://scripts/hud.gd").new()
+		root.add_child(h)
+		h.setup(Plush.LOOKS[0], Plush.LOOKS[1], "x")
+		h._toggle_pause()
+		await _frames(3)
+		var vs := root.get_visible_rect()
+		check(h._pause_layer.get_global_rect().is_equal_approx(vs), "%s: duraklatma perdesi ekranı kaplamıyor %s" % [tag, h._pause_layer.get_global_rect()])
+		check(vs.encloses(h._pause_layer.get_child(0).get_global_rect()), tag + ": duraklatma penceresi taşıyor")
+		var texts: Array = h._pause_layer.find_children("*", "Label", true, false).map(func(l): return l.text)
+		check(texts.has("Ses: Açık" if on else "Ses: Kapalı") and texts.has("Müzik: Kapalı" if on else "Müzik: Açık"), "%s: duraklatmada ses durumu yanlış %s" % [tag, texts])
+		var chip: Control = h._e_hp.get_parent().get_parent().get_parent()
+		check(chip.size.x <= chip.get_combined_minimum_size().x + 1.0, tag + ": rakip kartı boşuna uzuyor")
+		h._toggle_pause()
+		h.free()
+	UI.fake_notch = false
+	Profile.sound = old[0]
+	Profile.music = old[1]
+
+
+## Sunucu yerine geçen sahte online: gerçek sunucuya istek gitmez.
+class FakeOnline extends Online:
+	var log: Array = []
+	var fail := ""
+	var host := "ben"
+
+	func sync_profile() -> void:
+		pass
+
+	func call_rpc(fn: String, args := {}) -> Dictionary:
+		log.append(fn)
+		await get_tree().process_frame
+		if fail != "":
+			return {"ok": false, "data": null, "error": fail}
+		var d := {"id": "oda1", "code": "WMWMW", "host": host, "mode": args.get("p_mode", "online"), "status": "waiting", "games": [],
+			"players": [{"id": "ben", "name": "WWWWWWWWWWWWWW", "look": 0}, {"id": "x", "name": "Bulut", "look": 1}]}
+		if fn == "create_room":
+			d.host = "ben"
+			d.mode = args.p_mode
+		if fn == "join_room":
+			d.mode = "friends"
+		if fn == "start_room":
+			d.status = "playing"
+			d.games = args.p_games
+		return {"ok": true, "data": d, "error": ""}
+
+
+func _lobby(tag: String) -> void:
+	var fake := FakeOnline.new()
+	root.add_child(fake)
+	fake._uid = "ben"
+	Online.inst = fake
+	var vs := root.get_visible_rect().size
+	for k in ["online", "create", "join", "hata", "sahipsiz"]:
+		fake.fail = "oda bulunamadı" if k == "hata" else ""
+		fake.host = "yok" if k == "sahipsiz" else "ben"
+		fake.log.clear()
+		var l = load("res://scripts/lobby.gd").new()
+		l.kind = k if k in ["create", "join"] else "online"
+		var got := []
+		l.start_match.connect(func(r): got.append(r))
+		root.add_child(l)
+		await _frames(6)
+		var r: Rect2 = l._card.get_global_rect()
+		check(Rect2(Vector2.ZERO, vs).encloses(r), "%s lobi %s ekrana sığmıyor %s" % [tag, k, r])
+		check(l._list.get_child_count() == 4, "lobi 4 kart göstermeli")
+		for c in l._list.get_children():
+			for lb in c.find_children("*", "Label", true, false):
+				check(c.get_global_rect().encloses(lb.get_global_rect()), "%s lobi kartından yazı taşıyor: %s" % [tag, lb.text])
+		check(l._retry_btn.visible == (k == "hata") and l._bots_btn.visible == (k == "hata"), k + ": hata düğmeleri")
+		check(l._code_box.visible == (k in ["create", "join"]), k + ": oda kodu görünürlüğü")
+		if k == "online":
+			l._elapsed = 9.99
+			await create_timer(0.1).timeout
+			await _frames(4)
+			check(got.size() == 1 and got[0].games.size() == 3, "online: süre dolunca bir kez başlamalı")
+		if k == "create":
+			l._host_start()
+			await _frames(6)
+			check(got.size() == 1, "arkadaş odası başlamalı")
+		if k == "sahipsiz":
+			l._elapsed = 24.99
+			await create_timer(0.1).timeout
+			await _frames(6)
+			check(fake.log.has("leave_room") and fake.log.has("create_room") and l._is_host(), "sahibi gitmiş odada beklememeli")
+		l.free()
+	Online.inst = null
+	fake.free()
 
 
 ## İsim yalnız onaylayınca kaydedilir; yasak karakterler silinir.

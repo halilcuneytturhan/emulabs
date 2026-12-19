@@ -84,6 +84,7 @@ func _start() -> void:
 		kills[looks[i].name] = 0
 		_ai[looks[i].name] = {"think": 0.0, "move": Vector3.ZERO, "fire": 1.0}
 	hud.set_action("ATEŞ", "star")
+	hud.set_sides("SEN", "EN İYİ")
 	hud.set_hearts_visible(true)
 	_update_hud()
 

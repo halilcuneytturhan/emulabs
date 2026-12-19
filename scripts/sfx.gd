@@ -9,6 +9,7 @@ static var _players: Array[AudioStreamPlayer] = []
 static var _next := 0
 static var _music: AudioStreamPlayer
 static var _music_on := false
+static var _fade: Tween   ## tek geçiş: yarım kalan kısma/açma birbirini bozmasın
 
 
 static func init(host: Node) -> void:
@@ -24,18 +25,21 @@ static func init(host: Node) -> void:
 	host.add_child(_music)
 
 
-## Menü fon müziği (tool/make_music.py ile üretilen döngü). Ses kapalıysa susar.
+## Menü fon müziği (tool/make_music.py ile üretilen döngü). Müzik ayarı kapalıysa susar.
 static func music(on: bool) -> void:
 	_music_on = on
 	if not is_instance_valid(_music):
 		return
-	if not on or not Profile.sound:
+	if _fade:
+		_fade.kill()
+		_fade = null
+	if not on or not Profile.music:
 		if _music.playing:
-			var tw := _music.create_tween()
-			tw.tween_property(_music, "volume_db", -40.0, 0.5)
-			tw.tween_callback(_music.stop)
+			_fade = _music.create_tween()
+			_fade.tween_property(_music, "volume_db", -40.0, 0.5)
+			_fade.tween_callback(_music.stop)
 		return
-	if _music.playing and _music.volume_db > -20.0:
+	if _music.playing and is_equal_approx(_music.volume_db, -14.0):
 		return
 	if _music.stream == null:
 		var st = load("res://assets/audio/menu_loop.wav")
@@ -45,10 +49,10 @@ static func music(on: bool) -> void:
 			st.loop_end = int(st.get_length() * st.mix_rate)
 		_music.stream = st
 	if not _music.playing:
+		_music.volume_db = -40.0
 		_music.play()
-	_music.volume_db = -40.0
-	var tw := _music.create_tween()
-	tw.tween_property(_music, "volume_db", -14.0, 0.8)
+	_fade = _music.create_tween()
+	_fade.tween_property(_music, "volume_db", -14.0, 0.8)
 
 
 ## Ses ayarı değişince müziği ona uydur.

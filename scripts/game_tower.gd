@@ -141,6 +141,7 @@ func _start() -> void:
 		fighters.append(f)
 		_ai[f] = {"skill": [1.0, 0.9, 0.82, 0.75][i], "cd": 0.0}
 	hud.set_action("")
+	hud.set_sides("SEN", "EN İYİ")
 	_update_hud()
 
 

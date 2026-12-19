@@ -114,10 +114,11 @@ func _start() -> void:
 		var f := spawn_fighter(looks[i], p, -p)
 		fighters.append(f)
 		held[f.look.name] = 0.0
-		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		name_tag(f)
 		_ai[f] = {"think": 0.0, "goal": Vector3.ZERO}
 	_shield.position = Vector3(0, 1.4, 0)
 	hud.set_action("ATIL", "bolt")
+	hud.set_sides("SEN", "EN İYİ")
 	_update_hud()
 
 

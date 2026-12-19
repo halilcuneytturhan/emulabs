@@ -78,7 +78,7 @@ func _start() -> void:
 		fighters.append(f)
 		_progress[f] = 0
 		_on_pad[f] = -1
-		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		name_tag(f)
 		_ai[f] = {"delay": 0.0, "plan": [], "acc": [0.95, 0.86, 0.78][maxi(i - 1, 0)], "k": 0}
 	hud.set_action("")
 	_update_hud()

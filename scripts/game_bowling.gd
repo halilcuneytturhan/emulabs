@@ -69,6 +69,7 @@ func _build_world() -> void:
 func _start() -> void:
 	looks = other_looks(PLAYERS)
 	hud.set_action("AT", "ball")
+	hud.set_sides("SEN", "EN İYİ")
 	hud.set_jump_visible(false)
 	_result_label = floor_label("", Vector3(0, 3.2, -12), UI.GOLD, 80)
 	_result_label.visible = false

@@ -77,8 +77,8 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_theme_constant_override("separation", 0)
-	_score_p = _score_box(UI.RED, true)
-	brow.add_child(_score_p.get_parent())
+	_score_p = _score_box(UI.BLUE, true)
+	brow.add_child(_score_p.get_meta("panel"))
 	var midp := PanelContainer.new()
 	var ms := UI.box(Color(UI.NAVY, 0.92), 0, 0)
 	ms.content_margin_left = 14
@@ -97,8 +97,8 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	mid.add_child(_round)
 	midp.add_child(mid)
 	brow.add_child(midp)
-	_score_e = _score_box(UI.BLUE, false)
-	brow.add_child(_score_e.get_parent())
+	_score_e = _score_box(UI.RED, false)
+	brow.add_child(_score_e.get_meta("panel"))
 	board.add_child(brow)
 	# Kalan süre çubuğu (ince)
 	var track := ColorRect.new()
@@ -131,8 +131,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): menu_pressed.emit())
 	left.add_child(close)
-	var lp := _chip(player_look, UI.RED, false)
+	var lp := _chip(player_look, UI.BLUE, false)
 	_p_hp = lp.get_meta("hearts")
+	lp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(lp)
 	_root.add_child(left)
 
@@ -149,8 +150,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	pause.size_flags_horizontal = Control.SIZE_SHRINK_END
 	pause.pressed.connect(_toggle_pause)
 	right.add_child(pause)
-	var rp := _chip(enemy_look, UI.BLUE, true)
+	var rp := _chip(enemy_look, UI.RED, true)
 	_e_hp = rp.get_meta("hearts")
+	rp.size_flags_horizontal = Control.SIZE_SHRINK_END   # ipucu genişliğine uzamasın
 	right.add_child(rp)
 	_root.add_child(right)
 
@@ -290,8 +292,27 @@ func _score_box(col: Color, left: bool) -> Label:
 	var l := UI.label("0", 26, Color.WHITE, false)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size = Vector2(30, 0)
-	p.add_child(l)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -10)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	v.add_child(l)
+	var who := UI.label("", 15, Color.WHITE, false)
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.visible = false
+	v.add_child(who)
+	l.set_meta("panel", p)
+	l.set_meta("who", who)
 	return l
+
+
+## Skorların altına kimin olduğunu yazar (mavi = sen, kırmızı = rakip).
+func set_sides(mine: String, other: String) -> void:
+	for q in [[_score_p, mine], [_score_e, other]]:
+		var who: Label = q[0].get_meta("who")
+		who.text = q[1]
+		who.visible = q[1] != ""
 
 
 ## Futbol oyunundaki oyuncu kartı gibi: avatar + isim + canlar.
@@ -344,7 +365,7 @@ func _toggle_pause() -> void:
 	_pause_layer = ColorRect.new()
 	_pause_layer.color = Color(0.12, 0.1, 0.2, 0.55)
 	_pause_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(_pause_layer)
+	add_child(_pause_layer)   # _root çentik payı kadar dar: perde bütün ekranı kaplasın
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.card(40))
 	panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -371,14 +392,29 @@ func _toggle_pause() -> void:
 		_toggle_pause()
 		menu_pressed.emit())
 	v.add_child(menu)
-	# Ses aç/kapa kısayolu
-	var snd := UI.button("Ses: Açık" if Profile.sound else "Ses: Kapalı", Color("efe6d6"), UI.NAVY, "", "sound", 24)
-	snd.pressed.connect(func():
-		Profile.sound = not Profile.sound
-		Sfx.refresh_music()
+	# Ses ve müzik: hep kayıtlı ayarı gösterir, Ayarlar'daki anahtarlarla aynıdır
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 12)
+	v.add_child(srow)
+	srow.add_child(_audio_btn("sound", "Ses: Açık", "Ses: Kapalı", func(): return Profile.sound,
+		func(on: bool): Profile.sound = on))
+	srow.add_child(_audio_btn("note", "Müzik: Açık", "Müzik: Kapalı", func(): return Profile.music,
+		func(on: bool): Profile.music = on))
+
+
+func _audio_btn(icon: String, on_text: String, off_text: String, read: Callable, write: Callable) -> Button:
+	var b := UI.button(off_text, Color("efe6d6"), UI.NAVY, "", icon, 22)   # genişlik uzun yazıya göre
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var show := func():
+		(b.get_meta("title") as Label).text = on_text if read.call() else off_text
+		b.modulate.a = 1.0 if read.call() else 0.6
+	b.pressed.connect(func():
+		write.call(not read.call())
 		Profile.save()
-		(snd.get_meta("title") as Label).text = "Ses: Açık" if Profile.sound else "Ses: Kapalı")
-	v.add_child(snd)
+		Sfx.refresh_music()
+		show.call())
+	show.call()
+	return b
 
 
 func refresh_shop() -> void:

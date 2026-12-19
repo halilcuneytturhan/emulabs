@@ -329,7 +329,7 @@ func _open_modes() -> void:
 	var opts := [
 		["online", "ONLINE", "Dünyadan oyunculara karşı", UI.GREEN, "star"],
 		["friends", "ARKADAŞLARLA", "Oda kur, kodla davet et", UI.PINK, "person"],
-		["bots", "BOTLARA KARŞI", "Çevrim dışı, hemen başla", UI.SKY, "gear"],
+		["bots", "BOTLARA KARŞI", "İnternet gerekmez, hemen başla", UI.SKY, "gear"],
 	]
 	for o in opts:
 		var b := UI.button(o[1], o[3], Color.WHITE, o[2], o[4], 30)
@@ -347,7 +347,7 @@ func _start_mode(mid: String) -> void:
 		play_requested.emit(index, "party:bots")
 		return
 	if not Online.enabled():
-		UI.toast(_ui, "Online henüz kurulmadı (backend/README.md)")
+		UI.toast(_ui, "Online şu an kapalı. Botlara karşı oynayabilirsin.")
 		return
 	if mid == "online":
 		play_requested.emit(index, "lobby:online")
@@ -393,28 +393,68 @@ func _open_leaderboard() -> void:
 	v.add_child(list)
 
 
-## ARKADAŞLARLA: oda kur ya da 5 harfli kodla odaya katıl.
+## ARKADAŞLARLA: solda oda kur, sağda 5 harfli kodla katıl.
 func _open_friends() -> void:
 	var v := UI.modal(_ui, "Arkadaşlarla", UI.PINK)
-	var create := UI.button("ODA KUR", UI.PINK, Color.WHITE, "Kod arkadaşlarına gider", "person", 34)
-	create.custom_minimum_size = Vector2(560, 120)
-	create.pressed.connect(func(): play_requested.emit(index, "lobby:create"))
-	v.add_child(create)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var code := _line("ODA KODU", 5)
-	code.custom_minimum_size = Vector2(300, 70)
-	code.add_theme_font_size_override("font_size", 34)
-	row.add_child(code)
+	row.add_theme_constant_override("separation", 20)
+	v.add_child(row)
+	var left := _friend_card(row, "star", UI.PINK, "Oda kur", "Sana 5 harfli bir kod verilir. Kodu arkadaşlarına gönder, gelince oyunu başlat.")
+	var create := UI.button("ODA KUR", UI.PINK, Color.WHITE, "", "", 32)
+	create.pressed.connect(func(): play_requested.emit(index, "lobby:create"))
+	left.add_child(create)
+	var right := _friend_card(row, "person", UI.GREEN, "Odaya katıl", "Arkadaşının gönderdiği kodu yaz ve odasına gir.")
+	var code := _line("KOD", 5)
+	code.custom_minimum_size = Vector2(0, 70)
+	code.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code.add_theme_font_size_override("font_size", 38)
+	_limit(code, true)
+	code.get_theme_stylebox("normal").content_margin_left = 70   # sayaç payı kadar: kod tam ortada
+	code.text_changed.connect(func(_t: String):
+		if code.text != code.text.to_upper():
+			var at := code.caret_column
+			code.text = code.text.to_upper()
+			code.caret_column = at)
+	right.add_child(code)
 	var join := UI.button("KATIL", UI.GREEN, Color.WHITE, "", "", 32)
-	join.pressed.connect(func():
+	var go := func(_x := ""):
 		var c := code.text.strip_edges().to_upper()
 		if c.length() != 5:
 			UI.toast(_ui, "Kod 5 harf olmalı")
 			return
-		play_requested.emit(index, "lobby:join:" + c))
-	row.add_child(join)
-	v.add_child(row)
+		play_requested.emit(index, "lobby:join:" + c)
+	join.pressed.connect(go)
+	code.text_submitted.connect(go)
+	right.add_child(join)
+	var note := UI.label("En fazla 4 kişi oynar, boş yerleri botlar doldurur.", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+
+func _friend_card(row: Control, icon: String, color: Color, title: String, text: String) -> VBoxContainer:
+	var p := PanelContainer.new()
+	var st := UI.box(Color("f6efe2"), 28, 0, Color("e2d6c0"))
+	st.set_border_width_all(2)
+	st.set_content_margin_all(22)
+	p.add_theme_stylebox_override("panel", st)
+	p.custom_minimum_size = Vector2(430, 370)
+	row.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var b := _game_badge({"icon": icon, "color": color}, 72)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(b)
+	var t := UI.label(title, 32, UI.NAVY, false)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var d := UI.label(text, 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(380, 0)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(d)
+	return v
 
 
 func _refresh_gems() -> void:
@@ -1043,11 +1083,12 @@ class _ClanEmblem extends Control:
 
 func _open_settings() -> void:
 	var v0 := UI.modal(_ui, "Ayarlar", UI.NAVY)
+	v0.add_theme_constant_override("separation", 12)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 30)
 	v0.add_child(cols)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
+	v.add_theme_constant_override("separation", 10)
 	cols.add_child(v)
 	# Sağ sütun: joystick ayarları
 	var js := PanelContainer.new()
@@ -1076,9 +1117,12 @@ func _open_settings() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(hint)
+	v.add_child(_toggle_row("note", "Müzik", Profile.music, func(on: bool):
+		Profile.music = on
+		Profile.save()
+		Sfx.refresh_music()))
 	v.add_child(_toggle_row("sound", "Ses efektleri", Profile.sound, func(on: bool):
 		Profile.sound = on
-		Sfx.refresh_music()
 		Profile.save()
 		Sfx.play("click")))
 	v.add_child(_toggle_row("vibrate", "Titreşim", Profile.vibrate, func(on: bool):
@@ -1092,7 +1136,7 @@ func _open_settings() -> void:
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 8)
 	priv.add_child(pv)
-	var pl := UI.label("Gizlilik: Analitik yok. Reklamlar Google AdMob ile gösterilir; kişiselleştirme\nyalnızca takip izni verirsen yapılır. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 20, UI.NAVY, false)
+	var pl := UI.label("Gizlilik: Analitik yok. Reklamlar Google AdMob ile gösterilir; kişiselleştirme\nyalnızca takip izni verirsen yapılır. İlerlemen bu cihazda saklanır.\nOnline modlarda yalnızca oyuncu adın, karakterin ve kupaların\nanonim bir kimlikle sunucuya gider ve diğer oyunculara görünür.", 17, UI.NAVY, false)
 	pv.add_child(pl)
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 10)
@@ -1106,7 +1150,14 @@ func _open_settings() -> void:
 	v.add_child(_lang_row())
 	var reset := UI.button("İlerlemeyi sıfırla", Color("e8dfcf"), UI.NAVY, "", "", 22)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var sure := [false]
 	reset.pressed.connect(func():
+		# Yanlışlıkla silinmesin: ikinci dokunuş onaylar
+		var rt: Label = reset.get_meta("title")
+		sure[0] = not sure[0]
+		rt.text = "Emin misin?" if sure[0] else "İlerlemeyi sıfırla"
+		if sure[0]:
+			return
 		Profile.diamonds = 265
 		Profile.emote_pack = false
 		Profile.played = 0
@@ -1295,7 +1346,7 @@ class Switch extends Control:
 	func _init(p_on: bool) -> void:
 		on = p_on
 		_k = 1.0 if on else 0.0
-		custom_minimum_size = Vector2(108, 58)
+		custom_minimum_size = Vector2(96, 50)
 
 	func _gui_input(e: InputEvent) -> void:
 		# Yalnız fare olayı: telefonda dokunuş ayrıca fare olayı olarak da gelir,

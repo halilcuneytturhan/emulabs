@@ -71,6 +71,7 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	hud.setup(player_look, enemy_look, MODE_INFO[mode].name)
+	hud.set_sides("SEN", Tr.up(enemy_look.name))
 	hud.emote_pressed.connect(func(e): player.show_emote(e))
 	hud.buy_pressed.connect(_on_buy)
 	hud.jump_pressed.connect(_on_jump)
@@ -91,6 +92,8 @@ func _reset_round() -> void:
 	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5), Vector3(0, 0, 1))
 	add_child(player)
 	add_child(enemy)
+	player.tag(Tr.t("SEN"), Fighter.ME_COLOR)
+	enemy.tag(enemy_look.name, Fighter.RIVAL_COLOR)
 	player.enemy = enemy
 	enemy.enemy = player
 	player.threw.connect(_on_threw)
@@ -423,8 +426,10 @@ func _respawn(old: Fighter) -> void:
 	_ai.erase(old)
 	if old == player:
 		player = f
+		f.tag(Tr.t("SEN"), Fighter.ME_COLOR)
 	else:
 		enemy = f
+		f.tag(f.look.name, Fighter.RIVAL_COLOR)
 	old.queue_free()
 	_burst(pos + Vector3.UP, f.look.color, 20)
 	hud.set_hp(player.hp, enemy.hp)

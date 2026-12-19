@@ -276,6 +276,8 @@ func spawn_fighter(look: Dictionary, pos: Vector3, face: Vector3, weapon := "") 
 	if weapon != "":
 		f.weapon = weapon
 	add_child(f)
+	if look.name == player_look.name:
+		name_tag(f)   # her oyunda kendini hemen bul
 	return f
 
 
@@ -345,17 +347,8 @@ func floor_label(text: String, pos: Vector3, color := Color.WHITE, size := 56) -
 	return l
 
 
-## Başın üstünde isim etiketi.
+## Başın üstünde isim etiketi; oyuncunun kendisinde hep mavi "SEN" yazar.
 func name_tag(f: Fighter, color := Color.WHITE) -> Label3D:
-	var l := Label3D.new()
-	l.text = f.look.name
-	l.font = UI.font()
-	l.font_size = 40
-	l.outline_size = 14
-	l.modulate = color
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.pixel_size = 0.006
-	l.position = Vector3(0, 1.55, 0)
-	f.torso.add_child(l)
-	return l
+	if f.look.name == player_look.name:
+		return f.tag(Tr.t("SEN"), Fighter.ME_COLOR)
+	return f.tag(f.look.name, color)

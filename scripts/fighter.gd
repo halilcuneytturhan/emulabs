@@ -53,6 +53,34 @@ var _walk := 0.0
 var _spear_vis: Node3D
 var _move_amt := 0.0 ## 0..1, yürüyüş animasyonunun ne kadar açık olduğu
 var _air_t := 0.0
+var _tag: Label3D
+
+const ME_COLOR := Color(0.55, 0.82, 1.0)    ## oyuncu ve takımı mavi
+const RIVAL_COLOR := Color(1.0, 0.6, 0.6)   ## rakip kırmızı
+
+
+## Baş üstü yazısı. İkinci çağrı aynı yazıyı değiştirir.
+func tag(text: String, color := Color.WHITE) -> Label3D:
+	if _tag == null:
+		_tag = make_tag(text, color)
+		_tag.position = Vector3(0, 1.55, 0)
+		torso.add_child(_tag)
+	_tag.text = text
+	_tag.modulate = color
+	return _tag
+
+
+static func make_tag(text: String, color: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UI.font()
+	l.font_size = 44
+	l.outline_size = 16
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.006
+	return l
 
 
 func setup(p_look: Dictionary, p_spawn: Vector3, p_face: Vector3) -> Fighter:
@@ -224,6 +252,8 @@ func pop() -> void:
 	var e := get_node_or_null("Emote")
 	if e:
 		e.visible = false
+	if _tag:
+		_tag.visible = false
 	_stuff_wool()
 	# Yere yattıktan sonra donsun (fizik yükü kalmasın)
 	get_tree().create_timer(1.6).timeout.connect(func():

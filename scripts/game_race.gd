@@ -173,6 +173,10 @@ func _start() -> void:
 			"last_s": s0, "progress": -(_total - s0), "turbo": 0.0, "turbo_cd": 0.0,
 			"lane": lane, "skill": [1.0, 1.0, 0.96][i], "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
+		if i == 0:
+			var tg := Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR)
+			tg.position = Vector3(0, 3.6, 0)
+			n.add_child(tg)
 	hud.set_action("TURBO", "bolt")
 	hud.set_jump_visible(false)
 	_update_hud()

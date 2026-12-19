@@ -66,6 +66,8 @@ func _start() -> void:
 		var f := Fighter.new().setup(looks[i], spots[i], -spots[i] * Vector3(1, 0, 1))
 		f.armed = false
 		add_child(f)
+		if i == 0:
+			name_tag(f)
 		fighters.append(f)
 		_ai[f] = {"goal": spots[i], "think": 0.0}
 	hud.set_action("")

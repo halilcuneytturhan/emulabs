@@ -75,7 +75,7 @@ func _start() -> void:
 		var f := spawn_fighter(looks[i], Vector3(xs[i], 1.4, (i - 1.5) * 0.3), Vector3.BACK)
 		f.face_dir = Vector3.BACK
 		fighters.append(f)
-		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		name_tag(f)
 		_ai[f] = {"home": xs[i], "jump_at": _rng.randf_range(0.28, 0.6), "armed": true, "skip": false}
 	hud.set_action("")
 	_update_score()

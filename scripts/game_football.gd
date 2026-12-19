@@ -66,7 +66,7 @@ func _build_world() -> void:
 		_wall(Vector3(sx * (HALF_L + 0.6), 1, -(GOAL_W + seg / 2.0)), Vector3(1.2, 2, seg), wall_mat)
 		_wall(Vector3(sx * (HALF_L + 0.6), 1, GOAL_W + seg / 2.0), Vector3(1.2, 2, seg), wall_mat)
 		# Kale: arka duvar + direkler + örgü file
-		var team_col := Color(0.95, 0.35, 0.35) if sx < 0 else Color(0.35, 0.55, 0.95)
+		var team_col := Color(0.35, 0.55, 0.95) if sx < 0 else Color(0.95, 0.35, 0.35)   # mavi: senin kalen
 		_wall(Vector3(sx * (HALF_L + 3.6), 1.5, 0), Vector3(0.6, 3, GOAL_W * 2 + 1), Plush.wool(team_col.lightened(0.3), 10.0, 0.5))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, -GOAL_W - 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, GOAL_W + 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
@@ -141,10 +141,12 @@ func _start() -> void:
 	for i in 4:
 		var f := spawn_fighter(looks[i], spots[i], Vector3(1, 0, 0) if i < 2 else Vector3(-1, 0, 0))
 		fighters.append(f)
+		name_tag(f, Fighter.ME_COLOR if i < 2 else Fighter.RIVAL_COLOR)
 		_ai[f] = {"role": "atak" if i % 2 == 0 else "defans"}
 	_make_ball()
 	hud.set_action("ŞUT", "star")
 	hud.set_info("GOL 0 - 0")
+	hud.set_sides("TAKIMIN", "RAKİP")
 
 
 func _reset_positions() -> void:

@@ -57,6 +57,7 @@ func _start() -> void:
 		_build_pedestal(t)
 		towers.append(t)
 	hud.set_action("BIRAK", "stack")
+	hud.set_sides("SEN", "EN İYİ")
 	hud.set_jump_visible(false)
 	_update_hud()
 
@@ -178,7 +179,7 @@ func _update_hud() -> void:
 		top = maxi(top, _blocks_of(towers[i].height))
 	hud.set_score(_blocks_of(towers[0].height), top)
 	for t in towers:
-		t.label.text = "%s  %d" % [t.look.name, _blocks_of(t.height)]
+		t.label.text = "%s  %d" % [Tr.t("SEN") if t == towers[0] else t.look.name, _blocks_of(t.height)]
 
 
 func _max_top() -> float:

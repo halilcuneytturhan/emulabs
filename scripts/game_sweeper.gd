@@ -101,6 +101,8 @@ func _start() -> void:
 		var f := Fighter.new().setup(looks[i], p, -p)
 		f.armed = false
 		add_child(f)
+		if i == 0:
+			name_tag(f)
 		fighters.append(f)
 		_ai[f] = {"goal": p, "think": 0.0, "skill": _rng.randf_range(0.82, 0.95)}
 	hud.set_action("")

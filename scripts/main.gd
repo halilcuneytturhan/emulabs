@@ -151,6 +151,7 @@ func _show_lobby(kind: String, code := "") -> void:
 	l.join_code = code
 	l.back.connect(show_menu)
 	l.start_match.connect(_on_room_start)
+	l.play_bots.connect(func(): _on_play(_look, "party:bots"))
 	_swap(l)
 
 

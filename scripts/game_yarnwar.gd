@@ -64,17 +64,11 @@ func _start() -> void:
 		hp[f] = MAX_HP
 		_cd[f] = _rng.randf_range(0.5, 1.2)
 		_ai[f] = {"goal": spawns[i], "think": 0.0}
-		name_tag(f, Color(0.6, 0.8, 1.0) if teams[i] == 0 else Color(1.0, 0.65, 0.65))
-	name_tag_gold(fighters[0])
+		name_tag(f, Fighter.ME_COLOR if teams[i] == 0 else Fighter.RIVAL_COLOR)
+	hud.set_sides("TAKIMIN", "RAKİP")
 	hud.set_action("ATIŞ", "wool")
 	hud.set_jump_visible(false)
 	_update_hud()
-
-
-func name_tag_gold(f: Fighter) -> void:
-	for c in f.torso.get_children():
-		if c is Label3D:
-			c.modulate = UI.GOLD
 
 
 func _on_action() -> void:

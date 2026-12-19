@@ -36,6 +36,12 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 		"close":
 			ci.draw_line(c + Vector2(-s, -s) * 0.28, c + Vector2(s, s) * 0.28, col, w * 1.3, true)
 			ci.draw_line(c + Vector2(s, -s) * 0.28, c + Vector2(-s, s) * 0.28, col, w * 1.3, true)
+		"note":
+			ci.draw_circle(c + Vector2(-s * 0.2, s * 0.26), s * 0.13, col)
+			ci.draw_circle(c + Vector2(s * 0.22, s * 0.18), s * 0.13, col)
+			ci.draw_line(c + Vector2(-s * 0.11, s * 0.26), c + Vector2(-s * 0.11, -s * 0.3), col, s * 0.07, true)
+			ci.draw_line(c + Vector2(s * 0.31, s * 0.18), c + Vector2(s * 0.31, -s * 0.38), col, s * 0.07, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.145, -s * 0.32), c + Vector2(s * 0.345, -s * 0.42), c + Vector2(s * 0.345, -s * 0.24), c + Vector2(-s * 0.145, -s * 0.14)]), col)
 		"check":
 			var cw := s * 0.17
 			var cp := PackedVector2Array([c + Vector2(-s * 0.32, s * 0.02), c + Vector2(-s * 0.08, s * 0.26), c + Vector2(s * 0.34, -s * 0.22)])

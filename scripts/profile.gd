@@ -11,7 +11,8 @@ static var diamonds := 265
 static var emote_pack := false
 static var player_name := "Emuci"
 static var look_index := 0
-static var sound := true
+static var sound := true      ## ses efektleri
+static var music := true      ## menü müziği
 static var vibrate := true
 static var played := 0
 static var wins := 0
@@ -43,6 +44,7 @@ static func load_data() -> void:
 	player_name = cfg.get_value("p", "player_name", player_name)
 	look_index = cfg.get_value("p", "look_index", look_index)
 	sound = cfg.get_value("p", "sound", sound)
+	music = cfg.get_value("p", "music", sound)   # eski kayıt: sesi kapatan müziği de kapatmıştı
 	vibrate = cfg.get_value("p", "vibrate", vibrate)
 	played = cfg.get_value("p", "played", played)
 	wins = cfg.get_value("p", "wins", wins)
@@ -67,6 +69,7 @@ static func save() -> void:
 	cfg.set_value("p", "player_name", player_name)
 	cfg.set_value("p", "look_index", look_index)
 	cfg.set_value("p", "sound", sound)
+	cfg.set_value("p", "music", music)
 	cfg.set_value("p", "vibrate", vibrate)
 	cfg.set_value("p", "played", played)
 	cfg.set_value("p", "wins", wins)

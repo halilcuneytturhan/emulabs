@@ -29,6 +29,39 @@ func _test_switch() -> void:
 	sw.free()
 
 
+## Müziği kapatan oyuncuda hiçbir ekran müziği geri açmamalı.
+func _test_music() -> void:
+	var host := Node.new()
+	root.add_child(host)
+	await process_frame
+	Sfx.init(host)
+	var old := Profile.music
+	Profile.music = true
+	Sfx.music(true)
+	check(Sfx._music.playing, "müzik açıkken çalmalı")
+	Profile.music = false
+	Sfx.refresh_music()
+	Sfx.music(true)   # başka ekrana geçiş
+	await create_timer(0.8).timeout
+	check(not Sfx._music.playing, "müzik kapalıyken çalıyor")
+	for i in 3:
+		Sfx.music(true)
+		Sfx.music(false)
+	await create_timer(0.3).timeout
+	check(not Sfx._music.playing, "ekran geçişi müziği geri açtı")
+	# Hızlı kapat-aç: yarım kalan kısma müziği sonradan susturmamalı
+	Profile.music = true
+	Sfx.music(true)
+	Profile.music = false
+	Sfx.refresh_music()
+	Profile.music = true
+	Sfx.refresh_music()
+	await create_timer(1.0).timeout
+	check(Sfx._music.playing, "açılan müzik kendi kendine sustu")
+	Profile.music = old
+	host.free()
+
+
 ## Çeviri: koddaki her Türkçe metnin karşılığı var, %d / %s sırası aynı.
 func _test_lang() -> void:
 	var need := {}
@@ -147,6 +180,7 @@ func _init() -> void:
 
 	_test_lang()
 	_test_switch()
+	await _test_music()
 
 	# Online: ayar yokken kapalı, hata değil
 	check(not Online.enabled(), "ayarsız online kapalı olmalı")

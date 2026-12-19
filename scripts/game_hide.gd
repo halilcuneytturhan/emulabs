@@ -140,7 +140,7 @@ func _start() -> void:
 		var f := spawn_fighter(looks[i], p, -p)
 		hiders.append(f)
 		_hider_state[f] = {"kind": "", "still": 0.0}
-		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		name_tag(f)
 		_ai[f] = {"goal": Vector3.ZERO, "delay": _rng.randf_range(0.6, 2.2), "chosen": false}
 	seeker = spawn_fighter(looks[3], Vector3(0, 1.4, 0), Vector3.BACK)
 	name_tag(seeker, Color(1.0, 0.45, 0.45))

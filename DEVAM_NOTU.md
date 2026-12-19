@@ -75,6 +75,12 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Profil adı onay düğmesiyle kaydedilir; klan adı 3-14, etiket 2-4 harf, sayaçlı, yalnız harf/rakam (`_limit`).
 - Oyun Seç: fotoğraflı kartlar, 5 tür filtresi (`GAME_KINDS`), kaydırmalı. Yeni oyun eklenince bir türe de yaz.
 - Oyun içi oyuncu kartları büyütüldü (`hud.gd` `_chip`).
+- Müzik ayrı ayar oldu (`Profile.music`); kapalıyken hiçbir ekran geri açamaz (test: `_test_music`).
+- Lobi yenilendi (`lobby.gd`): oyuncu kartları, geri sayım, kod kutuları + kopyala, hata ekranı (tekrar dene / botlarla oyna),
+  sahibi kaybolan odadan 25 sn sonra kendi odasına geçer. Testler sahte sunucuyla; **canlı sunucuda denenmedi**.
+- Oyunlarda oyuncu her zaman MAVİ, rakip KIRMIZI; baş üstünde "SEN" yazar (`Fighter.tag`), skor altında kim olduğu (`hud.set_sides`).
+- Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
+- Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
 
 ## Açık işler (sırayla)

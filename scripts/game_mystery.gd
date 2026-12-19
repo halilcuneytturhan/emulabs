@@ -76,7 +76,7 @@ func _start() -> void:
 	for i in 6:
 		var f := spawn_fighter(looks[i], starts[i], Vector3(0, 0, -1))
 		fighters.append(f)
-		name_tag(f, UI.GOLD if i == 0 else Color.WHITE)
+		name_tag(f)
 		_ai[f] = {"goal": _random_point(), "think": 0.0, "target": null}
 	killer = fighters[1 + _rng.randi() % 5]
 	hud.set_action("SUÇLA", "swords")
