@@ -34,9 +34,14 @@ NASIL OYNARSAN OYNA
 • Klan kur, kupa topla, liderlik tablosunda yüksel
 
 KARAKTERİNİ GİYDİR
-Madalya kazan, elmas topla, mağazadan şapka, gözlük, saat ve ayakkabı al. Oyunda gerçek parayla satış yok.
+Madalya kazan, elmas topla, mağazadan şapka, gözlük, saat ve ayakkabı al. İstersen elmas paketi de alabilirsin.
 
-Üyelik gerekmez. Türkçe, İngilizce ve İspanyolca oynanır. Oyun ücretsizdir ve reklam içerir.
+Hesap açman gerekmez. Türkçe, İngilizce ve İspanyolca oynanır. Oyun ücretsizdir ve reklam içerir.
+
+EMULABS PLUS (isteğe bağlı)
+Haftalık, aylık ya da yıllık abonelikle reklamsız oyna. Dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Ödeme Apple hesabından alınır; Ayarlar > Apple Hesabı > Abonelikler bölümünden iptal edebilirsin.
+Koşullar: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik: https://halilcuneytturhan.github.io/emulabs/privacy.html
 
 ## EN
 ### Ad
@@ -72,9 +77,14 @@ PLAY YOUR WAY
 • Start a clan, earn trophies and climb the leaderboard
 
 DRESS UP YOUR CHARACTER
-Win medals, collect gems and get hats, glasses, watches and shoes in the shop. Nothing is sold for real money.
+Win medals, collect gems and get hats, glasses, watches and shoes in the shop. Optional gem packs are available too.
 
 No sign-up needed. Play in English, Spanish or Turkish. The game is free and contains ads.
+
+EMULABS PLUS (optional)
+Play ad-free with a weekly, monthly or yearly subscription. It renews automatically unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple Account; cancel in Settings > Apple Account > Subscriptions.
+Terms: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy: https://halilcuneytturhan.github.io/emulabs/privacy.html
 
 ## ES
 ### Ad
@@ -110,6 +120,11 @@ JUEGA COMO QUIERAS
 • Crea un clan, gana trofeos y sube en la clasificación
 
 VISTE A TU PERSONAJE
-Gana medallas, junta gemas y consigue gorros, gafas, relojes y zapatos en la tienda. Nada se vende con dinero real.
+Gana medallas, junta gemas y consigue gorros, gafas, relojes y zapatos en la tienda. También hay paquetes de gemas opcionales.
 
 No necesitas registrarte. Juega en español, inglés o turco. El juego es gratis y contiene anuncios.
+
+EMULABS PLUS (opcional)
+Juega sin anuncios con una suscripción semanal, mensual o anual. Se renueva automáticamente si no se cancela al menos 24 horas antes de que acabe el periodo. El pago se carga a tu cuenta de Apple; cancela en Ajustes > Cuenta de Apple > Suscripciones.
+Condiciones: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacidad: https://halilcuneytturhan.github.io/emulabs/privacy.html

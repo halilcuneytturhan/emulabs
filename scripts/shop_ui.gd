@@ -71,8 +71,11 @@ func _ready() -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	right.add_child(_tabs)
-	for t in [["look", "Karakter"], ["hat", "Şapka"], ["glasses", "Gözlük"], ["necklace", "Kolye"],
-			["watch", "Saat"], ["shoes", "Ayakkabı"], ["emote", "Emote"]]:
+	var tabs := [["look", "Karakter"], ["hat", "Şapka"], ["glasses", "Gözlük"], ["necklace", "Kolye"],
+			["watch", "Saat"], ["shoes", "Ayakkabı"], ["emote", "Emote"]]
+	if Iap.available():
+		tabs.push_front(["gems", "Elmas"])
+	for t in tabs:
 		var b := Button.new()
 		b.text = t[1]
 		b.add_theme_font_override("font", UI.font_bold())
@@ -109,6 +112,18 @@ func _ready() -> void:
 	_action.pressed.connect(_on_action)
 	bottom.add_child(_action)
 	_set_tab(tab)
+	if Iap.available():
+		Iap.inst.changed.connect(_on_store_changed)
+		Iap.inst.refresh()
+
+
+## Fiyatlar geldi, üyelik değişti ya da elmas eklendi.
+func _on_store_changed() -> void:
+	if tab == "gems":
+		var keep := _sel_id
+		_set_tab(tab)
+		_select(keep)
+	changed.emit()
 
 
 func _process(delta: float) -> void:
@@ -183,8 +198,8 @@ func _set_tab(t: String) -> void:
 	for b in _tabs.get_children():
 		var on: bool = b.get_meta("tab") == t
 		var st := UI.box(UI.NAVY if on else Color("efe6d6"), 22, 0)
-		st.content_margin_left = 16
-		st.content_margin_right = 16
+		st.content_margin_left = 12
+		st.content_margin_right = 12
 		for k in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(k, st)
 		b.add_theme_color_override("font_color", Color.WHITE if on else UI.NAVY)
@@ -203,6 +218,13 @@ func _set_tab(t: String) -> void:
 		_select("emote")
 		return
 	_grid.columns = 3
+	if t == "gems":
+		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız oyna", "star", UI.ORANGE, "SENİN" if Profile.plus else "İNCELE"))
+		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
+		for id in Iap.GEMS:
+			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.inst.prices.get(id, "...")))
+		_select("plus")
+		return
 	if t == "look":
 		for i in Plush.LOOKS.size():
 			if Plush.LOOKS[i].get("locked", false):
@@ -280,6 +302,24 @@ func _item_card(it: Dictionary) -> Button:
 	return b
 
 
+## Elmas sekmesinin kartı: üyelik, bedava elmas ya da gerçek parayla paket.
+func _store_card(id: String, title: String, sub: String, icon: String, col: Color, foot: String) -> Button:
+	var r := _card_shell(sub, "", col, Color.WHITE, _sel_id == id)
+	var b: Button = r[0]
+	var v: VBoxContainer = r[1]
+	var ic := Icons.View.new(icon, 92, col)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	for l in [UI.label(title, 22, UI.NAVY, false), UI.label(foot, 20, col.darkened(0.2), false)]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	b.set_meta("rarity", col)
+	b.set_meta("id", id)
+	b.pressed.connect(func(): _select(id))
+	return b
+
+
 func _look_card(i: int) -> Button:
 	var l: Dictionary = Plush.LOOKS[i]
 	var r := _card_shell("YENİ KARAKTER", "", UI.PINK, Color.WHITE, _sel_id == "look:%d" % i)
@@ -338,7 +378,23 @@ func _refresh_action() -> void:
 	var col := UI.GREEN
 	var txt := ""
 	_action.disabled = false
-	if _sel_id == "emote":
+	if tab == "gems":
+		_brand_l.text = ""
+		if _sel_id == "plus":
+			_info.text = "Haftalık, aylık ya da yıllık üyelik. Reklamsız oyna."
+			txt = "İNCELE"
+			col = UI.ORANGE
+		elif _sel_id == "free":
+			_info.text = Tr.t("Günde %d kez %d elmas.") % [Ads.FREE_PER_DAY, Ads.FREE_GEMS]
+			txt = "AL" if Profile.plus else "İZLE VE AL"
+			_action.disabled = Ads.free_left() <= 0 or not Ads.reward_ready()
+			if Ads.free_left() > 0 and not Ads.reward_ready():
+				_info.text = "Şu an hazır reklam yok, biraz sonra tekrar dene."
+		else:
+			_info.text = "Elmaslar yalnız bu cihazda durur, uygulamayı silersen geri gelmez."
+			txt = "BEKLE..." if Iap.inst.busy else Iap.inst.prices.get(_sel_id, "...")
+			_action.disabled = Iap.inst.busy or not Iap.inst.prices.has(_sel_id)
+	elif _sel_id == "emote":
 		_brand_l.text = "Piksel Emote Paketi"
 		_info.text = "Maçta bas, karakterinin başında patlasın!"
 		if Profile.emote_pack:
@@ -373,7 +429,29 @@ func _refresh_action() -> void:
 	lab.label_settings.outline_color = col.darkened(0.35)
 
 
+func _store_action() -> void:
+	if _sel_id == "plus":
+		PlusUI.open(get_parent().get_meta("dim").get_parent())
+	elif _sel_id == "free":
+		_action.disabled = true
+		Ads.reward(func(won: bool):
+			var got := won and Ads.take_free()
+			if not is_instance_valid(self) or not is_inside_tree():
+				return
+			if got:
+				Sfx.play("coin")
+				UI.toast(get_parent().get_parent(), Tr.t("+%d elmas kazandın!") % Ads.FREE_GEMS)
+			_set_tab(tab)
+			_select("free")
+			changed.emit())
+	else:
+		Iap.inst.buy(_sel_id)
+
+
 func _on_action() -> void:
+	if tab == "gems":
+		_store_action()
+		return
 	var ok := true
 	var msg := ""
 	if _sel_id == "emote":

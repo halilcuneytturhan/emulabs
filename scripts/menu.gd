@@ -838,7 +838,7 @@ func _open_shop(tab := "hat") -> void:
 		shop_dim.queue_free()
 		_open_modes())
 	v.add_child(sh)
-	var note := UI.label("Elmaslar yalnızca oyun oynayarak kazanılır; gerçek para ile satış yoktur. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	var note := UI.label("Elmaslar oyun içinde geçer, paraya çevrilemez. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(note)
 
@@ -1397,6 +1397,10 @@ func _open_settings() -> void:
 		lb.pressed.connect(func(): OS.shell_open(url))
 		lb.custom_minimum_size.y = 46
 		links.add_child(lb)
+	if Ads.has_privacy_options():   # yalnız AB / Birleşik Krallık
+		var ab := UI.button("Reklam izinleri", Color("e8dfcf"), UI.NAVY, "", "", 18)
+		ab.pressed.connect(Ads.open_privacy_options)
+		links.add_child(ab)
 	pv.add_child(links)
 	v.add_child(priv)
 	v.add_child(_lang_row())
@@ -1410,7 +1414,8 @@ func _open_settings() -> void:
 		rt.text = "Emin misin?" if sure[0] else "İlerlemeyi sıfırla"
 		if sure[0]:
 			return
-		Profile.diamonds = 265
+		if Profile.txns.is_empty():   # parayla alınan elmas silinmez
+			Profile.diamonds = 265
 		Profile.emote_pack = false
 		Profile.played = 0
 		Profile.wins = 0

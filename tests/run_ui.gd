@@ -33,8 +33,19 @@ func _rows(node: Node, where: String) -> void:
 					check(d <= 1.6, "%s: ikon-yazı hizası %.1f px kayık (%s)" % [where, d, ic.get("icon")])
 
 
+class FakeStore extends Object:
+	signal response(what: String, data: Dictionary)
+
+	func request(_what: String, _data: Dictionary) -> int:
+		return 0
+
+
 func _run() -> void:
 	await process_frame
+	Iap.boot(root)
+	Iap.inst.connect_store(FakeStore.new())
+	for id in Iap.PLUS + Iap.GEMS.keys():
+		Iap.inst.prices[id] = "₺1.299,99"
 	for res in [Vector2i(1560, 720), Vector2i(1280, 720), Vector2i(1280, 960)]:
 		root.size = res
 		for lang in ["tr", "en", "es"]:
@@ -62,7 +73,7 @@ func _run() -> void:
 			await _frames(4)
 			_rows(m, "mağaza " + tag)
 			var shop = m.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("_set_tab"))[0]
-			for t in ["look", "hat", "glasses", "necklace", "watch", "shoes"]:
+			for t in ["gems", "look", "hat", "glasses", "necklace", "watch", "shoes"]:
 				shop._set_tab(t)
 				await _frames(3)
 				for card in shop._grid.get_children():
@@ -72,8 +83,14 @@ func _run() -> void:
 					check(gap >= 12.0, "%s %s: fiyat kartın altına değiyor (%.0f px)" % [tag, t, gap])
 					check(v.get_child(0).get_global_rect().position.y >= card.get_global_rect().position.y + 6.0, "%s %s: yazı kartın üstüne taşıyor" % [tag, t])
 			_preview(shop, tag)
+			var sd: Control = m._ui.get_child(m._ui.get_child_count() - 1)
+			await _plus(m, tag)
+			shop._set_tab("gems")
+			shop._store_action()
+			check(m._ui.get_child(m._ui.get_child_count() - 1) != sd, tag + ": İNCELE üyelik penceresini açmadı")
 			m.free()
 			await _lobby(tag)
+			await _winner(tag)
 	await _heart_flow()
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
@@ -146,6 +163,39 @@ func _heart_flow() -> void:
 	Profile.hearts = old[0]
 	Profile.hearts_at = old[1]
 	Profile.save()
+
+
+## Şampiyon ekranı: ödül düğmesi ekranın içinde, alt şeride binmiyor.
+func _winner(tag: String) -> void:
+	var w = load("res://scripts/winner.gd").new()
+	w.champion = Plush.LOOKS[0]
+	w.second = Plush.LOOKS[1]
+	w.third = Plush.LOOKS[2]
+	w.bonus = 100
+	w.party_ids = ["mizrak", "minder", "dugme"]
+	w.party_results = [true, true, false]
+	root.add_child(w)
+	await create_timer(0.3).timeout
+	var bar: Rect2 = w.find_children("*", "PanelContainer", true, false)[0].get_global_rect()
+	var b: Button = w.find_children("*", "Button", true, false).filter(func(x): return x.has_meta("reward"))[0]
+	var r: Rect2 = b.get_global_rect()
+	check(Rect2(Vector2.ZERO, w.get_viewport().get_visible_rect().size).encloses(r), "%s: ödül düğmesi ekran dışında %s" % [tag, r])
+	check(not r.intersects(bar), "%s: ödül düğmesi alt şeride biniyor %s / %s" % [tag, r, bar])
+	w.free()
+
+
+## Üyelik penceresi ekrana sığmalı, kart yazıları taşmamalı.
+func _plus(m, tag: String) -> void:
+	PlusUI.open(m._ui)
+	await create_timer(0.3).timeout
+	var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
+	var vs: Vector2 = m.get_viewport().get_visible_rect().size
+	var r: Rect2 = dim.get_child(0).get_global_rect()
+	check(Rect2(Vector2.ZERO, vs).encloses(r), "%s üyelik: pencere ekrana sığmıyor %s / %s" % [tag, r, vs])
+	for b in dim.find_children("*", "Button", true, false):
+		for l in b.find_children("*", "Label", true, false):
+			check(b.get_global_rect().grow(1).encloses(l.get_global_rect()), "%s üyelik: yazı taşıyor: %s" % [tag, l.text])
+	dim.free()
 
 
 ## Bot seviyesi düğmeleri seçimi kaydeder.

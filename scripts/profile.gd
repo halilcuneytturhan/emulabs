@@ -39,6 +39,11 @@ static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
 static var earned_day := ""       ## earned_today'in ait olduğu gün (YYYY-MM-DD)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
+static var plus := false          ## EmuLabs Plus üyesi mi (App Store'dan doğrulanır, bkz. Iap)
+static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
+static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
+static var free_day := ""         ## mağazadaki bedava elmasın son günü
+static var free_used := 0
 static var _loaded := false
 
 
@@ -70,6 +75,11 @@ static func load_data() -> void:
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
+	plus = cfg.get_value("p", "plus", plus)
+	txns = cfg.get_value("p", "txns", txns)
+	ad_parties = cfg.get_value("p", "ad_parties", ad_parties)
+	free_day = cfg.get_value("p", "free_day", free_day)
+	free_used = cfg.get_value("p", "free_used", free_used)
 	lang = cfg.get_value("p", "lang", lang)
 	hearts = clampi(int(cfg.get_value("p", "hearts", hearts)), 0, HEARTS_MAX)
 	hearts_at = float(cfg.get_value("p", "hearts_at", hearts_at))
@@ -78,7 +88,7 @@ static func load_data() -> void:
 	earned_day = str(cfg.get_value("p", "earned_day", earned_day))
 
 
-static func save() -> void:
+static func save() -> bool:
 	var cfg := ConfigFile.new()
 	cfg.set_value("p", "diamonds", diamonds)
 	cfg.set_value("p", "emote_pack", emote_pack)
@@ -101,12 +111,17 @@ static func save() -> void:
 	cfg.set_value("p", "medals", medals)
 	cfg.set_value("p", "blocked", blocked)
 	cfg.set_value("p", "lang", lang)
+	cfg.set_value("p", "plus", plus)
+	cfg.set_value("p", "txns", txns)
+	cfg.set_value("p", "ad_parties", ad_parties)
+	cfg.set_value("p", "free_day", free_day)
+	cfg.set_value("p", "free_used", free_used)
 	cfg.set_value("p", "bot_level", bot_level)
 	cfg.set_value("p", "hearts", hearts)
 	cfg.set_value("p", "earned_today", earned_today)
 	cfg.set_value("p", "earned_day", earned_day)
 	cfg.set_value("p", "hearts_at", hearts_at)
-	cfg.save(PATH)
+	return cfg.save(PATH) == OK
 
 
 ## Geçen süreye göre canları doldurur. Sıradaki cana kalan saniyeyi döndürür (doluysa 0).

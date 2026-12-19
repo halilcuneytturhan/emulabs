@@ -15,7 +15,12 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 2. Arkadaşlarla: iki telefonla oda kur / kodla katıl.
 3. Müzik kapalı kalıyor mu, duraklatma perdesi tam ekran mı, mağaza ve Oyun Seç parmakla kayıyor mu, profil adı kalıcı mı?
 
-**Sonra:** AdMob (20 Aralık'ta planlı, aşağıda "Reklam" kararı), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
+4. Reklam ve satın alma (kod main'de, derleme ve telefon denemesi bekliyor). Build'den ÖNCE Codemagic `emulabs_yayin` grubuna
+   `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` ya da deneme için `ADMOB_TEST=1` eklenmeli, yoksa build durur.
+   App Store Connect'te 3 abonelik + 4 elmas paketi açılmalı (kimlikler aşağıda); önerilen fiyatlar ₺49,99 / 129,99 / 799,99 ve
+   ₺39,99 / 79,99 / 179,99 / 349,99, kullanıcı henüz onaylamadı.
+
+**Sonra:** gizlilik ve koşullar sayfalarının canlı siteye konması (orada hâlâ "satış yok" yazıyor), mağaza görsellerinin yeni arayüzle yeniden çekilmesi
 (oyunu açmak gerekir, önce kullanıcıya sor), yükleme, inceleme notu.
 **Kullanıcının kararı bekleniyor:** oyun yatay; dikey ekran istendi, sonra "değiştirme" dendi (dikeyde menü, mağaza ve tanıtım bozuluyor).
 
@@ -106,13 +111,28 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - Elmas ekonomisi (karar 2026-12-19, satın alımlara hazırlık): madalya o oyunda rekor olunca tam (60/40/25, sınırsız),
   tekrarında 12/8/5 (`MEDAL_REPEAT`). Tekrar madalya, isabet (+5), raunt (+20), parti şampiyonu (+50, eskiden 100)
   `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 250. Satın alma ve başlangıç elması `add_diamonds`.
-  Planlanan (henüz yok): 7 günlük giriş ödülü 20-30-40-50-60-80-150, ödüllü reklam +25 elmas günde 5 kez.
-  Fiyat önerisi: paketler 300/800/1800/5000/11000 elmas = 49,99/119,99/249,99/599,99/1199,99 ₺; başlangıç paketi
-  59,99 ₺; EMU Kulüp (reklamsız, sınırsız can, günde 100 elmas, madalya x2, rozet, ayda 1 özel kıyafet)
-  haftalık 89,99 / aylık 249,99 / yıllık 1499,99 ₺ (yıllıkta 3 gün deneme). Kullanıcı fiyatları henüz onaylamadı.
+  Reklam ödülleri (ads.gd: mağazada bedava 50 elmas günde 5, parti sonu ödüllü reklam) sınıra sayılmaz.
+  Birleştirmede (2026-12-19) iki fiyat önerisi çıktı, kullanıcı birini seçecek: (a) diğer oturumun koddaki paketleri
+  500/1200/3000/7000 elmas = 39,99/79,99/179,99/349,99 ₺, Plus 49,99/129,99/799,99 ₺; (b) bu oturumun önerisi
+  300/800/1800/5000/11000 = 49,99/119,99/249,99/599,99/1199,99 ₺, Plus 89,99/249,99/1499,99 ₺, başlangıç paketi 59,99 ₺,
+  7 günlük giriş ödülü (20-30-40-50-60-80-150). Plus'a sınırsız can ve günde elmas eklenmesi de öneri (b)'de.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
+
+### 2026-12-19 — Reklam, üyelik, elmas satışı (telefonda DENENMEDİ)
+- `scripts/ads.gd` (AdMob, Poing eklentisi 5.1.0 `addons/admob`): ödüllü = parti sonu (birinci +100, diğer +50) ve mağazada
+  bedava 50 elmas (günde 5). Geçiş = parti bitince ve 3 tek oyunda bir, en az 3 dk arayla; ilk partide, oyun içinde, lobide yok.
+- `scripts/iap.gd` (StoreKit 2, hrk4649/godot_ios_plugin_iap 0.5.0): ürün kimlikleri `emulabs_plus_weekly|monthly|yearly`,
+  `emulabs_gems_500|1200|3000|7000`. Fiyatlar App Store'dan okunur. `scripts/plus_ui.gd` üyelik penceresi. Mağazada "Elmas" sekmesi
+  yalnız satın alma olan cihazda (iPhone) görünür. Plus üyesi ödülleri reklamsız alır.
+- Elmaslar yalnız cihazda: uygulama silinirse parayla alınan da gider (mağazada ve koşullarda yazıyor).
+- Codemagic: `emulabs_yayin` grubuna `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` **zorunlu**, yoksa build durur.
+  Kimlikler gelmeden deneme için `ADMOB_TEST=1` (App Store'a gönderirken silinir). Satın alma eklentisi Godot 4.7.2 ile kaynaktan derlenir
+  (hazır paketi 4.8 için). Bu adımlar Codemagic'te henüz çalıştırılmadı.
+- AdMob panelinde GDPR ve IDFA mesajları yayınlanmazsa izin durumu belli olmaz, reklam çıkmaz.
+- `docs/privacy.html` ve `docs/terms.html` güncellendi; **canlı siteye henüz konmadı**.
+- App Store Connect: Paid Apps sözleşmesi + banka/vergi, 3 abonelik (tek grup) ve 4 sarf malzemesi (consumable), ilk gönderimde sürüme eklenmeli.
 
 ## Açık işler (sırayla)
 
@@ -146,14 +166,10 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
 - **Uygulama adı: EmuLabs** (karar 2026-12-19; eski ad "EMU Mini Oyunlar"). Paket kimliği aynı: `com.emulabs.minioyunlar`.
 
 - Push yalnızca kullanıcı isteyince. Gizli anahtarları (service_role, Apple, imza) kullanıcı girer.
-- ~~Gerçek parayla satış yok; elmaslar oyunla kazanılır.~~ **Değişti (karar 2026-12-19): uygulama içi satın alma olacak:
-  haftalık, aylık, yıllık abonelik ve elmas paketleri.** Elmaslar oyunla da kazanılmaya devam eder. Abonelik içeriği,
-  fiyatlar ve paket miktarları henüz belirlenmedi. Gerekenler: StoreKit / Google Play Billing eklentisi, App Store
-  Connect'te ürünler, satın alımları geri yükle düğmesi, abonelik koşulları ve EULA bağlantısı (Apple 3.1.2),
-  docs/privacy.html ve terms.html güncellemesi, App Privacy'ye Purchases. Analitik yok.
+- **Gerçek parayla satış (karar 2026-12-19, eski "satış yok" kararının yerine):** elmas paketleri + EmuLabs Plus (haftalık/aylık/yıllık, reklamsız). Analitik yok.
 - **Reklam (karar 2026-12-18): Google AdMob, kişiselleştirilmiş (ATT izniyle), ödüllü + geçiş reklamı.**
   Metinler buna göre güncellendi (docs/privacy.html, docs/terms.html, menu.gd Ayarlar gizlilik yazısı).
-  Kod henüz yazılmadı. Gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),
+  Kod 2026-12-19'da yazıldı (bkz. Yapılanlar, "Reklam, üyelik, elmas satışı"). İlk plandaki gerekenler: Godot AdMob eklentisi, ATT penceresi (NSUserTrackingUsageDescription),
   GADApplicationIdentifier + SKAdNetworkItems Info.plist, Google UMP (AB/UK izni), Codemagic'e gerçek
   AdMob kimlikleri (emulabs_yayin), test kimliğiyle yayına çıkmama kontrolü (EmuAstro yaml'ı gibi).
   App Privacy: Device ID + Advertising Data = Third-Party Advertising, takip EVET; Coarse Location,

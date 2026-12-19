@@ -1,0 +1,162 @@
+class_name Iap
+extends Node
+## App Store satın alma: EmuLabs Plus (haftalık / aylık / yıllık, reklamsız) ve elmas paketleri.
+## Fiyatlar App Store'dan okunur, kodda fiyat yoktur. Eklenti: hrk4649/godot_ios_plugin_iap (StoreKit 2).
+## Satın alınan önce kaydedilir, sonra Apple'a "teslim edildi" denir; arada uygulama kapanırsa
+## işlem bir sonraki açılışta yeniden gelir ve Profile.txns sayesinde iki kez verilmez.
+
+signal changed                     ## ürünler, üyelik ya da elmas değişti
+signal notice(text: String)        ## oyuncuya gösterilecek kısa yazı
+
+const PLUS := ["emulabs_plus_weekly", "emulabs_plus_monthly", "emulabs_plus_yearly"]
+const GEMS := {
+	"emulabs_gems_500": 500,
+	"emulabs_gems_1200": 1200,
+	"emulabs_gems_3000": 3000,
+	"emulabs_gems_7000": 7000,
+}
+const MANAGE_URL := "https://apps.apple.com/account/subscriptions"
+
+static var inst: Iap
+
+var prices := {}                   ## ürün kimliği -> "₺49,99"
+var busy := false
+var _sk: Object
+var _restoring := false
+
+
+static func boot(host: Node) -> void:
+	if inst:
+		return
+	inst = Iap.new()
+	inst.name = "Iap"
+	inst.process_mode = Node.PROCESS_MODE_ALWAYS
+	host.add_child(inst)
+	if Engine.has_singleton("IOSInAppPurchase"):
+		inst.connect_store(Engine.get_singleton("IOSInAppPurchase"))
+
+
+## Bu cihazda satın alma var mı?
+static func available() -> bool:
+	return inst != null and inst._sk != null
+
+
+func connect_store(store: Object) -> void:
+	_sk = store
+	# Cevaplar arka plan iş parçacığından gelir: ertelenmiş bağlantı şart
+	_sk.connect("response", _on_response, CONNECT_DEFERRED)
+	_sk.request("setAutoFinish", {"autoFinish": false})
+	_sk.request("startUpdateTask", {})
+	_sk.request("proceedUnfinishedTransactions", {})
+	refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and _sk:
+		refresh()
+
+
+## Fiyatları (yoksa) ve üyelik durumunu yeniden sorar.
+func refresh() -> void:
+	if _sk == null:
+		return
+	if prices.is_empty():
+		_sk.request("products", {"productIDs": PLUS + GEMS.keys()})
+	_sk.request("transactionCurrentEntitlements", {})
+
+
+func buy(id: String) -> void:
+	if _sk == null or busy or not prices.has(id):
+		return
+	busy = true
+	changed.emit()
+	if _sk.request("purchase", {"productID": id}) != 0:
+		_fail("Satın alma yapılamadı. Biraz sonra tekrar dene.")
+
+
+func restore() -> void:
+	if _sk == null or busy:
+		return
+	busy = true
+	_restoring = true
+	changed.emit()
+	_sk.request("appStoreSync", {})
+
+
+func _fail(text: String) -> void:
+	busy = false
+	_restoring = false
+	if text != "":
+		notice.emit(text)
+	changed.emit()
+
+
+func _on_response(what: String, data: Dictionary) -> void:
+	var ok: bool = data.get("result", "") == "success"
+	match what:
+		"products":
+			if ok:
+				for p in data.get("products", []):
+					prices[String(p.id)] = String(p.displayPrice)
+				changed.emit()
+		"purchase":
+			_on_purchase(String(data.get("result", "")), data)
+		"appStoreSync":
+			if ok:
+				_sk.request("transactionCurrentEntitlements", {})
+			else:
+				_fail("Geri yükleme yapılamadı.")
+		"transactionCurrentEntitlements":
+			if ok:
+				_on_entitlements(data.get("transactions", []))
+
+
+func _on_purchase(result: String, data: Dictionary) -> void:
+	match result:
+		"success":
+			_deliver(String(data.get("productID", "")), String(data.get("transactionID", "")), maxi(1, int(data.get("purchasedQuantity", 1))))
+			_fail("")
+		"revoked":
+			_sk.request("finishTransaction", {"transactionID": String(data.get("transactionID", ""))})
+			_sk.request("transactionCurrentEntitlements", {})
+		"userCancelled":
+			_fail("")
+		"pending":
+			_fail("Satın alma onay bekliyor. Onaylanınca hesabına eklenir.")
+		_:
+			_fail("Satın alma yapılamadı. Biraz sonra tekrar dene.")
+
+
+func _deliver(id: String, txn: String, count: int) -> void:
+	if not Profile.txns.has(txn):
+		if GEMS.has(id):
+			Profile.txns.append(txn)
+			if Profile.txns.size() > 300:
+				Profile.txns.pop_front()
+			Profile.diamonds += int(GEMS[id]) * count
+			if not Profile.save():
+				# Kaydedilemedi: Apple'a "teslim edildi" deme, sonraki açılışta yeniden gelsin
+				Profile.txns.erase(txn)
+				Profile.diamonds -= int(GEMS[id]) * count
+				return
+			notice.emit(Tr.t("+%d elmas hesabına eklendi!") % (int(GEMS[id]) * count))
+		elif id in PLUS:
+			_sk.request("transactionCurrentEntitlements", {})
+	_sk.request("finishTransaction", {"transactionID": txn})
+
+
+## Geçerli üyelikler (süresi dolanlar listede gelmez; "error" = Apple doğrulamadı).
+func _on_entitlements(list: Array) -> void:
+	var on := list.any(func(t): return String(t.get("productID", "")) in PLUS and not t.has("error") and not t.has("revocationDate"))
+	var was := Profile.plus
+	if on != was:
+		Profile.plus = on
+		Profile.save()
+		Ads.refresh()
+	if on and not was:
+		notice.emit("EmuLabs Plus açıldı, iyi oyunlar!")
+	elif _restoring:
+		notice.emit("Üyeliğin etkin." if on else "Etkin üyelik bulunamadı.")
+	if _restoring:
+		_fail("")
+	changed.emit()

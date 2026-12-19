@@ -14,6 +14,7 @@ var party_ids: Array = []
 var party_results: Array = []
 var bonus := 0
 var trophy_delta := 0
+const REWARD_OTHER := 50       ## birinci olmayana ödüllü reklamın verdiği elmas
 const RoundTrack := preload("res://scripts/round_track.gd")
 
 var _t := 0.0
@@ -428,6 +429,42 @@ func _ui() -> void:
 	m.pressed.connect(func(): to_menu.emit())
 	btns.add_child(m)
 	h.add_child(btns)
+	_reward_button(root, ins)
+
+
+## Ödüllü reklam: birinci partinin elmasını ikiye katlar, diğerleri 50 elmas alır. Bir kez.
+func _reward_button(root: Control, ins: Vector4) -> void:
+	var n := bonus if bonus > 0 else REWARD_OTHER
+	var b := UI.button(Tr.t("+%d ELMAS") % n, UI.ORANGE, Color.WHITE, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", 26)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	b.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	b.offset_right = -24 - ins.z
+	b.offset_bottom = -190 - ins.w
+	b.set_meta("reward", true)
+	root.add_child(b)
+	b.visible = Ads.reward_ready()
+	# Reklam bu ekran açıkken de hazır olabilir
+	var tm := Timer.new()
+	tm.wait_time = 0.5
+	tm.autostart = true
+	b.add_child(tm)
+	tm.timeout.connect(func(): b.visible = Ads.reward_ready())
+	b.pressed.connect(func():
+		tm.stop()
+		b.disabled = true
+		Ads.reward(func(won: bool):
+			if won:
+				Profile.add_diamonds(n)
+			if not is_instance_valid(b):
+				return
+			if won:
+				Sfx.play("coin")
+				UI.toast(root, Tr.t("+%d elmas kazandın!") % n)
+				b.queue_free()
+			else:
+				b.disabled = false
+				tm.start()))
 
 
 func _vsep() -> Control:
