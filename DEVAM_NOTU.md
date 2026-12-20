@@ -23,8 +23,10 @@ Herkes kendi karakterini yollar; oda sahibinin telefonu ("baş") botları, topu,
 - Denendi: 18 oyun 2 ve 4 kişiyle aynı sonuç (`tests/net_tests.gd`); iki ayrı oyun sahte sunucuyla oda kur, katıl, oyna, tekrar.
 - Telefon denemesi için iki telefonda da yeni build olmalı. Bağlanmazsa Supabase Realtime ayarında herkese açık kanal izni açık mı bak.
 
-**Açık iş, canlı mesaj sınırı (ücretsiz çözülecek, kullanıcı para ödemek istemiyor):** Supabase ücretsiz plan bütün uygulama için saniyede 100, ayda
-2 milyon mesaj; ulaşan mesaj da aylık kullanıma sayılır (iki kişilik maç ~36/sn, ayda ~15 saat). Seçenekler: mesajı seyreltmek, telefonların doğrudan bağlanması.
+**Doğrudan bağlantı (`net_direct.gd`, WebRTC):** Supabase'in ücretsiz mesaj sınırı (saniyede 100, ayda 2 milyon, bütün uygulama için) dolmasın diye
+odadakiler tanıştıktan sonra maç verisini birbirine doğrudan yollar; sunucuya oyuncu başına saniyede ~0,1 mesaj kalır. Biri bağlanamazsa ya da hat 1,5 sn
+susarsa hepsi sunucu yoluna döner (saniyede 6 konum). Eklenti repoda yok: Codemagic indirir (`WEBRTC_PLUGIN`, sha256). Bilgisayarda denemek için aynı zip'i
+köke aç. iPhone build'inde ve mobil veride HENÜZ denenmedi. Aynı Wi-Fi'da iOS yerel ağ izni sorabilir. IP paylaşımı gizlilik metinlerine eklendi.
 
 **Sıradaki adım:** Codemagic'ten main'in build'i alınıp telefonda şunlar denenecek (hiçbiri henüz telefonda görülmedi):
 1. Online: oyuncu kartları ve geri sayım çıkıyor mu? Kullanıcı eski build'de "hiçbir şey çıkmıyor" dedi, sebebi bilinmiyor.

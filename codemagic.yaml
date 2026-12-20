@@ -42,6 +42,9 @@ workflows:
         BUNDLE_ID: com.emulabs.minioyunlar
         ADMOB_PLUGIN: v5.1.0
         ADMOB_IOS_SHA256: 6e7f1c807761f9c0ad45d335ac4c74acd4bba7a31f9e1c7cd16a5220010cce71
+        # Telefonlar arası doğrudan bağlantı (online maç); resmî Godot eklentisi
+        WEBRTC_PLUGIN: 1.2.2-stable
+        WEBRTC_SHA256: 98e9446921740d995bd9ca1be48798dc3c2ceed51e044a25ce18b3cff11f56e5
         # Satın alma eklentisi (0.5.0). Hazır paketi Godot 4.8 için; burada GODOT_VERSION ile derlenir.
         IAP_COMMIT: ce7c83759824a160afd61463c3718e8c138c46c0
       ios_signing:
@@ -89,6 +92,14 @@ workflows:
           unzip -q "$T/i.zip" 'ads/*' package.gd -d addons/admob/ios/bin
           # Eklenti Android paketini de indirmeye kalkmasın
           cp addons/admob/ios/bin/package.gd addons/admob/android/bin/package.gd
+      - name: Doğrudan bağlantı eklentisi (WebRTC)
+        script: |
+          set -e
+          T=$(mktemp -d)
+          curl -fsSL -o "$T/w.zip" "https://github.com/godotengine/webrtc-native/releases/download/$WEBRTC_PLUGIN/godot-extension-webrtc_native.zip"
+          echo "$WEBRTC_SHA256  $T/w.zip" | shasum -a 256 -c -
+          unzip -q "$T/w.zip" -d .
+          test -f addons/webrtc_native/lib/libwebrtc_native.ios.template_release.arm64.dylib
       - name: Satın alma eklentisi (kaynaktan)
         script: |
           set -e
@@ -162,6 +173,10 @@ workflows:
           # Takip izni (ATT) penceresinin açıklaması.
           /usr/libexec/PlistBuddy -c "Delete :NSUserTrackingUsageDescription" "$INFO" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSUserTrackingUsageDescription string 'If you allow it, the ads you see can match your interests. Your gameplay is not affected.'" "$INFO"
+          # Aynı Wi-Fi'daki iki telefon doğrudan bağlanırken iOS yerel ağ izni sorar.
+          /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" "$INFO" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Used to play online matches directly with friends on the same Wi-Fi.'" "$INFO"
+          grep -q webrtc_native build/ios/*.xcodeproj/project.pbxproj || { echo "WebRTC eklentisi Xcode projesine eklenmedi" >&2; exit 1; }
           # Reklam ve satın alma projeye girdi mi? Eksikse uygulama sessizce reklamsız/satışsız çıkardı.
           [ "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$INFO")" = "$GAD_APP" ] || { echo "AdMob uygulama kimliği Info.plist'te yok" >&2; exit 1; }
           grep -q PoingGodotAdMobDeps build/ios/*.xcodeproj/project.pbxproj || { echo "AdMob paketi Xcode projesine eklenmedi" >&2; exit 1; }

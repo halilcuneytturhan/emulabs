@@ -6,7 +6,8 @@ extends RefCounted
 
 signal got(from: int, ev: String, d: Dictionary)
 
-const RATE := 0.1            ## konum gönderme aralığı (sn)
+const RATE := 0.1            ## konum gönderme aralığı (sn), doğrudan bağlıyken
+const RATE_SERVER := 0.17    ## sunucudan geçerken: mesaj sınırı için daha seyrek
 const READY_WAIT := 20.0     ## en çok bu kadar beklenir, sonra oyun başlar
 
 var roster: Array = []       ## [{id, look, bot}] herkeste aynı sıra
@@ -23,6 +24,7 @@ var points: Array = []       ## roster sırasına göre parti puanı
 var broken := false          ## bizim bağlantımız koptu
 var gens := {}               ## ortak sıra -> kaçıncı doğuş (eski konum haberi yeni karakteri oynatmasın)
 var linked := func() -> bool: return true   ## kendi bağlantımız ayakta mı
+var direct := func() -> bool: return true   ## veri sunucudan geçmeden mi gidiyor
 var _t := 0.0
 
 
@@ -145,7 +147,7 @@ func due(delta: float) -> bool:
 	_t -= delta
 	if _t > 0.0:
 		return false
-	_t = RATE
+	_t = RATE if direct.call() else RATE_SERVER
 	return true
 
 

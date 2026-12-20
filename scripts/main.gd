@@ -231,7 +231,8 @@ func _start_match(room: Dictionary) -> void:
 		outfits[id] = net.people[id].outfit
 	_match = NetMatch.build(room, plan.bots, outfits)
 	_match.send = net.say
-	_match.linked = func() -> bool: return Net.inst != null and Net.inst.joined
+	_match.linked = func() -> bool: return Net.inst != null and Net.inst.up()
+	_match.direct = func() -> bool: return Net.inst != null and Net.inst.direct()
 	net.got.connect(_match.feed)
 
 

@@ -4,7 +4,8 @@ extends Node
 ##   Net.open(oda_kimliği)   kanala bağlanır (aynı oda açıksa dokunmaz), kopunca kendisi yeniden dener
 ##   Net.inst.say("ad", {})  odadaki diğer herkese gönderir
 ##   Net.inst.got            başka bir oyuncudan gelen mesaj
-## Ücretsiz Supabase planı: saniyede 100, ayda 2 milyon mesaj. Bu yüzden konumlar saniyede 10 kez gider.
+## Odadakiler doğrudan bağlanabiliyorsa (net_direct.gd) maç verisi sunucudan geçmez; biri bağlanamıyorsa
+## herkese sunucudan gider. Ücretsiz Supabase planı: saniyede 100, ayda 2 milyon mesaj.
 
 signal got(from: String, ev: String, d: Dictionary)
 
@@ -27,6 +28,11 @@ var _ref := 0
 var _beat := 0.0
 var _wait := 0.0
 var _hello := 0.0
+var _hellos := 0
+var _direct := {}            ## oyuncu kimliği -> NetDirect
+var sent := 0                ## sunucudan yollanan mesaj sayısı (denemeler için)
+
+const SERVER_ONLY := ["rtc", "next", "lobby", "start"]   ## hep sunucudan giden haberler
 
 
 static func open(room_id: String) -> Net:
@@ -52,6 +58,9 @@ static func close() -> void:
 
 func _end() -> void:
 	say("bye")
+	for id in _direct:
+		_direct[id].close()
+	_direct.clear()
 	if _ws:
 		_ws.poll()
 		_ws.close()
@@ -81,6 +90,8 @@ func _process(delta: float) -> void:
 		if _announce <= 0.0:
 			_end()
 			return
+	for id in _direct.keys():
+		_direct[id].poll(delta)
 	if _ws == null:
 		_wait -= delta
 		if _wait <= 0.0:
@@ -141,7 +152,34 @@ func _push(event: String, payload: Dictionary) -> void:
 	_raw("realtime:oda-" + room, event, payload)
 
 
+## Odadaki herkesle doğrudan bağlı mıyız?
+func direct() -> bool:
+	var any := false
+	for id in people:
+		if now() - float(people[id].seen) >= GONE_AFTER:
+			continue
+		if not _direct.has(id) or not _direct[id].live():
+			return false
+		any = true
+	return any
+
+
+## Maç sürebilir mi: sunucuya ya da herkese doğrudan bağlıyız.
+func up() -> bool:
+	return joined or direct()
+
+
 func say(ev: String, d := {}) -> void:
+	if not SERVER_ONLY.has(ev) and direct():
+		# Konumlar kaybolabilir (arkası gelir), olaylar ve maç sonucu mutlaka ulaşmalı
+		for id in _direct:
+			if _direct[id].live():
+				_direct[id].send(ev, d, ev != "s" or d.has("e"))
+		if ev == "hi":
+			_hellos += 1
+		if ev != "bye" and (ev != "hi" or _hellos % 5 != 0):
+			return
+	sent += 1
 	if joined and _ws and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_push("broadcast", {"type": "broadcast", "event": ev, "payload": {"f": Online.uid(), "d": d}})
 
@@ -168,9 +206,28 @@ func _read(text: String) -> void:
 				_heard(b.f, str(p.get("event", "")), b.d)
 
 
+## Doğrudan bağlantıyı kimliği küçük olan başlatır; ikisi birden aramasın.
+func _meet(id: String) -> void:
+	if _direct.has(id) or _direct.size() >= 3 or _announce > 0.0 or not NetDirect.available():
+		return
+	var p := NetDirect.new()
+	p.caller = Online.uid() < id
+	p.tell.connect(func(d: Dictionary):
+		d["to"] = id
+		say("rtc", d))
+	p.got.connect(func(ev: String, d: Dictionary):
+		if not SERVER_ONLY.has(ev):
+			_heard(id, ev, d))
+	_direct[id] = p
+	p.start()
+
+
 func _heard(from: String, ev: String, d: Dictionary) -> void:
 	if from == Online.uid():
 		return
+	if ev == "bye" and _direct.has(from):
+		_direct[from].close()
+		_direct.erase(from)
 	if not people.has(from):
 		people[from] = {"outfit": {}, "seen": 0.0}
 		_hello = 0.0   # yeni gelen bizi de hemen tanısın
@@ -179,6 +236,13 @@ func _heard(from: String, ev: String, d: Dictionary) -> void:
 		"hi":
 			if d.get("o") is Dictionary:
 				people[from].outfit = d.o
+			_meet(from)
+		"rtc":
+			if str(d.get("to", "")) == Online.uid():
+				_meet(from)
+				if _direct.has(from):
+					_direct[from].hear(d)
+			return
 		"bye":
 			people.erase(from)
 		"lobby":
