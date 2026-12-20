@@ -62,8 +62,8 @@ static func open(parent: Control) -> void:
 	v.add_child(links)
 	for lk in [["Geri yükle", func(): Iap.inst.restore()],
 			["Aboneliği yönet", func(): OS.shell_open(Iap.MANAGE_URL)],
-			["Kullanım Koşulları", func(): OS.shell_open(Online.TERMS_URL)],
-			["Gizlilik Politikası", func(): OS.shell_open(Online.PRIVACY_URL)]]:
+			["Kullanım Koşulları", func(): OS.shell_open(Online.page("terms"))],
+			["Gizlilik Politikası", func(): OS.shell_open(Online.page("privacy"))]]:
 		var lb := UI.button(lk[0], Color("e8dfcf"), UI.NAVY, "", "", 17)
 		lb.pressed.connect(lk[1])
 		links.add_child(lb)

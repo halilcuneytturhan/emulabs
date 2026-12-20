@@ -182,6 +182,13 @@ func _test_iap() -> void:
 
 ## Reklam kuralları: ilk partide yok, tek oyunda 3'te 1, arada 3 dk, üyeye hiç.
 func _test_ads() -> void:
+	# Yasal sayfalar oyunun dilinde açılır ve üç dilde de vardır
+	var lang0 := Profile.lang
+	for l in Tr.LANGS:
+		Profile.lang = l
+		for p in ["privacy", "terms", "support"]:
+			check(FileAccess.file_exists("res://docs/" + Online.page(p).trim_prefix(Online.SITE)), "sayfa yok: %s" % Online.page(p))
+	Profile.lang = lang0
 	Profile.plus = false
 	Profile.ad_parties = 0
 	Ads._last_full = -INF

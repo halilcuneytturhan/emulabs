@@ -11,9 +11,14 @@ extends Node
 ## Kurulum adımları: backend/README.md
 
 const SESSION_PATH := "user://online_session.cfg"
-const PRIVACY_URL := "https://halilcuneytturhan.github.io/emulabs/privacy.html"
-const TERMS_URL := "https://halilcuneytturhan.github.io/emulabs/terms.html"
-const SUPPORT_MAIL := "mailto:m.oglu34@icloud.com?subject=EmuLabs"
+const SITE := "https://halilcuneytturhan.github.io/emulabs/"
+
+
+## Sitedeki sayfa, oyunun dilinde: "privacy", "terms" ya da "support" (kaynakları docs/).
+static func page(what: String) -> String:
+	var lang := Tr.current()
+	return SITE + ("" if lang == "tr" else lang + "/") + what + ".html"
+
 
 static var inst: Online
 var url := ""

@@ -1,5 +1,10 @@
 # App Store metinleri (TR / EN / ES)
 
+- Destek URL: https://halilcuneytturhan.github.io/emulabs/support.html (EN: en/support.html, ES: es/support.html)
+- Gizlilik URL: https://halilcuneytturhan.github.io/emulabs/privacy.html (EN: en/, ES: es/)
+- Marketing URL: https://halilcuneytturhan.github.io/ (kök olmalı: AdMob app-ads.txt'yi orada arar)
+- Copyright: 2026 Emrullah Memduhoğlu
+
 ## TR
 ### Ad
 EmuLabs: Mini Oyunlar

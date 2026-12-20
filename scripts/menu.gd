@@ -1551,7 +1551,7 @@ func _open_settings() -> void:
 	pv.add_child(pl)
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 10)
-	for lk in [["Gizlilik Politikası", Online.PRIVACY_URL], ["Kullanım Koşulları", Online.TERMS_URL], ["Destek", Online.SUPPORT_MAIL]]:
+	for lk in [["Gizlilik Politikası", Online.page("privacy")], ["Kullanım Koşulları", Online.page("terms")], ["Destek", Online.page("support")]]:
 		var lb := UI.button(lk[0], Color("e8dfcf"), UI.NAVY, "", "", 18)
 		var url: String = lk[1]
 		lb.pressed.connect(func(): OS.shell_open(url))

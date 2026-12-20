@@ -22,6 +22,8 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
   altın ok, üyelere özel "Plus Tacı" (`shop.gd` `plustac`). Üyelik bitince hepsi kalkar (`Profile.set_plus`). Odadakilere `outfit.plus` işaretiyle gider. Hız avantajı bilerek yok.
 - **Reklam ayarı (kullanıcı: "çok fazla reklam çıkmasın"):** geçiş reklamı 3 tek oyunda bir, en az 3 dk arayla; teklif penceresi 5 dönüşte bir; isteğe bağlı bedava elmas günde 8 x 20.
 - Takip ve yerel ağ izni cümleleri TR/EN/ES: `tools/ios_izin_dilleri.py`, Codemagic'te dışa aktarmadan sonra çalışır (gerçek build'de henüz denenmedi). AdMob IDFA mesajının Türkçesi panelden, kullanıcıda.
+- **Yalnız iPhone** (`targeted_device_family=0`; iPad denenmedi). Yasal sayfalar oyunun dilinde açılır (`Online.page`); destek sayfası `docs/support.html` (3 dil, canlıda).
+- Paid Apps, banka, vergi bütün EMU uygulamaları için TAMAM. Ret dersleri kardeş projelerin hafızasında. Gönderimde 3 abonelik + abonelik grubu + 4 elmas paketi sürümle birlikte gider; ekran kaydı gerekir.
 - docs/ 1.2 oldu, canlı siteye 2026-12-20 kondu (Plus işareti ve IP paylaşımı yazıyor).
 
 ### Telefon testi düzeltmeleri, 2. tur (2026-12-20; telefonda HENÜZ denenmedi)

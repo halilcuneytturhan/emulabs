@@ -6,7 +6,11 @@ App Store Connect → sürüm sayfası → App Review Information → **Notes** 
 ```
 Hello, and thank you for reviewing EmuLabs.
 
-EmuLabs is a 3D party game with 18 mini games and plush characters. It is played in landscape.
+SCREEN RECORDING
+A screen recording from a physical iPhone is attached.
+
+PURPOSE AND AUDIENCE
+EmuLabs is an original 3D party game with 18 mini games and plush characters, made for casual players who want short matches alone or with friends. It is played in landscape and is available in Turkish, English and Spanish (Settings, or the device language). It is not directed at children and is not in the Kids Category.
 
 NO ACCOUNT NEEDED
 There is no login or registration. Online features use an anonymous ID created automatically.
@@ -34,6 +38,18 @@ The only user content is the player name and the clan name/tag. There is no chat
 DATA DELETION
 Settings > Delete my online data removes all online data from our server.
 
+EXTERNAL SERVICES
+- Supabase: anonymous ID, player name, trophies, clans and online rooms.
+- Google AdMob: ads and consent messages.
+- Apple StoreKit: purchases. No analytics SDK is used.
+
+REGIONAL DIFFERENCES
+The game works the same in every region. Only the Google ad consent message (EEA and UK) differs.
+
+REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not a regulated industry. No real-money gambling and no loot boxes; the wheel only picks the next mini game.
+
+Support: https://halilcuneytturhan.github.io/emulabs/en/support.html
 Privacy Policy: https://halilcuneytturhan.github.io/emulabs/en/privacy.html
 Terms of Use: https://halilcuneytturhan.github.io/emulabs/en/terms.html
 ```
