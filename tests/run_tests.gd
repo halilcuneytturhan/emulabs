@@ -180,7 +180,7 @@ func _test_iap() -> void:
 	store.free()
 
 
-## Reklam kuralları: ilk partide yok, tek oyunda 2'de 1, arada 2 dk, üyeye hiç.
+## Reklam kuralları: ilk partide yok, tek oyunda 3'te 1, arada 3 dk, üyeye hiç.
 func _test_ads() -> void:
 	Profile.plus = false
 	Profile.ad_parties = 0
@@ -192,7 +192,7 @@ func _test_ads() -> void:
 	for i in 6:
 		Ads.single_started()
 		shown.append(Ads.single_done())
-	check(shown == [false, true, false, true, false, true], "tek oyun sıklığı yanlış: %s" % [shown])
+	check(shown == [false, false, true, false, false, true], "tek oyun sıklığı yanlış: %s" % [shown])
 	Ads._last_full = Ads.now()
 	check(not Ads.party_done(), "üst üste reklam")
 	Ads._last_full = -INF

@@ -7,8 +7,8 @@ extends Node
 ##   Ads.reward(then)            ödüllü reklam; then(kazandı: bool)
 ##   Ads.reward_ready()          ödül düğmesi gösterilsin mi
 
-const GAP_SECS := 120.0          ## iki tam ekran reklam arası en az süre
-const SINGLES_PER_AD := 2        ## tek oyunlarda kaç oyunda bir
+const GAP_SECS := 180.0          ## iki tam ekran reklam arası en az süre
+const SINGLES_PER_AD := 3        ## tek oyunlarda kaç oyunda bir
 const FREE_GEMS := 20            ## reklam izleyince verilen elmas (günde 8 = 160; en küçük paket 500)
 const FREE_PER_DAY := 8
 const SHOW_TIMEOUT := 4.0        ## reklam bu sürede açılmazsa oyun beklemez
@@ -72,7 +72,7 @@ static func single_done() -> bool:
 	return true
 
 
-const OFFER_EVERY := 3     ## ana sayfaya kaç oyun dönüşünde bir "reklam izle, elmas kazan" teklifi
+const OFFER_EVERY := 5     ## ana sayfaya kaç oyun dönüşünde bir "reklam izle, elmas kazan" teklifi
 static var _since_offer := 0
 
 

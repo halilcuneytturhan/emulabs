@@ -187,12 +187,15 @@ workflows:
             -c "Add :CFBundleLocalizations:0 string tr" \
             -c "Add :CFBundleLocalizations:1 string en" \
             -c "Add :CFBundleLocalizations:2 string es" "$INFO"
+          # İzin pencerelerinin cümleleri telefonun dilinde çıksın.
+          python3 tools/ios_izin_dilleri.py "$(ls build/ios/*.xcodeproj/project.pbxproj | head -1)" "$(dirname "$INFO")"
       - name: İmzalama profillerini uygula
         script: xcode-project use-profiles --project build/ios/*.xcodeproj
       - name: IPA oluştur
         script: |
           PROJ=$(ls -d build/ios/*.xcodeproj | head -1)
           xcode-project build-ipa --project "$PROJ" --scheme "$(basename "$PROJ" .xcodeproj)"
+          unzip -l build/ios/ipa/*.ipa | grep "lproj/InfoPlist.strings" || echo "UYARI: izin cümlelerinin çevirisi pakete girmedi"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

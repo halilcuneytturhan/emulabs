@@ -20,12 +20,13 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - Oyun Seç 3 sütun büyük kart; mağaza sekmeleri büyük, yana kayar. Devamı varsa ok çıkar (`UI.MoreHint`).
 - **Plus ayrıcalıkları (kullanıcı onayladı):** her gün 50 elmas (`Profile.claim_plus`, ana sayfa açılınca), 8 can (`heart_cap`), altın ad (`Fighter.gild`, üst tabela),
   altın ok, üyelere özel "Plus Tacı" (`shop.gd` `plustac`). Üyelik bitince hepsi kalkar (`Profile.set_plus`). Odadakilere `outfit.plus` işaretiyle gider. Hız avantajı bilerek yok.
-- **Reklam geliri ayarı:** bedava elmas günde 8 x 20, geçiş reklamı 2 tek oyunda bir ve en az 2 dk arayla (eskiden 3 oyun, 3 dk).
-- docs/ 1.2 oldu; **canlı siteye yayından önce konmalı** (Plus işareti odadakilere iletilir, eski metin bunun tersini yazıyor).
+- **Reklam ayarı (kullanıcı: "çok fazla reklam çıkmasın"):** geçiş reklamı 3 tek oyunda bir, en az 3 dk arayla; teklif penceresi 5 dönüşte bir; isteğe bağlı bedava elmas günde 8 x 20.
+- Takip ve yerel ağ izni cümleleri TR/EN/ES: `tools/ios_izin_dilleri.py`, Codemagic'te dışa aktarmadan sonra çalışır (gerçek build'de henüz denenmedi). AdMob IDFA mesajının Türkçesi panelden, kullanıcıda.
+- docs/ 1.2 oldu, canlı siteye 2026-12-20 kondu (Plus işareti ve IP paylaşımı yazıyor).
 
 ### Telefon testi düzeltmeleri, 2. tur (2026-12-20; telefonda HENÜZ denenmedi)
 - Sol sütun (`menu._left_button`): can, envanter, Plus, "REKLAM İZLE / +50 elmas" aynı boyda ve hizada.
-- Reklam teklifi: 3 oyun dönüşünde bir ana sayfada "Bedava elmas" penceresi (`Ads.offer_due`, `menu._offer_gems`); az önce tam ekran reklam çıktıysa,
+- Reklam teklifi: 5 oyun dönüşünde bir ana sayfada "Bedava elmas" penceresi (`Ads.offer_due`, `menu._offer_gems`); az önce tam ekran reklam çıktıysa,
   günlük hak bittiyse ya da Plus ise çıkmaz. "Elmas yetmiyor" penceresinde reklam düğmesi (`UI.watch_button`; canlı maçta yalnız bilgi yazar).
 - Saklambaç: avcı oyunculardan biri (`game_hide._pick_hunter`; online'da bot değil gerçek oyuncu, tek kişilikte 4'te 1 ihtimalle sen). Saklananlar eşyanın
   üstünde birbirinin adını görür, avcı görmez. Avcının ekranı sayarken kapalı, YAKALA düğmesi var; gerçek eşyaya basarsa 2 sn bekler.
