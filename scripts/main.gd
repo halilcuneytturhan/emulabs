@@ -348,6 +348,7 @@ func _leave_match() -> void:
 func _leave_game(party: bool) -> void:
 	if _match:
 		_leave_match()
+	Ads.game_left()
 	if not party and Ads.single_done():
 		Ads.between(show_menu)
 	else:
@@ -414,6 +415,7 @@ func _present_winner(podium: Array, place: int) -> void:
 	w.party_results = _party_results.duplicate()
 	w.bonus = Profile.earn_diamonds(50) if place == 1 else 0
 	w.trophy_delta = Profile.add_party_place(place)
+	Ads.game_left()
 	var ad := Ads.party_done()   # parti bitti: çıkarken geçiş reklamı gösterilsin mi
 	var leave := func(then: Callable):
 		if ad and Ads.may_interrupt():   # bu ekranda ödüllü reklam izlediyse çıkmaz

@@ -214,7 +214,6 @@ func _emote(e: String) -> void:
 
 # Ortak maç: herkes kendi arabasını sürer, konumunu yollar; bitiş sırasını baş telefon tutar
 var _order: Array = []      ## bitirenler (yerel sıra)
-var _since_first := 0.0
 
 
 func _net_own() -> Variant:
@@ -266,7 +265,7 @@ func _net_apply(w: Variant) -> void:
 
 
 func _net_over() -> bool:
-	return _order.size() >= karts.size() or _since_first > 20.0
+	return _order.size() >= karts.size()
 
 
 func _net_scores() -> Array:
@@ -294,8 +293,6 @@ func _tick(delta: float) -> void:
 	if karts.is_empty():
 		return
 	_bump_karts()
-	if not _order.is_empty():
-		_since_first += delta
 	for i in karts.size():
 		var k: Dictionary = karts[i]
 		if not _mine(i):
@@ -409,8 +406,8 @@ func _on_finish(k: Dictionary) -> void:
 		var r := _rank(k)
 		_my_rank = r
 		end_game(r == 1, "1. OLDUN!" if r == 1 else Tr.t("%d. OLDUN") % r)
-	elif phase == Phase.PLAY:
-		hud.toast(Tr.t("%s bitirdi!") % k.look.name)
+	if phase == Phase.PLAY:
+		line_crossed(k.look.name)
 
 
 func _time_up() -> void:

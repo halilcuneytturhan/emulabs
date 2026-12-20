@@ -72,6 +72,22 @@ static func single_done() -> bool:
 	return true
 
 
+const OFFER_EVERY := 3     ## ana sayfaya kaç oyun dönüşünde bir "reklam izle, elmas kazan" teklifi
+static var _since_offer := 0
+
+
+static func game_left() -> void:
+	_since_offer += 1
+
+
+## Teklif penceresi şimdi çıksın mı? Az önce tam ekran reklam görene çıkmaz; hakkı bitene de.
+static func offer_due() -> bool:
+	if _since_offer < OFFER_EVERY or Profile.plus or free_left() <= 0 or not reward_ready() or now() - _last_full < 60.0:
+		return false
+	_since_offer = 0
+	return true
+
+
 static func _today() -> String:
 	return Time.get_date_string_from_system()
 

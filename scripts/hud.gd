@@ -25,6 +25,8 @@ var _score_p: Label
 var _score_e: Label
 var _time_bar: Panel
 var _info_pill: Control
+var _rush: Label         ## yarışta ilk bitirenden sonraki geri sayım
+var _blind: ColorRect    ## saklambaçta sayan avcının kapalı gözleri
 var _gem_layer: Control
 var _pause_layer: Control
 var time_total := 40.0
@@ -142,6 +144,11 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	ip.add_child(_round)
 	_info_pill = ip
 	board.add_child(ip)
+	_rush = UI.label("", 64, Color("ffe066"))
+	_rush.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rush.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_rush.visible = false
+	board.add_child(_rush)
 	# Oyun başında "nasıl kazanılır" kartı: sayımda ve ilk saniyelerde durur
 	var gp := PanelContainer.new()
 	var gst := UI.box(Color(UI.PAPER, 0.96), 22, 0)
@@ -599,7 +606,8 @@ func show_gem_short(price: int) -> void:
 			layer.queue_free()
 	var dim := UI.gem_short(layer, price, "MAĞAZAYA GİT", "bag", func():
 		resume.call()
-		shop_requested.emit(), "OYUNA DÖN", "Mağazaya gidersen bu oyun biter.")
+		shop_requested.emit(), "OYUNA DÖN", "Mağazaya gidersen bu oyun biter.",
+		Callable() if live else refresh_shop)
 	dim.tree_exited.connect(resume)
 
 
@@ -672,6 +680,69 @@ func set_timer(sec: float) -> void:
 		_time_bar.set_meta("low", low)
 		_time_bar.add_theme_stylebox_override("panel", _bar_style(UI.RED if low else UI.GOLD))
 		_timer.label_settings.font_color = Color("ff9a8f") if low else Color.WHITE
+
+
+## Tabelanın altındaki geri sayım: 10, 9, 8... 0 ya da altı gizler.
+func show_rush(sec: float) -> void:
+	var n := int(ceil(sec))
+	_rush.visible = n > 0
+	if n <= 0 or _rush.text == str(n):
+		return
+	_rush.text = str(n)
+	_rush.label_settings.font_color = Color("ff7a6b") if n <= 3 else Color("ffe066")
+	_rush.pivot_offset = _rush.size / 2.0
+	_rush.scale = Vector2.ONE * 1.35
+	_rush.create_tween().tween_property(_rush, "scale", Vector2.ONE, 0.25)
+	Sfx.play("beep", -8.0)
+
+
+## Sağ üstte "Emuci bitirdi!" kartı: 4 sn durur, birden çoğu alt alta dizilir.
+func finish_note(text: String) -> void:
+	var p := PanelContainer.new()
+	var st := UI.box(Color(UI.GREEN, 0.95), 20, 0)
+	st.content_margin_left = 16
+	st.content_margin_right = 20
+	st.content_margin_top = 4
+	st.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.set_meta("finish", true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	p.add_child(row)
+	row.add_child(Icons.View.new("flag", 30, Color.WHITE))
+	row.add_child(UI.label(text, 24, Color.WHITE, false))
+	var col := _right.get_parent()
+	col.add_child(p)
+	col.move_child(p, _hint.get_index())
+	var tw := p.create_tween()
+	tw.tween_interval(4.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
+
+## Avcı sayarken ekranı kapatır; nereye saklanıldığını göremez.
+func blind(on: bool, sec := 0.0) -> void:
+	if _blind == null:
+		if not on:
+			return
+		_blind = ColorRect.new()
+		_blind.color = Color("241f3d")
+		_blind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blind.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_blind)
+		move_child(_blind, 0)
+		var l := UI.label("", 40)
+		l.set_anchors_preset(Control.PRESET_CENTER)
+		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		l.grow_vertical = Control.GROW_DIRECTION_BOTH
+		l.offset_top = 90
+		l.offset_bottom = 90
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_blind.add_child(l)
+	_blind.visible = on
+	(_blind.get_child(0) as Label).text = Tr.t("GÖZLERİN KAPALI  %d") % int(ceil(sec))
 
 
 func set_hp(p: int, e: int) -> void:

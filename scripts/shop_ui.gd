@@ -542,7 +542,7 @@ func _on_action() -> void:
 		elif _sel_id != "emote":
 			price = int(Shop.item(_sel_id).price)
 		var host: Control = get_parent().get_meta("dim").get_parent()
-		UI.gem_short(host, price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL")
+		UI.gem_short(host, price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL", "", func(): changed.emit())
 		Sfx.play("lose", -8.0)
 		return
 	if msg != "":

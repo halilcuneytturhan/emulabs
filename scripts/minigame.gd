@@ -38,6 +38,8 @@ var _net_wait := 0.0
 var _net_ready := {}
 var _net_final: Array = []   ## maç bitti: ortak sıraya göre puanlar
 var _net_rows: Array = []    ## son bilinen karakterlerin kimliği (yeniden doğanı fark etmek için)
+const RUSH_SECS := 10.0
+var _rush := false           ## biri bitirdi, son saniyeler sayılıyor
 var _tie_wins := false       ## birincilik paylaşılınca hepsi kazanır (hayatta kalma oyunları)
 var _drops := false          ## elenen karakter boşluğa düşer, sahneden silinir
 
@@ -92,7 +94,7 @@ func _ready() -> void:
 		hud.set_players(others)
 		_crew_n = others.size()
 		_refresh_crew()
-	hud.show_goal(MiniGames.GOALS.get(game_id, ""))
+	hud.show_goal(_goal_text())
 	hud.show_banner(Tr.up(title), HUD.ACCENT)
 	hud.show_hint(hint)
 	_update_camera(1.0, true)
@@ -108,6 +110,14 @@ func _emote(_name: String) -> void: pass
 func _camera_target() -> Vector3: return Vector3.ZERO
 func _camera_offset() -> Vector3: return Vector3(0, 9, 12)
 func _time_up() -> void: end_game(false)
+func _goal_text() -> String: return MiniGames.GOALS.get(game_id, "")
+
+
+## Yarışlarda biri çizgiyi geçti: sağ üstte adı çıkar, süre son 10 saniyeye iner (geri sayım).
+func line_crossed(who: String) -> void:
+	_rush = true
+	time_left = minf(time_left, RUSH_SECS)
+	hud.finish_note(Tr.t("%s bitirdi!") % who)
 
 
 # --- Üst tabeladaki oyuncular (0 = sen)
@@ -176,6 +186,9 @@ func _physics_process(delta: float) -> void:
 			_tick(delta)
 			if phase == Phase.PLAY:
 				time_left -= delta
+				if _rush:
+					time_left = minf(time_left, RUSH_SECS)   # başın haberi gelene kadar eski süre dönmesin
+					hud.show_rush(time_left)
 				hud.set_timer(time_left)
 				if net:
 					if is_boss() and (time_left <= 0.0 or _net_over()):
@@ -194,6 +207,7 @@ func end_game(won: bool, text := "") -> void:
 	if phase == Phase.OVER or (net and _net_final.is_empty()):
 		return   # ortak maçı yalnız herkese giden sonuç bitirir
 	phase = Phase.OVER
+	hud.show_rush(0.0)
 	Profile.record_game(won)
 	Sfx.play("win" if won else "lose")
 	Sfx.buzz(60)

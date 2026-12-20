@@ -217,14 +217,7 @@ func _tick(delta: float) -> void:
 				end_game(r == 1, "1. OLDUN!" if r == 1 else Tr.t("%d. OLDUN") % r)
 				if phase == Phase.OVER:
 					return
-				continue
-			hud.toast(Tr.t("%s bitirdi!") % f.look.name)
-	if not _finished.is_empty():
-		_since_first += delta
 	_update_hud()
-
-
-var _since_first := 0.0   ## ilk bitirenden beri geçen süre
 
 
 func _arrive(f: Fighter) -> void:
@@ -233,6 +226,8 @@ func _arrive(f: Fighter) -> void:
 	Sfx.play("coin", -6.0)
 	if net and f == fighters[0]:
 		hud.toast("Bitirdin! Diğerleri bekleniyor")
+	if net or f != fighters[0]:
+		line_crossed(f.look.name)
 
 
 func _net_world() -> Variant:
@@ -253,8 +248,6 @@ func _net_apply(w: Variant) -> void:
 		var f := fighters[clampi(net.local(int(s)), 0, fighters.size() - 1)]
 		if not _finished.has(f.look.name):
 			_arrive(f)
-			if f != fighters[0]:
-				hud.toast(Tr.t("%s bitirdi!") % f.look.name)
 
 
 func _net_respawned(i: int) -> void:
@@ -262,9 +255,9 @@ func _net_respawned(i: int) -> void:
 		hud.toast("Düştün! Kontrol noktasından devam")
 
 
-## Herkes bitirince ya da ilk bitirenden 20 sn sonra.
+## Herkes bitirince; ilk bitirenden 10 sn sonra süre zaten dolar (line_crossed).
 func _net_over() -> bool:
-	return _finished.size() >= fighters.size() or _since_first > 20.0
+	return _finished.size() >= fighters.size()
 
 
 func _net_scores() -> Array:

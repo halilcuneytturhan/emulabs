@@ -15,6 +15,7 @@ var me := 0
 var boss := 0
 var round_i := 0
 var seed := 0
+var room_id := ""           ## her odada başka rastgelelik (avcı hep aynı kişi olmasın)
 var teams := false           ## takımlı oyun: çift sıralar mavi, tekler kırmızı
 var order: Array = []        ## yerel sıra -> roster sırası
 var send := Callable()       ## (ev, veri)
@@ -35,7 +36,7 @@ func is_boss() -> bool:
 func start_round(i: int, p_teams: bool) -> void:
 	round_i = i
 	teams = p_teams
-	seed = hash("%d/%s" % [i, ",".join(roster.map(func(p): return str(p.id)))])
+	seed = hash("%s/%d/%s" % [room_id, i, ",".join(roster.map(func(p): return str(p.id)))])
 	gens.clear()
 	order = [me]
 	for same in [true, false]:
@@ -194,6 +195,7 @@ func apply(rows: Variant, bodies: Array) -> void:
 ## Oda bilgisinden kadro. Aynı adlar ayrılır, engellenen ad gizlenir; botlar sona eklenir.
 static func build(room: Dictionary, bots: int, outfits: Dictionary) -> NetMatch:
 	var m := NetMatch.new()
+	m.room_id = str(room.get("id", ""))
 	var used := {}
 	for p in room.get("players", []):
 		var id := str(p.get("id", ""))

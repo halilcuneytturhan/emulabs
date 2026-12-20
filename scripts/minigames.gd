@@ -41,7 +41,7 @@ const INTRO := {
 	"boling": ["SKOR", "Nişan çubuğu gidip gelir: dokunup kilitle, sonra gücü seçip yuvarla. Herkes 3 atış yapar; strike +3 bonus.", "Orta güç genelde yeter, çok sert atınca top oluğa kayar!", ["Maçı kazan", "15 puan yap", "1 lobut devir"]],
 	"ip": ["RİTİM", "İki direk arasında boncuklu ip dönüyor ve her turda hızlanıyor. İp yere inerken zıpla, takılan elenir.", "Zıplamak için ipin yere inmesine yakın bas!", ["Son kalan ol", "15 sn dayan", "5 atlayış yap"]],
 	"pasta": ["DENGE", "Sallanan yün bloğu kulenin tam üstüne bırak. Bloklar gerçek fizikle düşer; kayarsa kule sallanır. Kat sayısı eşitse en düzgün dizen kazanır.", "Blok kulenin ortasına gelince BIRAK'a bas!", ["En yüksek kule", "6 kat yap", "3 kat yap"]],
-	"saklambac": ["GİZEM", "Avcı gözleri kapalı sayarken bir eşyaya dönüşüp saklan. Kıpırdarsan ya da açıkta kalırsan avcı seni görür.", "Avcı yaklaşırken kıpırdama!", ["Süreyi atlat", "Avcıdan 30 sn kaç", "Bir kez sakla"]],
+	"saklambac": ["GİZEM", "Biriniz avcı olur ve gözleri kapalı sayar. Diğerleri eşyaya dönüşüp saklanır ve birbirinin yerini görür.", "Avcı yaklaşırken kıpırdama!", ["Kaç ya da herkesi bul", "30 sn kaç ya da 2 kişi bul", "Saklan ya da 1 kişi bul"]],
 	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
 	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
@@ -62,7 +62,7 @@ const GOALS := {
 	"boling": "Lobutları devir. 3 atışın sonunda en çok puanı olan kazanır.",
 	"ip": "İp yere inince zıpla. İpe takılmayan son kişi kazanır.",
 	"pasta": "Blokları üst üste bırak. Süre bitince en yüksek kule kazanır.",
-	"saklambac": "Bir eşyaya dönüş ve kıpırdama. Süre bitene kadar yakalanmazsan kazanırsın.",
+	"saklambac": "Saklanan süre bitene kadar yakalanmazsa, avcı herkesi bulursa kazanır.",
 	"yumaksavasi": "Yumak atıp rakip takımı patlat. 3 isabet alan elenir.",
 	"hafiza": "Yanan düğmelerin sırasını aklında tut, aynı sırayla bas. Yanlış basan elenir, son kalan kazanır.",
 }

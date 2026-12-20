@@ -35,6 +35,7 @@ func _init() -> void:
 	await _yarnwar()
 	await _memory()
 	await _hide()
+	await _rush()
 	await _walls()
 	await _reach()
 	await _shots()
@@ -162,6 +163,7 @@ func _hide() -> void:
 	var g := _make("res://scripts/game_hide.gd")
 	g.phase = MiniGame.Phase.PLAY
 	await _frames(60)
+	check(g.hiders.size() == 3 and g.crew.size() == 4 and not g.hiders.has(g.seeker) and g.crew.has(g.seeker), "saklambaç: avcı oyunculardan biri olmalı")
 	check(g._props.size() >= 18, "saklambaç: yeterli eşya yok (%d)" % g._props.size())
 	var f: Fighter = g.hiders[1]
 	g._hide_as(f, "ball")
@@ -169,6 +171,55 @@ func _hide() -> void:
 	g._catch(f)
 	check(g._caught.has(f) and f.popped and f.visible, "saklambaç: yakalanan patlamalı")
 	g.queue_free()
+	for role in [0, 1]:   # 0: avcı benim, 1: saklananım
+		var h: MiniGame = load("res://scripts/game_hide.gd").new()
+		h.player_look = Plush.player_look(0)
+		h.rival_look = Plush.LOOKS[1]
+		h.hunter = role
+		root.add_child(h)
+		h.set_physics_process(false)
+		h.phase = MiniGame.Phase.PLAY
+		var mate: Fighter = h.hiders[-1]
+		h._hide_as(mate, "ball")
+		var tags: Array = h._disguise[mate].find_children("*", "Label3D", true, false)
+		check(tags.size() == (0 if role == 0 else 1), "saklambaç: yeri yalnız saklananlar görmeli")
+		h._tick(0.01)
+		check((h.hud._blind != null and h.hud._blind.visible) == (role == 0), "saklambaç: sayarken yalnız avcının gözü kapanmalı")
+		if role == 0:
+			h.seeker.torso.global_position = h._disguise[mate].position + Vector3(1.2, 1.0, 0)
+			h._on_action()
+			check(h._caught.is_empty(), "saklambaç: sayım bitmeden yakalandı")
+			h._t = h.COUNT_SECS
+			h.seeker.torso.global_position = h._props[0].pos + Vector3(0.9, 1.0, 0)
+			h.seeker.face_dir = Vector3.LEFT
+			h._on_action()
+			check(h._caught.is_empty() and h._grab_cd > 1.0, "saklambaç: gerçek eşya bekletmeli")
+			for f2 in h.hiders.duplicate():
+				h._grab_cd = 0.0
+				var at: Vector3 = h._disguise[f2].position if h._disguise.has(f2) else f2.center()
+				h.seeker.torso.global_position = Vector3(at.x + 0.9, 1.0, at.z)
+				h._on_action()
+			check(h._caught.size() == 3 and h.phase == MiniGame.Phase.OVER and h.medal == 0, "saklambaç: herkesi bulan avcı kazanmalı (%d)" % h._caught.size())
+		h.queue_free()
+
+
+## Yarışta biri bitirince süre 10 saniyeye iner ve adı yazar.
+func _rush() -> void:
+	for id in ["race", "course"]:
+		var g := _make("res://scripts/game_%s.gd" % id, false)
+		await _frames(5)
+		g.phase = MiniGame.Phase.PLAY
+		if id == "race":
+			g.karts[1].progress = g.LAPS * g._total + 1.0
+		else:
+			g.fighters[1].torso.global_position = Vector3(0, 1.0, g.FINISH_Z - 1.0)
+		await _frames(30)
+		check(g.phase == MiniGame.Phase.PLAY and g.time_left < 10.0 and g.time_left > 9.0, "%s: süre 10 saniyeye inmedi (%.1f)" % [id, g.time_left])
+		check(g.hud._rush.visible and g.hud._rush.text == "10", id + ": geri sayım görünmüyor")
+		check(g.hud.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("finish")).size() == 1, id + ": bitiren adı yazılmadı")
+		await _frames(60 * 10)
+		check(g.phase == MiniGame.Phase.OVER and not g.hud._rush.visible, id + ": sayım bitince yarış bitmedi")
+		g.queue_free()
 
 
 ## Zıplayarak da koşsa kimse sahanın dışına çıkamaz, duvarın içine giremez.
@@ -183,7 +234,7 @@ func _walls() -> void:
 		var g := _make("res://scripts/game_%s.gd" % id, false)
 		await _frames(20)
 		g.set_physics_process(false)
-		var f: Fighter = (g.hiders if id == "hide" else g.fighters)[0]
+		var f: Fighter = (g.crew if id == "hide" else g.fighters)[0]
 		for o in g.get_children():
 			if o is Fighter and o != f:
 				o.torso.collision_layer = 0

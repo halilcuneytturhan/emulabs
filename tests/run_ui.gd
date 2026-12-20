@@ -140,6 +140,16 @@ func _modals(m, tag: String) -> void:
 				for iv in c.find_children("*", "Control", true, false).filter(func(x): return x is Icons.View):
 					var head: Rect2 = iv.get_parent().get_parent().get_global_rect()
 					check(head.grow(-12.0).encloses(iv.get_global_rect()), tag + ": oynama kartının simgesi kenara yapışık")
+		if fn == "_open_friends":   # klavye açılınca kod alanı ve KATIL görünür kalır
+			var e: LineEdit = dim.find_children("*", "LineEdit", true, false)[0]
+			e.grab_focus()
+			UI.KeyboardLift.fake = vs.y * 0.55
+			await _frames(3)
+			var er := e.get_global_rect()
+			check(er.position.y >= 0.0 and er.end.y + 80.0 <= vs.y * 0.45, "%s: klavye kod alanını örtüyor %s / %s" % [tag, er, vs])
+			UI.KeyboardLift.fake = 0.0
+			await _frames(3)
+			check(dim.get_child(0).get_global_rect().is_equal_approx(r), tag + ": klavye kapanınca pencere yerine dönmedi")
 		if fn == "_open_settings":
 			await _privacy(dim, tag, vs)
 		if fn == "_open_profile":
@@ -279,6 +289,32 @@ func _gems(m, tag: String) -> void:
 		await _frames(3)
 		check(not paused, tag + ": elmas penceresi kapanınca oyun devam etmedi")
 	check(got.size() == 1, tag + ": mağazaya gitme isteği gelmedi")
+	# Reklam hazırken (Plus'ta hep hazır) pencerede elmas düğmesi de çıkar ve sığar
+	var was := [Profile.plus, Profile.free_day, Profile.free_used]
+	Profile.plus = true
+	Profile.free_day = ""
+	h.show_gem_short(200)
+	await create_timer(0.3).timeout
+	check(vs.encloses(h._gem_layer.get_child(0).get_child(0).get_global_rect()), tag + ": reklamlı elmas penceresi taşıyor")
+	var w: Array = h._gem_layer.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("watch"))
+	check(w.size() == 1, tag + ": elmas bitince reklam düğmesi yok")
+	w[0].pressed.emit()
+	await _frames(3)
+	check(Profile.diamonds == 5 + Ads.FREE_GEMS and not paused, tag + ": reklam elması verilmedi ya da oyun devam etmedi")
+	Profile.plus = was[0]
+	Profile.free_day = was[1]
+	Profile.free_used = was[2]
+	Profile.diamonds = 5
+	# Sol sütun: kutular aynı boyda, yazılar içinde
+	var lefts: Array = m._ui.find_children("*", "Button", true, false).filter(func(x): return x.has_meta("title") and x.size.x == m.LEFT_W)
+	check(lefts.size() == 3, tag + ": sol sütunda düğme eksik")
+	for b in lefts:
+		b.visible = true
+	await _frames(2)
+	for b in lefts:
+		check(b.size.y == m.LEFT_H, "%s: sol düğme boyu farklı %s" % [tag, b.size])
+		for l in b.find_children("*", "Label", true, false):
+			check(b.get_global_rect().encloses(l.get_global_rect()), "%s: sol düğmeden yazı taşıyor: %s %s %s" % [tag, l.text, b.get_global_rect(), l.get_global_rect()])
 	h.free()
 	m._open_shop("hat")
 	await _frames(3)

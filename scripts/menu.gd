@@ -6,6 +6,8 @@ signal play_requested(look_index: int, mode_id: String)
 
 const SHOW_SCALE := 1.18   ## vitrindeki karakter boyu
 const CARD_W := 560.0      ## sağdaki parti kartı
+const LEFT_H := 78.0       ## sol sütundaki her kutunun boyu
+const LEFT_GAP := 14.0
 const LEFT_W := 236.0      ## sol sütun: can, envanter, Plus
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
@@ -85,6 +87,7 @@ func _ready() -> void:
 
 	_build_ui()
 	get_viewport().size_changed.connect(_place_showcase)
+	_offer_gems()
 	_show(index)
 
 
@@ -154,7 +157,7 @@ func _build_ui() -> void:
 	for k in ["normal", "hover", "pressed", "focus"]:
 		hb.add_theme_stylebox_override(k, hs)
 	hb.position = Vector2(0, 198)
-	hb.size = Vector2(LEFT_W, 86)
+	hb.size = Vector2(LEFT_W, LEFT_H)
 	hb.custom_minimum_size = hb.size
 	hb.pressed.connect(func():
 		Sfx.play("click")
@@ -162,11 +165,11 @@ func _build_ui() -> void:
 	var hrow := HBoxContainer.new()
 	hrow.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hrow.offset_bottom = -4
-	hrow.alignment = BoxContainer.ALIGNMENT_CENTER
-	hrow.add_theme_constant_override("separation", 8)
+	hrow.offset_left = 16   # kalp, alttaki düğmelerin ikonlarıyla aynı hizada
+	hrow.add_theme_constant_override("separation", 10)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(hrow)
-	hrow.add_child(Icons.View.new("heart", 54, UI.RED))
+	hrow.add_child(Icons.View.new("heart", 46, UI.RED))
 	_heart_label = UI.label("", 36, UI.NAVY, false)
 	hrow.add_child(_heart_label)
 	_heart_time = UI.label("", 24, UI.NAVY.lerp(UI.KNIT, 0.35), false)
@@ -176,15 +179,10 @@ func _build_ui() -> void:
 	_refresh_hearts()
 
 	# --- Canların altında: envanter ve üyelik
-	var y := 300.0
+	var y := 198.0 + LEFT_H + LEFT_GAP
 	for q in [["ENVANTER", UI.SKY, "shirt", _open_inventory], ["PLUS", UI.ORANGE, "star", func(): PlusUI.open(_ui)]]:
-		var lb := UI.button(q[0], q[1], Color.WHITE, "", q[2], 26)
-		lb.position = Vector2(0, y)
-		lb.custom_minimum_size = Vector2(LEFT_W, 78)
-		lb.size = lb.custom_minimum_size
-		lb.pressed.connect(q[3])
-		root.add_child(lb)
-		y += 92.0
+		_left_button(root, y, q[0], "", q[1], q[2]).pressed.connect(q[3])
+		y += LEFT_H + LEFT_GAP
 	_gem_ad(root, y)
 
 	# --- Sağ üst: elmas, profil, ayarlar
@@ -545,6 +543,7 @@ func _open_friends() -> void:
 	var code := _line("KOD", 5)
 	code.custom_minimum_size = Vector2(0, 70)
 	code.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code.set_meta("below", 96.0)   # klavye açıkken KATIL düğmesi de görünsün
 	code.add_theme_font_size_override("font_size", 38)
 	_limit(code, true)
 	code.get_theme_stylebox("normal").content_margin_left = 70   # sayaç payı kadar: kod tam ortada
@@ -673,18 +672,61 @@ func _open_hearts() -> void:
 		elif Profile.diamonds < Profile.HEARTS_PRICE:
 			UI.gem_short(_ui, Profile.HEARTS_PRICE, "MAĞAZAYA GİT", "bag", func():
 				_close_all()
-				_open_shop("gems"), "TAMAM"))
+				_open_shop("gems"), "TAMAM", "", _refresh_gems))
 	v.add_child(fill)
+
+
+## Sol sütun düğmesi: hepsi aynı boyda, ikonlar ve yazılar alt alta aynı hizada.
+func _left_button(root: Control, y: float, title: String, sub: String, color: Color, icon: String) -> Button:
+	var room := LEFT_W - 68.0 - 14.0
+	var b := UI.button(title, color, Color.WHITE, sub, "", UI.fit_size(Tr.t(title), 26 if sub == "" else 23, room))
+	var row: HBoxContainer = b.get_children().filter(func(c): return c is HBoxContainer)[0]
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.offset_left = 22
+	var iv := UI.icon_view(icon, 32, Color.WHITE)
+	row.add_child(iv)
+	row.move_child(iv, 0)
+	b.position = Vector2(0, y)
+	b.custom_minimum_size = Vector2(LEFT_W, LEFT_H)
+	root.add_child(b)
+	b.set_deferred("size", b.custom_minimum_size)   # iki satırlı düğmenin eski, büyük boyu kalmasın
+	return b
+
+
+## Arada bir ana sayfada çıkan teklif: "Reklam izle, 50 elmas kazan".
+func _offer_gems() -> void:
+	await get_tree().create_timer(0.9).timeout
+	if not is_inside_tree() or _ui.get_children().any(func(c): return c is ColorRect) or not Ads.offer_due():
+		return
+	var v := UI.modal(_ui, "Bedava elmas", UI.GREEN)
+	var dim: Control = v.get_meta("dim")
+	var iv := Icons.View.new("gem", 110, UI.SKY)
+	iv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(iv)
+	var t := UI.label(Tr.t("Kısa bir reklam izle, %d elmas kazan!") % Ads.FREE_GEMS, 28, UI.NAVY, false)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.custom_minimum_size = Vector2(560, 0)
+	v.add_child(t)
+	var n := UI.label(Tr.t("Bugün %d hak") % Ads.free_left(), 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var no := UI.button("ŞİMDİ DEĞİL", Color("efe6d6"), UI.NAVY, "", "", 26)
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no.pressed.connect(dim.queue_free)
+	row.add_child(no)
+	var ok := UI.watch_button(_ui, dim, _refresh_gems)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ok)
 
 
 ## Ana sayfadaki bedava elmas: mağazadakiyle aynı günlük hak.
 func _gem_ad(root: Control, y: float) -> void:
-	var b := UI.button(Tr.t("+%d ELMAS" if Profile.plus else "REKLAM  ·  +%d") % Ads.FREE_GEMS, UI.GREEN, Color.WHITE, "", "gem", 26)
-	b.position = Vector2(0, y)
-	b.custom_minimum_size = Vector2(LEFT_W, 78)
-	b.size = b.custom_minimum_size
+	var gain := Tr.t("+%d elmas") % Ads.FREE_GEMS
+	var b := _left_button(root, y, "HEDİYEN" if Profile.plus else "REKLAM İZLE", gain, UI.GREEN, "gem" if Profile.plus else "play")
 	b.set_meta("gem_ad", true)
-	root.add_child(b)
 	var show_it := func(): b.visible = Ads.reward_ready() and Ads.free_left() > 0
 	show_it.call()
 	var tm := Timer.new()   # reklam bu ekran açıkken de hazır olabilir

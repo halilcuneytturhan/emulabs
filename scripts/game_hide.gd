@@ -1,14 +1,19 @@
 extends MiniGame
-## SAKLAMBAÇ: avcı gözleri kapalı sayarken yün eşyaların arasına karış.
-## SAKLAN'a basınca en yakın eşyaya dönüşürsün ve hareketsiz kalırsın.
-## Avcı açıkta yakalar; eşya sanıp denk gelirse de bulur. Süre bitene kadar sağ kal!
+## SAKLAMBAÇ: oyunculardan biri avcı olur, gözleri kapalı sayarken diğerleri eşyaların arasına karışır.
+## SAKLAN'a basınca en yakın eşyaya dönüşürsün ve hareketsiz kalırsın; saklananlar birbirini görür.
+## Avcı yanına gelip YAKALA'ya basar; gerçek eşyaya basarsa kısa süre bekler.
 
 const RADIUS := 15.0
 const COUNT_SECS := 8.0
 const PROP_COUNT := 26
 const CATCH_RANGE := 1.9   ## gövde gövdeye değince 1.2
+const GRAB_RANGE := 2.5    ## avcı oyuncunun YAKALA mesafesi
+const GRAB_WAIT := 0.6     ## iki deneme arası
+const MISS_WAIT := 2.0     ## gerçek eşyaya basınca bekleme
 const KINDS := ["pillow", "ball", "mushroom", "pot", "cube", "cactus"]
 
+var hunter := -1           ## avcının ortak sırası; -1 = oyun başında seçilir
+var crew: Array[Fighter] = []   ## bütün oyuncular, 0 = bu telefonun oyuncusu
 var seeker: Fighter
 var hiders: Array[Fighter] = []
 var _props: Array = []        # {pos, kind, node}
@@ -22,6 +27,7 @@ var _s_inspect := 0.0
 var _seen := {}               # Fighter -> süre (avcının görüş alanında)
 var _checked := {}
 var _count_label: Label3D
+var _grab_cd := 0.0
 var _safe_for := INF          ## yakalanana kadar saklandığı süre
 
 
@@ -136,36 +142,127 @@ func make_prop(kind: String, ci: int) -> Node3D:
 	return n
 
 
+## Avcı gerçek oyunculardan seçilir. Kimlikler herkeste aynı olduğu için seçim de aynıdır.
+func _pick_hunter(n: int) -> int:
+	if net == null:
+		return _rng.randi() % n
+	var real := range(n).filter(func(r): return not str(net.roster[r].id).begins_with("bot"))
+	return real[absi(net.seed) % real.size()]
+
+
+func _i_hunt() -> bool:
+	return crew[0] == seeker
+
+
 func _start() -> void:
-	var n := crowd(3)
-	var looks := other_looks(n + 1)
+	var n := crowd(4)
+	var looks := other_looks(n)
+	if hunter < 0:
+		hunter = _pick_hunter(n)
+	var spot := 0
+	for r in n:   # ortak sırayla: saklananların yeri herkeste aynı
+		var i := net.local(r) if net else r
+		if r == hunter:
+			continue
+		var a := TAU * (spot + 0.3) / (n - 1)
+		spot += 1
+		_ai[i] = Vector3(sin(a) * 4.5, 1.4, cos(a) * 4.5)
+	var spots := _ai.duplicate()
+	_ai.clear()
 	for i in n:
-		var a := TAU * (seat(i) + 0.3) / n
-		var p := Vector3(sin(a) * 4.5, 1.4, cos(a) * 4.5)
-		var f := spawn_fighter(looks[i], p, -p)
+		var hunts := seat(i) == hunter
+		var p: Vector3 = Vector3(0, 1.4, 0) if hunts else spots[i]
+		var f := spawn_fighter(looks[i], p, Vector3.BACK if hunts else -p)
+		crew.append(f)
+		if hunts:
+			seeker = f
+			name_tag(f, Color(1.0, 0.45, 0.45))
+			continue
 		hiders.append(f)
 		_hider_state[f] = {"kind": "", "still": 0.0}
-		name_tag(f)
+		name_tag(f, Fighter.ME_COLOR if seat(0) != hunter else Color.WHITE)
 		_ai[f] = {"goal": Vector3.ZERO, "delay": _rng.randf_range(0.6, 2.2), "chosen": false}
-	seeker = spawn_fighter(looks[n], Vector3(0, 1.4, 0), Vector3.BACK)
-	name_tag(seeker, Color(1.0, 0.45, 0.45))
-	seeker.name = "Seeker"
 	_count_label = floor_label("", Vector3(0, 3.6, 0), Color(1.0, 0.6, 0.5), 70)
-	hud.set_action("SAKLAN", "hide")
+	if _i_hunt():
+		hint = "Avcı sensin! Şüpheli eşyanın yanına git, YAKALA'ya bas."
+		hud.set_action("YAKALA", "target")
+	else:
+		hud.set_action("SAKLAN", "hide")
 	_update_hud()
 
 
+func _goal_text() -> String:
+	return "AVCI SENSİN! Süre bitmeden herkesi bul. Eşyanın yanına gidip YAKALA'ya bas." if _i_hunt() \
+		else "Bir eşyaya dönüş ve kıpırdama. Arkadaşlarının yerini görürsün. Süre bitene kadar yakalanmazsan kazanırsın."
+
+
 func _on_jump() -> void:
-	if not _caught.has(hiders[0]) and not _disguise.has(hiders[0]):
-		hiders[0].jump_requested = true
+	if _i_hunt():
+		seeker.jump_requested = _t >= COUNT_SECS
+	elif not _caught.has(crew[0]) and not _disguise.has(crew[0]):
+		crew[0].jump_requested = true
 
 
 func _on_action() -> void:
-	_toggle(hiders[0])
+	if _i_hunt():
+		_grab()
+	else:
+		_toggle(crew[0])
 
 
 func _emote(e: String) -> void:
-	hiders[0].show_emote(e)
+	crew[0].show_emote(e)
+
+
+## Avcı oyuncu en yakınındakini yoklar: açıktaki ya da kılık değiştirmiş oyuncu yakalanır, eşya boşa gider.
+func _grab() -> void:
+	if phase != Phase.PLAY or _t < COUNT_SECS or _grab_cd > 0.0:
+		return
+	var c := seeker.center() + seeker.face_dir * 0.6
+	var best := GRAB_RANGE
+	var who: Fighter = null
+	var prop := -1
+	for i in _props.size():
+		var d := Vector2(c.x - _props[i].pos.x, c.z - _props[i].pos.z).length()
+		if d < best:
+			best = d
+			prop = i
+	for f in hiders:
+		if _caught.has(f):
+			continue
+		var at: Vector3 = _disguise[f].position if _disguise.has(f) else f.center()
+		var d := Vector2(c.x - at.x, c.z - at.z).length()
+		if d < GRAB_RANGE and not _disguise.has(f):
+			d *= 0.5   # açıktaki oyuncu eşyadan önce gelir
+		if d < best:
+			best = d
+			who = f
+	if who:
+		_grab_cd = GRAB_WAIT
+		_take(who)
+	elif prop >= 0:
+		_grab_cd = MISS_WAIT
+		_wiggle(prop)
+		if net:
+			net.say("miss", {"p": prop})
+		hud.toast("Bu gerçek bir eşya!")
+		Sfx.play("hit", -10.0)
+	else:
+		_grab_cd = GRAB_WAIT
+		hud.toast("Yakında kimse yok!")
+
+
+func _wiggle(i: int) -> void:
+	var node: Node3D = _props[i].node
+	node.scale = Vector3.ONE * 1.15
+	create_tween().tween_property(node, "scale", Vector3.ONE, 0.25)
+
+
+## Avcıyı oynatan telefon yakaladı: herkese haber verir.
+func _take(f: Fighter) -> void:
+	if net:
+		net.say("catch", {"r": seat(crew.find(f))})
+	_catch(f)
 
 
 func _nearest_prop(p: Vector3, maxd := 5.0) -> Variant:
@@ -187,31 +284,42 @@ func _toggle(f: Fighter) -> void:
 		return
 	var q: Variant = _nearest_prop(Vector3(f.center().x, 0, f.center().z))
 	if q == null:
-		if f == hiders[0]:
+		if f == crew[0]:
 			hud.toast("Yakında eşya yok!")
 		return
 	_hide_as(f, q.kind)
 
 
 func _net_bodies() -> Array:
-	return hiders + [seeker]
+	return crew
 
 
 ## Kılığa girme ve çıkma haberi; avcıyı, saati ve yakalamayı baş telefon yönetir.
 func _net_event(r: int, ev: String, d: Dictionary) -> void:
-	if ev != "hide" and ev != "show":
+	if not ev in ["hide", "show", "catch", "miss"]:
+		return
+	if ev == "miss":
+		if r == hunter and int(d.get("p", -1)) in range(_props.size()):
+			_wiggle(int(d.p))
 		return
 	var i := net.local(int(d.get("r", -1)))
-	if i < 0 or i >= hiders.size() or _mine(i) or _caught.has(hiders[i]) or not (int(d.r) == r or r == net.boss):
+	if i < 0 or i >= crew.size() or crew[i] == seeker or _caught.has(crew[i]):
 		return
-	if _disguise.has(hiders[i]):
-		_reveal(hiders[i])
+	var f := crew[i]
+	if ev == "catch":
+		if (r == hunter or r == net.boss) and _t > COUNT_SECS - 1.0:
+			_catch(f)
+		return
+	if _mine(i) or not (int(d.r) == r or r == net.boss):
+		return
+	if _disguise.has(f):
+		_reveal(f)
 	if ev == "hide" and KINDS.has(d.get("k")):
-		_hide_as(hiders[i], d.k, int(d.get("c", 0)), float(d.get("y", 0.0)), net.v_in(d.get("p")))
+		_hide_as(f, d.k, int(d.get("c", 0)), float(d.get("y", 0.0)), net.v_in(d.get("p")))
 
 
 func _net_world() -> Variant:
-	return [_t, _caught.map(func(f): return seat(hiders.find(f)))]
+	return [_t, _caught.map(func(f): return seat(crew.find(f)))]
 
 
 func _net_apply(w: Variant) -> void:
@@ -219,16 +327,20 @@ func _net_apply(w: Variant) -> void:
 		_t = float(w[0])
 	for s in w[1]:
 		var i := net.local(int(s))
-		if i >= 0 and i < hiders.size():
-			_catch(hiders[i])
+		if i >= 0 and i < crew.size() and crew[i] != seeker:
+			_catch(crew[i])
 
 
 func _net_over() -> bool:
 	return _caught.size() >= hiders.size()
 
 
+## Avcı herkesi bulduysa birinci; bulamadıysa kaçanların arkasında, yakaladıklarının önünde.
 func _net_scores() -> Array:
-	return hiders.map(func(f): return _caught.find(f) + 1.0 if _caught.has(f) else 100.0)
+	return crew.map(func(f):
+		if f == seeker:
+			return 200.0 if _net_over() else (50.0 if not _caught.is_empty() else 0.0)
+		return _caught.find(f) + 1.0 if _caught.has(f) else 100.0)
 
 
 func _hide_as(f: Fighter, kind: String, ci := -1, yaw := 0.0, at := Vector3.ZERO) -> void:
@@ -237,38 +349,43 @@ func _hide_as(f: Fighter, kind: String, ci := -1, yaw := 0.0, at := Vector3.ZERO
 		yaw = _rng.randf() * TAU
 		at = f.center()
 		if net:
-			net.say("hide", {"r": seat(hiders.find(f)), "k": kind, "c": ci, "y": yaw, "p": net.v_out(at)})
+			net.say("hide", {"r": seat(crew.find(f)), "k": kind, "c": ci, "y": yaw, "p": net.v_out(at)})
 	var node := make_prop(kind, ci)
 	add_child(node)
 	node.position = Vector3(at.x, 0, at.z)
 	node.rotation.y = yaw
 	_disguise[f] = node
+	if not _i_hunt():   # saklananlar birbirinin yerini görür, avcı görmez
+		var tg := Fighter.make_tag(Tr.t("SEN") if f == crew[0] else f.look.name, Fighter.ME_COLOR)
+		tg.position = Vector3(0, prop_height(kind) + 0.6, 0)
+		tg.render_priority = 2
+		node.add_child(tg)
 	_hider_state[f].kind = kind
 	f.visible = false
 	f.move_input = Vector3.ZERO
 	f.torso.freeze = true
 	burst(node.position + Vector3.UP * 0.7, Color(1, 1, 1), 12, 3.0)
 	Sfx.play("pop", -8.0, 1.4)
-	if f == hiders[0]:
+	if f == crew[0]:
 		hud.toast("Saklandın! Kıpırdama.")
 		hud.set_action("ÇIK", "person")
 
 
 func _reveal(f: Fighter) -> void:
 	if net and not f.puppet:
-		net.say("show", {"r": seat(hiders.find(f))})
+		net.say("show", {"r": seat(crew.find(f))})
 	var node: Node3D = _disguise[f]
 	_disguise.erase(f)
 	node.queue_free()
 	f.visible = true
 	f.torso.freeze = f.puppet
 	_hider_state[f].kind = ""
-	if f == hiders[0]:
+	if f == crew[0]:
 		hud.set_action("SAKLAN", "hide")
 
 
 func _camera_target() -> Vector3:
-	var f := seeker if net and _caught.has(hiders[0]) else hiders[0]   # yakalanan avcıyı izler
+	var f := seeker if net and _caught.has(crew[0]) else crew[0]   # yakalanan avcıyı izler
 	return Vector3(f.center().x, 0.6, f.center().z) if is_instance_valid(f) else Vector3.ZERO
 
 
@@ -287,22 +404,28 @@ func _update_hud() -> void:
 
 func _tick(delta: float) -> void:
 	spin_decor(delta)
+	hud.blind(_i_hunt() and _t < COUNT_SECS and not autopilot, COUNT_SECS - _t)
 	if phase != Phase.PLAY:
 		seeker.move_input = Vector3.ZERO
 		return
 	_t += delta
+	_grab_cd = maxf(0.0, _grab_cd - delta)
 	if _t < COUNT_SECS:
 		_count_label.text = Tr.t("AVCI SAYIYOR  %d") % int(ceil(COUNT_SECS - _t))
 		_count_label.global_position = seeker.center() + Vector3(0, 2.4, 0)
 		seeker.move_input = Vector3.ZERO
 	else:
 		_count_label.visible = false
-		if is_boss():
-			_seeker_ai(delta)
+		if not seeker.puppet:
+			if _i_hunt() and not autopilot:
+				seeker.pace = 1.15
+				seeker.move_input = player_move()
+			else:
+				_seeker_ai(delta)
 	for f in hiders:
 		if _caught.has(f) or f.puppet:
 			continue
-		if f == hiders[0] and not autopilot:
+		if f == crew[0] and not autopilot:
 			f.move_input = Vector3.ZERO if _disguise.has(f) else player_move()
 		else:
 			_hider_ai(f, delta)
@@ -352,7 +475,7 @@ func _seeker_ai(delta: float) -> void:
 			_seen[f] = minf(_seen.get(f, 0.0) + delta, 1.0)
 			seeker.pace = Profile.bot(1.1, 1.25, 1.35)
 			if d < CATCH_RANGE and _seen[f] > Profile.bot(0.5, 0.35, 0.2):
-				_catch(f)
+				_take(f)
 				return
 			_s_target = {"pos": f.center(), "hider": f}
 		else:
@@ -400,7 +523,7 @@ func _seeker_ai(delta: float) -> void:
 		seeker.face_dir = to.normalized() if to.length() > 0.1 else seeker.face_dir
 		if _s_inspect > 0.55:
 			if _s_target.has("hider") and not _caught.has(_s_target.hider):
-				_catch(_s_target.hider)
+				_take(_s_target.hider)
 			elif _s_target.has("prop"):
 				_checked[_s_target.prop] = true
 				_s_target.prop.node.scale = Vector3.ONE * 1.15
@@ -424,10 +547,10 @@ func _catch(f: Fighter) -> void:
 		f.pop()
 	burst(f.center(), f.look.color, 30, 6.0)
 	Sfx.play("pop", -2.0)
-	shake(0.3 if f == hiders[0] else 0.12)
+	shake(0.3 if f == crew[0] else 0.12)
 	_s_target = {}
 	_seen.erase(f)
-	if f == hiders[0]:
+	if f == crew[0]:
 		hud.set_action("")
 		_safe_for = elapsed() - COUNT_SECS
 		if net:
@@ -435,26 +558,33 @@ func _catch(f: Fighter) -> void:
 		end_game(false, "YAKALANDIN!")
 	else:
 		hud.toast(Tr.t("%s yakalandı!") % f.look.name)
+		if net == null and _caught.size() >= hiders.size():
+			end_game(true, "HERKESİ BULDUN!")
 
 
 func _time_up() -> void:
-	end_game(not _caught.has(hiders[0]), "AVCIYI ATLATTIN!")
+	if _i_hunt():
+		end_game(false, "SÜRE BİTTİ")
+	else:
+		end_game(not _caught.has(crew[0]), "AVCIYI ATLATTIN!")
 
 
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
-	var p := hiders[0]
+	if _i_hunt():
+		return Medals.tier([won and _caught.size() >= hiders.size(), _caught.size() >= 2, _caught.size() >= 1])
+	var p := crew[0]
 	return Medals.tier([won, minf(_safe_for, elapsed() - COUNT_SECS) >= 30.0, _hider_state.has(p) or _disguise.has(p)])
 
 
 ## Saklananlar mavi, avcı kırmızı.
 func _crew_looks() -> Array:
-	return hiders.map(func(f): return f.look) + [seeker.look]
+	return crew.map(func(f): return f.look)
 
 
 func _is_mate(i: int) -> bool:
-	return i < hiders.size()
+	return not _i_hunt() and crew[i] != seeker
 
 
 func _crew_out(i: int) -> bool:
-	return i < hiders.size() and _caught.has(hiders[i])
+	return _caught.has(crew[i])

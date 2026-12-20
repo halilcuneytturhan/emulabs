@@ -342,6 +342,7 @@ static func modal(parent: Control, title: String, accent := SKY) -> VBoxContaine
 	dim.color = Color(0.16, 0.12, 0.24, 0.5)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(dim)
+	dim.add_child(KeyboardLift.new(), false, Node.INTERNAL_MODE_BACK)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", card(40))
 	panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -374,10 +375,52 @@ static func modal(parent: Control, title: String, accent := SKY) -> VBoxContaine
 	return v
 
 
+## Reklam izletip günlük bedava elması veren düğme; kazanınca pencereyi (dim) kapatır.
+static func watch_button(parent: Control, dim: Control, earned: Callable) -> Button:
+	var t := Tr.t("+%d ELMAS" if Profile.plus else "REKLAM İZLE  ·  +%d") % Ads.FREE_GEMS
+	var b := button(t, GREEN, Color.WHITE, "", "gem" if Profile.plus else "play", 26)
+	b.set_meta("watch", true)
+	b.pressed.connect(func():
+		b.disabled = true
+		Ads.reward(func(won: bool):
+			var got := won and Ads.take_free()
+			if got and earned.is_valid():
+				earned.call()
+			if got and is_instance_valid(parent):
+				Sfx.play("coin")
+				toast(parent, Tr.t("+%d elmas kazandın!") % Ads.FREE_GEMS)
+			if is_instance_valid(dim):
+				dim.queue_free()))
+	return b
+
+
+## Telefonda klavye açılınca pencereyi yukarı kaydırır: yazılan alan hep klavyenin üstünde kalır.
+class KeyboardLift extends Node:
+	static var fake := 0.0   ## test: klavye boyu (tuval birimi)
+	var _up := 0.0
+
+	func _process(_d: float) -> void:
+		var dim: Control = get_parent()
+		var vs := dim.get_viewport_rect().size
+		var kb := fake
+		if kb <= 0.0 and OS.has_feature("mobile"):
+			kb = DisplayServer.virtual_keyboard_get_height() * vs.y / maxf(1.0, DisplayServer.window_get_size().y)
+		var e := dim.get_viewport().gui_get_focus_owner()
+		var want := 0.0
+		if kb > 0.0 and e is LineEdit and dim.is_ancestor_of(e):
+			var r: Rect2 = e.get_global_rect()
+			r.position.y += _up
+			want = clampf(r.end.y + float(e.get_meta("below", 16.0)) - (vs.y - kb), 0.0, maxf(0.0, r.position.y - 10.0))
+		if want != _up:
+			_up = want
+			dim.offset_top = -_up
+			dim.offset_bottom = -_up
+
+
 ## "Elmas yetmiyor" penceresi: fiyat, eldeki elmas, kalan miktar ve ne yapılacağı.
 ## Dönen düğüm pencerenin perdesidir; silinince pencere kapanır.
 static func gem_short(parent: Control, price: int, go_text: String, go_icon: String, go: Callable,
-		back_text: String, warn := "") -> Control:
+		back_text: String, warn := "", earned := Callable()) -> Control:
 	var v := modal(parent, "Elmas yetmiyor", SKY)
 	v.add_theme_constant_override("separation", 14)
 	var dim: Control = v.get_meta("dim")
@@ -417,6 +460,15 @@ static func gem_short(parent: Control, price: int, go_text: String, go_icon: Str
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(590, 0)
 	v.add_child(tip)
+	# Reklamla elmas: hazırsa düğmesi, değilse yalnız bilgisi (earned yoksa canlı maçtayız, reklam açılmaz)
+	if Ads.free_left() > 0:
+		if earned.is_valid() and Ads.reward_ready():
+			v.add_child(watch_button(parent, dim, earned))
+		elif not Profile.plus:
+			var ad := label(Tr.t("Ana sayfada reklam izleyerek de %d elmas kazanabilirsin.") % Ads.FREE_GEMS, 22, GREEN.darkened(0.3), false)
+			ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ad.custom_minimum_size = Vector2(590, 0)
+			v.add_child(ad)
 	if warn != "":
 		var w := label(warn, 20, soft, false)
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

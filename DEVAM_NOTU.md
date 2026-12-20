@@ -9,6 +9,16 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-20)
 
+### Telefon testi düzeltmeleri, 2. tur (2026-12-20; telefonda HENÜZ denenmedi)
+- Sol sütun (`menu._left_button`): can, envanter, Plus, "REKLAM İZLE / +50 elmas" aynı boyda ve hizada.
+- Reklam teklifi: 3 oyun dönüşünde bir ana sayfada "Bedava elmas" penceresi (`Ads.offer_due`, `menu._offer_gems`); az önce tam ekran reklam çıktıysa,
+  günlük hak bittiyse ya da Plus ise çıkmaz. "Elmas yetmiyor" penceresinde reklam düğmesi (`UI.watch_button`; canlı maçta yalnız bilgi yazar).
+- Saklambaç: avcı oyunculardan biri (`game_hide._pick_hunter`; online'da bot değil gerçek oyuncu, tek kişilikte 4'te 1 ihtimalle sen). Saklananlar eşyanın
+  üstünde birbirinin adını görür, avcı görmez. Avcının ekranı sayarken kapalı, YAKALA düğmesi var; gerçek eşyaya basarsa 2 sn bekler.
+- Yarışlar (ralli, parkur): biri bitirince sağ üstte adı, tabelanın altında 10'dan geri sayım; süre de 10'a iner (`MiniGame.line_crossed`). Botlara karşı da geçerli.
+- Klavye açılınca pencere yukarı kayar (`UI.KeyboardLift`, bütün pencerelerde); kod alanı ve KATIL görünür kalır.
+- Açılıştaki İngilizce "Our app wants to stay free" penceresi AdMob panelindeki IDFA mesajıdır, ardından Apple'ın takip izni (ATT) gelir. Öneri: kalsın, AdMob mesajı Türkçeleştirilsin (kullanıcının son sözü bekleniyor).
+
 ### Ortak online maç (2026-12-20, bitti; telefonda ve gerçek sunucuda HENÜZ denenmedi)
 
 Odadaki herkes aynı maçı canlı oynar. Parçalar: `net.gd` (kanal, Supabase Realtime Broadcast; ücretsiz plan saniyede 100, ayda 2 milyon
