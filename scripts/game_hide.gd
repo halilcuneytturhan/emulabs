@@ -357,8 +357,11 @@ func _hide_as(f: Fighter, kind: String, ci := -1, yaw := 0.0, at := Vector3.ZERO
 	_disguise[f] = node
 	if not _i_hunt():   # saklananlar birbirinin yerini görür, avcı görmez
 		var tg := Fighter.make_tag(Tr.t("SEN") if f == crew[0] else f.look.name, Fighter.ME_COLOR)
+		Fighter.gild(tg, f.look)
 		tg.position = Vector3(0, prop_height(kind) + 0.6, 0)
 		tg.render_priority = 2
+		if f == crew[0]:
+			Fighter.mark_me(tg)
 		node.add_child(tg)
 	_hider_state[f].kind = kind
 	f.visible = false

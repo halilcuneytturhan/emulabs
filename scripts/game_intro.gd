@@ -6,7 +6,7 @@ extends Node
 signal done
 
 var game_id := "mizrak"
-var wait_time := 6.0
+var wait_time := 4.0
 var player_count := 6
 var round_text := ""
 
@@ -245,6 +245,10 @@ func _process(delta: float) -> void:
 	var joined := mini(player_count, 1 + int(k * 1.25 * (player_count - 1)))
 	_wait_label.text = "Oyuncular bekleniyor" if joined < player_count else "Herkes hazır!"
 	_count_label.text = "%d/%d" % [joined, player_count]
+	var rest := wait_time - _t
+	if rest <= 3.0:   # kart bu sayım boyunca ekranda
+		_wait_label.text = "Oyun başlıyor"
+		_count_label.text = str(maxi(1, ceili(rest)))
 	_fill.size.x = _fill_w * k
 	if _t >= wait_time:
 		_finished = true

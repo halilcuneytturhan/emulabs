@@ -13,7 +13,6 @@ signal shop_requested
 
 const DARK := Color(0.11, 0.09, 0.19)
 const ACCENT := Color(1.0, 0.79, 0.3)
-const GOAL_SECS := 8.0   ## nasıl kazanılır kartı: 3 sn sayım + oyunun ilk 5 sn'si
 
 var stick: VirtualStick
 var look: LookPad          ## boş alanı sürükleyip etrafa bakma
@@ -464,7 +463,7 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER   # can yoksa isim ortada dursun
 	col.add_theme_constant_override("separation", -3)
-	var name := UI.label(look.name + ("" if align_end else " (%s)" % Tr.t("Sen")), 23, Color.WHITE, false)
+	var name := UI.label(look.name + ("" if align_end else " (%s)" % Tr.t("Sen")), 23, _name_color(look), false)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if align_end else HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(name)
 	var h := Hearts.new()
@@ -483,6 +482,11 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	return chip
 
 
+## Plus üyesinin adı üst tabelada da altın.
+static func _name_color(look: Dictionary) -> Color:
+	return UI.GOLD if look.get("plus", false) else Color.WHITE
+
+
 func _goal_label(width: float) -> Label:
 	var l := UI.label("", 23, UI.NAVY, false)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -491,16 +495,21 @@ func _goal_label(width: float) -> Label:
 	return l
 
 
-## Oyun açılırken kazanma koşulunu gösterir; duraklatınca da aynı yazı okunur.
+## Oyun açılırken kazanma koşulunu gösterir; 3-2-1 sayımı bitene kadar durur.
 func show_goal(text: String) -> void:
 	_goal_text.text = text
 	_goal.visible = text != ""
 	_goal.modulate.a = 1.0
 	if _goal_tw:
 		_goal_tw.kill()
+
+
+## Geri sayım bitti, oyun başladı: kart kaybolur (duraklatınca yine okunur).
+func hide_goal() -> void:
+	if not _goal.visible:
+		return
 	_goal_tw = _goal.create_tween()
-	_goal_tw.tween_interval(GOAL_SECS)
-	_goal_tw.tween_property(_goal, "modulate:a", 0.0, 0.6)
+	_goal_tw.tween_property(_goal, "modulate:a", 0.0, 0.3)
 	_goal_tw.tween_callback(_goal.hide)
 
 
@@ -949,7 +958,7 @@ class CrewCell extends Control:
 		_face.position = Vector2(8, 0)
 		_face.size = Vector2(46, 46)
 		add_child(_face)
-		_name = UI.label(look.name, 14, Color.WHITE, false)
+		_name = UI.label(look.name, 14, UI.GOLD if look.get("plus", false) else Color.WHITE, false)
 		_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_name.position = Vector2(0, 44)
 		_name.size = Vector2(62, 20)

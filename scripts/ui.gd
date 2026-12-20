@@ -488,6 +488,99 @@ static func gem_short(parent: Control, price: int, go_text: String, go_icon: Str
 	return dim
 
 
+## Satın alma bitince ekranın ortasında açılan küçük kart: yeşil onay, başlık, ne alındığı.
+## Kendisi kapanır, dokunmayı engellemez.
+static func bought(parent: Node, what: String, title := "Başarıyla satın alındı") -> Control:
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_meta("bought", true)
+	var p := PanelContainer.new()
+	var st := card(36)
+	st.shadow_color = Color(0.2, 0.12, 0.1, 0.32)
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	v.custom_minimum_size = Vector2(300, 0)
+	p.add_child(v)
+	var tick := _Tick.new()
+	tick.custom_minimum_size = Vector2(104, 104)
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tick.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(tick)
+	for l in [label(title, 30, NAVY, false), label(what, 22, NAVY.lerp(KNIT, 0.35), false)]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	parent.add_child(c)
+	p.modulate.a = 0.0
+	p.scale = Vector2.ONE * 0.85
+	p.resized.connect(func(): p.pivot_offset = p.size / 2.0)
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.parallel().tween_property(p, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(tick, "k", 1.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(c.queue_free)
+	return c
+
+
+## Çizilerek beliren onay işareti.
+class _Tick extends Control:
+	var k := 0.0:
+		set(x):
+			k = x
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := size.x * 0.46
+		draw_circle(c, r, Color(GREEN, 0.16), true, -1.0, true)
+		draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * k, 64, GREEN, 6.0, true)
+		var pts := [c + Vector2(-0.42, 0.04) * r, c + Vector2(-0.1, 0.36) * r, c + Vector2(0.46, -0.3) * r]
+		var a := clampf(k / 0.4, 0.0, 1.0)
+		var b := clampf((k - 0.4) / 0.6, 0.0, 1.0)
+		if a > 0.0:
+			var line := PackedVector2Array([pts[0], (pts[0] as Vector2).lerp(pts[1], a)])
+			if b > 0.0:
+				line.append((pts[1] as Vector2).lerp(pts[2], b))
+			draw_polyline(line, GREEN, 9.0, true)
+			for q in line:
+				draw_circle(q, 4.5, GREEN, true, -1.0, true)
+
+
+## Kaydırılan kutunun ucunda, devamı varken duran ok. Kutuyla aynı kaba eklenir, dokunmayı engellemez.
+class MoreHint extends Control:
+	var sc: ScrollContainer
+	var side := false   ## yana kayan kutu
+	var _t := 0.0
+
+	func _init(p_sc: ScrollContainer, p_side := false) -> void:
+		sc = p_sc
+		side = p_side
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func more() -> bool:
+		var bar: ScrollBar = sc.get_h_scroll_bar() if side else sc.get_v_scroll_bar()
+		return bar.max_value - bar.page - bar.value > 12.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		visible = more()   # görünmezken de çalışır
+		queue_redraw()
+
+	func _draw() -> void:
+		var hop := sin(_t * 4.0) * 3.0
+		var r := 22.0
+		var c := Vector2(size.x - r - 2.0 + hop, size.y / 2.0) if side else Vector2(size.x / 2.0, size.y - r - 8.0 + hop)
+		draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.18), true, -1.0, true)
+		draw_circle(c, r, Color(NAVY, 0.92), true, -1.0, true)
+		Icons.draw(self, "right" if side else "down", c, r * 1.1, Color.WHITE)
+
+
 ## Ekranın altında kısa süreli bilgi balonu.
 static func toast(parent: Node, text: String) -> void:
 	var p := PanelContainer.new()

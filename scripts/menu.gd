@@ -89,6 +89,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place_showcase)
 	_offer_gems()
 	_show(index)
+	_plus_gift()
 
 
 ## Vitrin, sol sütun ile parti kartı arasındaki boşluğa sığan en büyük boyda durur:
@@ -597,14 +598,14 @@ func _friend_card(row: Control, icon: String, color: Color, title: String, text:
 func _refresh_hearts() -> void:
 	var wait := Profile.tick_hearts()
 	var clock := "%d:%02d" % [int(ceil(wait)) / 60, int(ceil(wait)) % 60]
-	_heart_label.text = "%d/%d" % [Profile.hearts, Profile.HEARTS_MAX]
+	_heart_label.text = "%d/%d" % [Profile.hearts, Profile.heart_cap()]
 	_heart_time.visible = wait > 0.0
 	_heart_time.text = clock
 	if is_instance_valid(_heart_wait):
 		_heart_wait.call("show_wait", Profile.hearts, clock if wait > 0.0 else "")
 
 
-## Pencerenin canlı kısmı: beş kalp ve sıradaki cana kalan süre.
+## Pencerenin canlı kısmı: kalpler (5, Plus'ta 8) ve sıradaki cana kalan süre.
 class _HeartRow extends VBoxContainer:
 	var _views: Array = []
 	var _text: Label
@@ -615,8 +616,8 @@ class _HeartRow extends VBoxContainer:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 14)
 		add_child(row)
-		for i in Profile.HEARTS_MAX:
-			var iv := Icons.View.new("heart", 78, UI.RED)
+		for i in Profile.heart_cap():
+			var iv := Icons.View.new("heart", 78 if Profile.heart_cap() <= 5 else 62, UI.RED)
 			row.add_child(iv)
 			_views.append(iv)
 		_text = UI.label("", 26, UI.NAVY, false)
@@ -643,7 +644,7 @@ func _open_hearts() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.custom_minimum_size = Vector2(640, 0)
 	v.add_child(t)
-	if Profile.hearts >= Profile.HEARTS_MAX:
+	if Profile.hearts >= Profile.heart_cap():
 		return
 	# Reklamla 1 can: yalnız reklam hazırken ve günlük hak varken görünür
 	if Ads.reward_ready() and Ads.hearts_left() > 0:
@@ -668,7 +669,7 @@ func _open_hearts() -> void:
 			_refresh_gems()
 			_refresh_hearts()
 			dim.queue_free()
-			UI.toast(_ui, "Canların doldu!")
+			UI.bought(_ui, "Canların doldu!")
 		elif Profile.diamonds < Profile.HEARTS_PRICE:
 			UI.gem_short(_ui, Profile.HEARTS_PRICE, "MAĞAZAYA GİT", "bag", func():
 				_close_all()
@@ -693,7 +694,19 @@ func _left_button(root: Control, y: float, title: String, sub: String, color: Co
 	return b
 
 
-## Arada bir ana sayfada çıkan teklif: "Reklam izle, 50 elmas kazan".
+## Plus üyesinin günlük elması: ana sayfa açılınca kendiliğinden gelir. Üyelik ana sayfadayken açılırsa da.
+func _plus_gift() -> void:
+	if Iap.inst and not Iap.inst.changed.is_connected(_plus_gift):
+		Iap.inst.changed.connect(_plus_gift)
+	var n := Profile.claim_plus()
+	_refresh_gems()
+	_refresh_hearts()
+	if n > 0:
+		Sfx.play("coin")
+		UI.bought(_ui, Tr.t("+%d elmas kazandın!") % n, "Plus günlük hediyen")
+
+
+## Arada bir ana sayfada çıkan teklif: "Reklam izle, %d elmas kazan".
 func _offer_gems() -> void:
 	await get_tree().create_timer(0.9).timeout
 	if not is_inside_tree() or _ui.get_children().any(func(c): return c is ColorRect) or not Ads.offer_due():
@@ -815,9 +828,13 @@ func _open_picker(title := "Oyun Seç") -> void:
 	var ins := UI.safe_insets(get_viewport())
 	var room := get_viewport().get_visible_rect().size.y - 2.0 * maxf(ins.y, ins.w) - 250.0
 	sc.custom_minimum_size = Vector2(1114, minf(room, 620.0))
-	v.add_child(sc)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	box.add_child(sc)
+	box.add_child(UI.MoreHint.new(sc))   # aşağıda başka oyunlar var
+	v.add_child(box)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 3   # büyük kartlar: ikinci sıra yarım görünür, devamı olduğu belli olur
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	sc.add_child(grid)
@@ -862,7 +879,7 @@ func _chip_style(b: Button, color: Color, on: bool) -> void:
 
 func _game_card(g: Dictionary) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(264, 194)
+	b.custom_minimum_size = Vector2(358, 264)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_PASS   # parmakla kaydırma kartın üstünden de çalışsın
 	var n := UI.box(Color("fffdf8"), 22, 5, Color("e2d6c0"))
@@ -875,23 +892,23 @@ func _game_card(g: Dictionary) -> Button:
 	photo.tex = MiniGames.preview(g.id)
 	photo.back = g.color
 	photo.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	photo.offset_bottom = 132
+	photo.offset_bottom = 186
 	b.add_child(photo)
-	var badge := _game_badge(g, 48)
-	badge.position = Vector2(10, 76)
-	badge.size = Vector2(48, 48)
+	var badge := _game_badge(g, 62)
+	badge.position = Vector2(12, 114)
+	badge.size = Vector2(62, 62)
 	b.add_child(badge)
 	var tv := VBoxContainer.new()
 	tv.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tv.offset_top = 134
+	tv.offset_top = 188
 	tv.offset_bottom = -7
 	tv.offset_left = 12
 	tv.offset_right = -12
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_theme_constant_override("separation", -8)
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tv.add_child(UI.label(g.name, UI.fit_size(Tr.t(g.name), 22, 236), UI.NAVY, false))
-	tv.add_child(UI.label(g.sub, UI.fit_size(Tr.t(g.sub), 16, 236), UI.NAVY.lerp(UI.KNIT, 0.4), false))
+	tv.add_child(UI.label(g.name, UI.fit_size(Tr.t(g.name), 29, 326), UI.NAVY, false))
+	tv.add_child(UI.label(g.sub, UI.fit_size(Tr.t(g.sub), 20, 326), UI.NAVY.lerp(UI.KNIT, 0.4), false))
 	b.add_child(tv)
 	var id: String = g.id
 	b.pressed.connect(func():

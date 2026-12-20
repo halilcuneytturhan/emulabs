@@ -204,6 +204,7 @@ static func build(room: Dictionary, bots: int, outfits: Dictionary) -> NetMatch:
 		var look: Dictionary = Plush.player_look(idx) if mine_ else (Plush.LOOKS[idx] as Dictionary).duplicate()
 		if not mine_:
 			look["outfit"] = clean_outfit(outfits.get(id, {}))
+			look["plus"] = _has_plus(outfits.get(id, {}))
 		look.name = _free_name(Online.display_name(id, str(p.get("name", "?"))), used)
 		if mine_:
 			m.me = m.roster.size()
@@ -238,12 +239,18 @@ static func _free_name(n: String, used: Dictionary) -> String:
 	return out
 
 
+static func _has_plus(o: Variant) -> bool:
+	return o is Dictionary and o.get("plus") is bool and o.plus
+
+
 ## Başka telefondan gelen kıyafet: yalnız mağazada olan ürünler.
 static func clean_outfit(o: Variant) -> Dictionary:
 	var out := {}
 	if o is Dictionary:
 		for slot in o:
 			var it := Shop.item(str(o[slot]))
+			if it.get("plus", false) and not _has_plus(o):
+				continue
 			if not it.is_empty() and it.get("slot", "") == str(slot):
 				out[str(slot)] = str(o[slot])
 	return out

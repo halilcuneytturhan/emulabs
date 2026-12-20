@@ -79,7 +79,50 @@ func tag(text: String, color := Color.WHITE) -> Label3D:
 		torso.add_child(_tag)
 	_tag.text = text
 	_tag.modulate = color
-	return _tag
+	return gild(_tag, look)
+
+
+const GOLD := Color(1.0, 0.8, 0.25)
+
+## Plus üyesinin adı altın yazılır. Takım renginde (mavi/kırmızı) ise renk kalır, kenarı altın olur.
+static func gild(l: Label3D, p_look: Dictionary) -> Label3D:
+	if p_look.get("plus", false):
+		if l.modulate == Color.WHITE:
+			l.modulate = GOLD
+		else:
+			l.outline_modulate = GOLD.darkened(0.45)
+	return l
+
+
+## Oyuncunun kendi etiketi: yazının altında karakteri gösteren yarı saydam, küçük ok.
+## Kamera ne kadar uzakta olursa olsun ekranda aynı boyda kalır, duvarın arkasından da görünür.
+const ARROW_PX := 0.00085   ## 720 boyunda ekranda ok yaklaşık 34 piksel
+static var _arrow_tex := {}   ## üye mi -> resim
+
+static func mark_me(l: Label3D) -> Label3D:
+	if l.has_node("Ok"):
+		return l
+	var gold := Profile.plus
+	if not _arrow_tex.has(gold):
+		var img := Image.new()
+		img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="52"><path d="M9 9H55L32 43Z" fill="%s" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/></svg>' % ("#ffc93c" if gold else "#8cd1ff"))
+		img.generate_mipmaps()
+		_arrow_tex[gold] = ImageTexture.create_from_image(img)
+	var s := Sprite3D.new()
+	s.name = "Ok"
+	s.texture = _arrow_tex[gold]
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.fixed_size = true
+	s.no_depth_test = true
+	s.pixel_size = ARROW_PX
+	s.offset = Vector2(0, 26)
+	s.modulate = Color(1, 1, 1, 0.75)
+	s.render_priority = 3
+	l.add_child(s)
+	l.fixed_size = true
+	l.pixel_size = ARROW_PX * 0.85
+	l.offset = Vector2(0, 88)
+	return l
 
 
 static func make_tag(text: String, color: Color) -> Label3D:

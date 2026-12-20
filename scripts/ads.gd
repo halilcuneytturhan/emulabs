@@ -7,10 +7,10 @@ extends Node
 ##   Ads.reward(then)            ödüllü reklam; then(kazandı: bool)
 ##   Ads.reward_ready()          ödül düğmesi gösterilsin mi
 
-const GAP_SECS := 180.0          ## iki tam ekran reklam arası en az süre
-const SINGLES_PER_AD := 3        ## tek oyunlarda kaç oyunda bir
-const FREE_GEMS := 50            ## mağazadaki bedava elmas
-const FREE_PER_DAY := 5
+const GAP_SECS := 120.0          ## iki tam ekran reklam arası en az süre
+const SINGLES_PER_AD := 2        ## tek oyunlarda kaç oyunda bir
+const FREE_GEMS := 20            ## reklam izleyince verilen elmas (günde 8 = 160; en küçük paket 500)
+const FREE_PER_DAY := 8
 const SHOW_TIMEOUT := 4.0        ## reklam bu sürede açılmazsa oyun beklemez
 
 static var inst: Ads
@@ -64,7 +64,7 @@ static func single_started() -> void:
 	_singles += 1
 
 
-## Tek oyundan çıkış: her 3 oyunda bir.
+## Tek oyundan çıkış: her SINGLES_PER_AD oyunda bir.
 static func single_done() -> bool:
 	if _singles < SINGLES_PER_AD or not may_interrupt():
 		return false
@@ -118,7 +118,7 @@ static func hearts_left() -> int:
 ## Reklam karşılığı 1 can. Hakkı bittiyse ya da can doluysa false.
 static func take_heart() -> bool:
 	Profile.tick_hearts()
-	if hearts_left() <= 0 or Profile.hearts >= Profile.HEARTS_MAX:
+	if hearts_left() <= 0 or Profile.hearts >= Profile.heart_cap():
 		return false
 	if Profile.heart_day != _today():
 		Profile.heart_day = _today()

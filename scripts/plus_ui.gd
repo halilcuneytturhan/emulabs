@@ -14,12 +14,19 @@ static func open(parent: Control) -> void:
 	var v := UI.modal(parent, "EmuLabs Plus", UI.ORANGE)
 	v.add_theme_constant_override("separation", 12)
 	var dim: Control = v.get_meta("dim")
-	for s in ["Oyun aralarında reklam çıkmaz.", "Ödül düğmelerinde reklam izlemeden elmas alırsın."]:
+	var perks := GridContainer.new()
+	perks.columns = 2
+	perks.add_theme_constant_override("h_separation", 30)
+	perks.add_theme_constant_override("v_separation", 8)
+	v.add_child(perks)
+	for s in ["Oyun aralarında reklam çıkmaz.", "Ödüller reklam izlemeden gelir.",
+			Tr.t("Her gün %d elmas hediye.") % Profile.PLUS_DAILY, Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
+			"Adın altın yazılır, okun altın olur.", "Yalnız üyelere özel Plus Tacı."]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		h.add_child(Icons.View.new("check", 28, UI.GREEN))
-		h.add_child(UI.label(s, 22, UI.NAVY, false))
-		v.add_child(h)
+		h.add_child(UI.label(s, 20, UI.NAVY, false))
+		perks.add_child(h)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	v.add_child(row)

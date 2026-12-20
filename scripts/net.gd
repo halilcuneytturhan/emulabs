@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 				if _announce > 0.0:
 					say("next", {"code": next_code})
 				else:
-					say("hi", {"o": Profile.outfit})
+					say("hi", {"o": Profile.shown_outfit()})
 		WebSocketPeer.STATE_CLOSED:
 			_drop()
 

@@ -174,11 +174,11 @@ func _start() -> void:
 			"lane": lane, "skill": [1.0, 1.0, 0.96, 0.98][i] + Profile.bot(-0.08, 0.0, 0.03) if not _human(i) else 1.0, "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
 		if i == 0:
-			var tg := Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR)
+			var tg := Fighter.mark_me(Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR))
 			tg.position = Vector3(0, 3.6, 0)
 			n.add_child(tg)
 		elif net:
-			var tg := Fighter.make_tag(looks[i].name, Color.WHITE)
+			var tg := Fighter.gild(Fighter.make_tag(looks[i].name, Color.WHITE), looks[i])
 			tg.position = Vector3(0, 3.6, 0)
 			n.add_child(tg)
 	hud.set_action("TURBO", "bolt")

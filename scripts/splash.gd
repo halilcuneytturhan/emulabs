@@ -108,10 +108,8 @@ class _Canvas extends Control:
 		var k := clampf(t / (Splash.DURATION - 0.4), 0.0, 1.0)
 		_bar(Vector2(center.x - lw * 0.31, top + lh + gap + crew_h + bar_gap), lw * 0.62, bar_h, 1.0 - pow(1.0 - k, 2.0), t)
 		var out := clampf((t - (Splash.DURATION - Splash.FADE)) / Splash.FADE, 0.0, 1.0)
-		var inn := 1.0 - clampf(t / 0.3, 0.0, 1.0)
-		var veil := maxf(out, inn)
-		if veil > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.96, 0.93, 0.85, veil))
+		if out > 0.0:   # girişte perde yok: iOS açılış resmi de aynı örgü zemin (assets/launch.png)
+			draw_rect(Rect2(Vector2.ZERO, vs), Color(0.96, 0.93, 0.85, out))
 
 	func _ph(p: float, a: float, b: float) -> float:
 		return Splash._ease((p - a) / (b - a))

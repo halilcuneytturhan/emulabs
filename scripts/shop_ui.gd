@@ -21,6 +21,7 @@ var _detail: _ItemIcon
 var _pivot: Node3D
 var _grid: GridContainer
 var _tabs: HBoxContainer
+var _tab_sc: ScrollContainer
 var _action: Button
 var _info: Label
 var _brand_l: Label
@@ -85,9 +86,19 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(right)
+	# Büyük sekmeler: hepsi birden sığmaz, yana kayar
+	var tab_box := PanelContainer.new()
+	tab_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	right.add_child(tab_box)
+	_tab_sc = ScrollContainer.new()
+	_tab_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_tab_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tab_sc.scroll_deadzone = 12
+	tab_box.add_child(_tab_sc)
+	tab_box.add_child(UI.MoreHint.new(_tab_sc, true))
 	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 8)
-	right.add_child(_tabs)
+	_tabs.add_theme_constant_override("separation", 10)
+	_tab_sc.add_child(_tabs)
 	var tabs := [["look", "Karakter"], ["hat", "Şapka"], ["glasses", "Gözlük"], ["necklace", "Kolye"],
 			["watch", "Saat"], ["shoes", "Ayakkabı"], ["emote", "Emote"]]
 	# Elmas ve Plus her zaman görünür; satın alma olmayan cihazda nedenini yazar
@@ -96,8 +107,9 @@ func _ready() -> void:
 		var b := Button.new()
 		b.text = t[1]
 		b.add_theme_font_override("font", UI.font_bold())
-		b.add_theme_font_size_override("font_size", 20)
-		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 28)
+		b.custom_minimum_size = Vector2(0, 58)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS   # parmakla yana kaydırma düğmenin üstünden de çalışsın
 		b.set_meta("tab", t[0])
 		var tid: String = t[0]
 		b.pressed.connect(func(): _set_tab(tid))
@@ -114,6 +126,7 @@ func _ready() -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.scroll_deadzone = 12
 	frame.add_child(sc)
+	frame.add_child(UI.MoreHint.new(sc))
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.add_theme_constant_override("h_separation", 14)
@@ -207,18 +220,29 @@ func _rebuild_plush() -> void:
 	_pivot.scale = Vector3.ONE * 0.9
 
 
+## Seçili sekme yana kaymış olsa da görünür kalsın (yerleşim bir kare sonra belli olur).
+func _reveal_tab(b: Control) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_instance_valid(b) and is_inside_tree():
+		_tab_sc.ensure_control_visible(b)
+
+
 func _set_tab(t: String) -> void:
 	tab = t
 	_sel_id = ""
 	for b in _tabs.get_children():
 		var on: bool = b.get_meta("tab") == t
 		var st := UI.box(UI.NAVY if on else Color("efe6d6"), 22, 0)
-		st.content_margin_left = 12
-		st.content_margin_right = 12
+		st.content_margin_left = 22
+		st.content_margin_right = 22
 		for k in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(k, st)
 		b.add_theme_color_override("font_color", Color.WHITE if on else UI.NAVY)
 		b.add_theme_color_override("font_hover_color", Color.WHITE if on else UI.NAVY)
+		if on:
+			_reveal_tab(b)
 	for c in _grid.get_children():
 		c.queue_free()
 	if owned:
@@ -237,7 +261,7 @@ func _set_tab(t: String) -> void:
 		return
 	_grid.columns = 3
 	if t == "gems":
-		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız oyna", "star", UI.ORANGE, "SENİN" if Profile.plus else "İNCELE"))
+		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız + hediyeler", "star", UI.ORANGE, "SENİN" if Profile.plus else "İNCELE"))
 		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
 		for id in Iap.GEMS:
 			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.price(id)))
@@ -311,7 +335,7 @@ func _card_shell(brand_name: String, city: String, col: Color, accent: Color, se
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", -1)
 	b.add_child(v)
-	var bl := UI.label(brand_name if city == "" else "%s  ·  %s" % [brand_name, city.to_upper()], 11, col.lerp(Color("8a8070"), 0.3), false)
+	var bl := UI.label(brand_name if city == "" else "%s  ·  %s" % [brand_name, city.to_upper()], 12, col.lerp(Color("8a8070"), 0.3), false)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bl.clip_text = true
 	v.add_child(bl)
@@ -324,23 +348,23 @@ func _item_card(it: Dictionary) -> Button:
 	var r := _card_shell(br.name, br.city, br.color, br.accent, _sel_id == it.id)
 	var b: Button = r[0]
 	var v: VBoxContainer = r[1]
-	var rar := Shop.rarity(int(it.price))
+	var rar := Shop.PLUS_TAG if it.get("plus", false) else Shop.rarity(int(it.price))
 	var icon := _ItemIcon.new()
 	icon.item = it
 	icon.halo = Color(rar.color, 0.14)
-	icon.custom_minimum_size = Vector2(0, 92)
+	icon.custom_minimum_size = Vector2(0, 86)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
-	var nl := UI.label(it.name, 17, UI.NAVY, false)
+	var nl := UI.label(it.name, 20, UI.NAVY, false)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(nl)
-	var rl := UI.label(rar.name, 15, rar.color, false)
+	var rl := UI.label(rar.name, 16, rar.color, false)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(rl)
 	b.set_meta("rarity", rar.color)
-	v.add_child(_price_row(int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
+	v.add_child(_price_row(-1 if it.get("plus", false) else int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
 	b.set_meta("id", it.id)
 	var iid: String = it.id
 	b.pressed.connect(func(): _select(iid))
@@ -392,6 +416,10 @@ func _price_row(price: int, have: bool, worn: bool, worn_text := "ÜSTÜNDE") ->
 	if have:
 		h.add_child(UI.label(worn_text if worn else "SENİN", 18, UI.GREEN.darkened(0.15) if worn else UI.SKY.darkened(0.1), false))
 		return h
+	if price < 0:   # elmasla satılmaz, üyelikle gelir
+		h.add_child(Icons.View.new("star", 30, UI.ORANGE))
+		h.add_child(UI.label("PLUS", 22, UI.ORANGE.darkened(0.15), false))
+		return h
 	h.add_child(Icons.View.new("gem", 30, UI.SKY))
 	h.add_child(UI.label(str(price), 22, UI.NAVY, false))
 	return h
@@ -430,7 +458,7 @@ func _refresh_action() -> void:
 	elif tab == "gems":
 		_brand_l.text = ""
 		if _sel_id == "plus":
-			_info.text = "Haftalık, aylık ya da yıllık üyelik. Reklamsız oyna."
+			_info.text = "Reklamsız oyna, her gün elmas al, 8 canla başla."
 			txt = "İNCELE"
 			col = UI.ORANGE
 		elif _sel_id == "free":
@@ -475,6 +503,10 @@ func _refresh_action() -> void:
 			var worn: bool = Profile.outfit.get(it.slot, "") == _sel_id
 			txt = "ÇIKAR" if worn else "GİY"
 			col = UI.PINK if worn else UI.SKY
+		elif it.get("plus", false):
+			_info.text = "Bu taç yalnız EmuLabs Plus üyelerinin."
+			txt = "PLUS'I İNCELE"
+			col = UI.ORANGE
 		else:
 			txt = Tr.t("AL  ·  %d") % int(it.price)
 	_action.add_theme_stylebox_override("normal", UI.box(col))
@@ -487,9 +519,14 @@ func _refresh_action() -> void:
 	lab.label_settings.outline_color = col.darkened(0.35)
 
 
+## Pencerenin üstünde durduğu ekran: yazı ve kartlar buraya eklenir (pencerenin içine eklenince onu kaplıyordu).
+func _host_ui() -> Control:
+	return get_parent().get_meta("dim").get_parent()
+
+
 func _store_action() -> void:
 	if _sel_id == "plus":
-		PlusUI.open(get_parent().get_meta("dim").get_parent())
+		PlusUI.open(_host_ui())
 	elif _sel_id == "free":
 		_action.disabled = true
 		Ads.reward(func(won: bool):
@@ -498,7 +535,7 @@ func _store_action() -> void:
 				return
 			if got:
 				Sfx.play("coin")
-				UI.toast(get_parent().get_parent(), Tr.t("+%d elmas kazandın!") % Ads.FREE_GEMS)
+				UI.toast(_host_ui(), Tr.t("+%d elmas kazandın!") % Ads.FREE_GEMS)
 			_set_tab(tab)
 			_select("free")
 			changed.emit())
@@ -513,11 +550,15 @@ func _on_action() -> void:
 	if tab == "gems":
 		_store_action()
 		return
+	if Shop.item(_sel_id).get("plus", false) and not Profile.owns(_sel_id):
+		PlusUI.open(_host_ui())
+		return
 	var ok := true
 	var msg := ""
+	var got := ""   # yeni alındı: ortada kart
 	if _sel_id == "emote":
 		ok = Profile.buy_emote_pack()
-		msg = "Emote paketi açıldı!"
+		got = "Emote paketi açıldı!"
 	elif _sel_id.begins_with("look:"):
 		var i := int(_sel_id.substr(5))
 		if Profile.look_unlocked(i):
@@ -527,27 +568,29 @@ func _on_action() -> void:
 			msg = Tr.t("%s seçildi!") % Plush.LOOKS[i].name
 		else:
 			ok = Profile.buy_look(i)
-			msg = Tr.t("%s artık senin!") % Plush.LOOKS[i].name
+			got = Tr.t("%s artık senin!") % Plush.LOOKS[i].name
 	else:
 		if Profile.owns(_sel_id):
 			Profile.toggle_equip(_sel_id)
 			Sfx.play("click")
 		else:
 			ok = Profile.buy_item(_sel_id)
-			msg = "Satın alındı ve giyildi!"
+			got = Tr.t("%s artık üstünde!") % Tr.t(Shop.item(_sel_id).name)
 	if not ok:
 		var price := Profile.EMOTE_PACK_PRICE
 		if _sel_id.begins_with("look:"):
 			price = Shop.LOOK_PRICE
 		elif _sel_id != "emote":
 			price = int(Shop.item(_sel_id).price)
-		var host: Control = get_parent().get_meta("dim").get_parent()
-		UI.gem_short(host, price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL", "", func(): changed.emit())
+		UI.gem_short(_host_ui(), price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL", "", func(): changed.emit())
 		Sfx.play("lose", -8.0)
 		return
-	if msg != "":
+	if got != "":
 		Sfx.play("coin")
-		UI.toast(get_parent().get_parent(), msg)
+		UI.bought(_host_ui(), got)
+	elif msg != "":
+		Sfx.play("coin")
+		UI.toast(_host_ui(), msg)
 	var keep := _sel_id
 	_set_tab(tab)
 	_select(keep)

@@ -65,6 +65,9 @@ func _ready() -> void:
 	notes.layer = 100
 	add_child(notes)
 	Iap.inst.notice.connect(func(t: String): UI.toast(notes, t))
+	Iap.inst.bought.connect(func(t: String):
+		Sfx.play("coin")
+		UI.bought(notes, t))
 	if shot_dir != "":
 		Profile.diamonds = 265
 		Profile.emote_pack = false
@@ -285,7 +288,7 @@ func _show_intro(gid: String) -> void:
 	it.round_text = Tr.t("TUR %d / %d") % [_party_i + 1, _rounds()]
 	if _match:
 		it.player_count = _match.roster.size()
-	it.wait_time = 6.0
+	it.wait_time = 4.0
 	it.done.connect(func(): start_game(_look, gid, shot_dir != "", true))
 	_swap(it)
 

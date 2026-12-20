@@ -14,7 +14,7 @@ var party_ids: Array = []
 var party_results: Array = []
 var bonus := 0
 var trophy_delta := 0
-const REWARD_OTHER := 50       ## birinci olmayana ödüllü reklamın verdiği elmas
+const REWARD_OTHER := Ads.FREE_GEMS       ## birinci olmayana ödüllü reklamın verdiği elmas
 const RoundTrack := preload("res://scripts/round_track.gd")
 
 var _t := 0.0
@@ -447,7 +447,7 @@ func _ui() -> void:
 	_reward_button(root, ins)
 
 
-## Ödüllü reklam: birinci partinin elmasını ikiye katlar, diğerleri 50 elmas alır. Bir kez.
+## Ödüllü reklam: birinci partinin elmasını ikiye katlar, diğerleri REWARD_OTHER alır. Bir kez.
 func _reward_button(root: Control, ins: Vector4) -> void:
 	var n := bonus if bonus > 0 else REWARD_OTHER
 	var b := UI.button(Tr.t("+%d ELMAS") % n, UI.ORANGE, Color.WHITE, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", 26)

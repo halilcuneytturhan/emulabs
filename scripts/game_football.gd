@@ -6,6 +6,7 @@ const HALF_L := 22.0  ## saha yarı uzunluğu (x)
 const HALF_W := 13.0  ## saha yarı genişliği (z)
 const GOAL_W := 6.5   ## kale yarı genişliği (geniş: gol atmak kolay)
 const LAYER_BALL := 8
+const NEAR_H := 0.7   ## kameraya yakın duvarların görünen boyu
 const KICK_RANGE := 2.6   ## gövde ile yumak merkezi arası; değme mesafesi 1.45
 
 var fighters: Array[Fighter] = []   ## 0 = sen, 1 = takım arkadaşın, 2-3 rakip
@@ -63,7 +64,7 @@ func _build_world() -> void:
 	# Şişme kenar duvarları (kale ağızları açık)
 	var wall_mat := Plush.wool(Color(1.0, 0.62, 0.72), 6.0, 0.4)
 	_wall(Vector3(0, 2, -HALF_W - 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat)
-	_wall(Vector3(0, 2, HALF_W + 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat)
+	_wall(Vector3(0, 2, HALF_W + 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat, NEAR_H)
 	for sx in [-1.0, 1.0]:
 		var seg := (HALF_W - GOAL_W)
 		_wall(Vector3(sx * (HALF_L + 0.6), 1, -(GOAL_W + seg / 2.0)), Vector3(1.2, 2, seg), wall_mat)
@@ -72,12 +73,14 @@ func _build_world() -> void:
 		var team_col := Color(0.35, 0.55, 0.95) if sx < 0 else Color(0.95, 0.35, 0.35)   # mavi: senin kalen
 		_wall(Vector3(sx * (HALF_L + 3.6), 1.5, 0), Vector3(0.6, 3, GOAL_W * 2 + 1), Plush.wool(team_col.lightened(0.3), 10.0, 0.5))
 		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, -GOAL_W - 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
-		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, GOAL_W + 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0))
+		_wall(Vector3(sx * (HALF_L + 2.0), 1.5, GOAL_W + 0.3), Vector3(3.6, 3, 0.4), Plush.wool(team_col.lightened(0.3), 10.0), NEAR_H)
+		var roof := Plush.flat(Color(team_col.lightened(0.3), 0.22))   # saydam tavan: kaleye giren görünsün
+		roof.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		var post := Plush.wool(Color(1.0, 0.85, 0.4), 10.0)
 		for sz in [-1.0, 1.0]:
 			Plush.add_mesh(self, Plush.cylinder(0.25, 3.4), post, Vector3(sx * HALF_L, 1.7, sz * GOAL_W))
 		Plush.add_mesh(self, Plush.cylinder(0.25, GOAL_W * 2), post, Vector3(sx * HALF_L, 3.4, 0), Vector3(PI / 2, 0, 0))
-		Plush.add_mesh(self, Plush.box(Vector3(3.2, 0.2, GOAL_W * 2)), Plush.wool(team_col.lightened(0.3), 10.0), Vector3(sx * (HALF_L + 1.8), 3.3, 0))
+		Plush.add_mesh(self, Plush.box(Vector3(3.2, 0.2, GOAL_W * 2)), roof, Vector3(sx * (HALF_L + 1.8), 3.3, 0))
 	# Karakter sahadan çıkamaz; kale ağzı açık, kale tavanının üstü kapalı
 	fence_rect(HALF_L + 3.2, HALF_W - 0.2)
 	for sx in [-1.0, 1.0]:
@@ -103,7 +106,8 @@ func _build_world() -> void:
 		windmill(Vector3(sx * (HALF_L + 12), 0, 10), Color(0.6, 0.8, 1), 1.4)
 
 
-func _wall(pos: Vector3, size: Vector3, mat: Material) -> void:
+## show_h: görünen boy. Çarpışma hep tam boydadır; kameraya yakın duvar alçak çizilir ki arkasında kalan görünsün.
+func _wall(pos: Vector3, size: Vector3, mat: Material, show_h := 0.0) -> void:
 	var b := StaticBody3D.new()
 	b.collision_layer = Fighter.LAYER_WORLD
 	var cs := CollisionShape3D.new()
@@ -111,7 +115,8 @@ func _wall(pos: Vector3, size: Vector3, mat: Material) -> void:
 	sh.size = size
 	cs.shape = sh
 	b.add_child(cs)
-	Plush.add_mesh(b, Plush.box(size), mat)
+	var h := show_h if show_h > 0.0 else size.y
+	Plush.add_mesh(b, Plush.box(Vector3(size.x, h, size.z)), mat, Vector3(0, (h - size.y) / 2.0, 0))
 	add_child(b)
 	b.position = pos
 

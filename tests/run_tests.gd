@@ -159,6 +159,19 @@ func _test_iap() -> void:
 	for bad in [week.merged({"error": "x"}), week.merged({"revocationDate": "x"}), {"productID": "emulabs_gems_500"}]:
 		iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [bad]})
 		check(not Profile.plus, "geçersiz işlem üyelik açtı")
+	# Plus ayrıcalıkları: günlük elmas, 8 can, özel taç, altın ad; üyelik bitince gider
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [week]})
+	var d0 := Profile.diamonds
+	Profile.plus_day = ""
+	check(Profile.claim_plus("2026-01-01") == 50 and Profile.claim_plus("2026-01-01") == 0 and Profile.claim_plus("2026-01-02") == 50 and Profile.diamonds == d0 + 100, "Plus günlük elması yanlış")
+	check(Profile.heart_cap() == 8 and Profile.hearts == 8, "Plus canı 8 değil")
+	check(Profile.owns("plustac") and not Profile.buy_item("plustac"), "Plus tacı üyede açık değil ya da satılıyor")
+	Profile.outfit = {}
+	Profile.toggle_equip("plustac")
+	check(Plush.player_look(0).plus and NetMatch.clean_outfit(Profile.shown_outfit()) == {"hat": "plustac"}, "Plus görünüşü odaya gitmiyor")
+	check(NetMatch.clean_outfit({"hat": "plustac"}) == {}, "üye olmayan Plus tacı takıyor")
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
+	check(not Profile.owns("plustac") and Profile.outfit == {} and Profile.claim_plus("2026-01-03") == 0 and Profile.heart_cap() == 5, "üyelik bitince ayrıcalık kaldı")
 	iap.restore()
 	iap._on_response("appStoreSync", {"result": "success"})
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
@@ -167,7 +180,7 @@ func _test_iap() -> void:
 	store.free()
 
 
-## Reklam kuralları: ilk partide yok, tek oyunda 3'te 1, arada 3 dk, üyeye hiç.
+## Reklam kuralları: ilk partide yok, tek oyunda 2'de 1, arada 2 dk, üyeye hiç.
 func _test_ads() -> void:
 	Profile.plus = false
 	Profile.ad_parties = 0
@@ -179,7 +192,7 @@ func _test_ads() -> void:
 	for i in 6:
 		Ads.single_started()
 		shown.append(Ads.single_done())
-	check(shown == [false, false, true, false, false, true], "tek oyun sıklığı yanlış: %s" % [shown])
+	check(shown == [false, true, false, true, false, true], "tek oyun sıklığı yanlış: %s" % [shown])
 	Ads._last_full = Ads.now()
 	check(not Ads.party_done(), "üst üste reklam")
 	Ads._last_full = -INF
@@ -193,7 +206,7 @@ func _test_ads() -> void:
 	check(got == [true, false, "geçti"], "reklamsız cihazda akış durdu: %s" % [got])
 	Profile.free_day = ""
 	var d := Profile.diamonds
-	for i in 7:
+	for i in Ads.FREE_PER_DAY + 2:
 		Ads.take_free()
 	check(Profile.diamonds == d + Ads.FREE_PER_DAY * Ads.FREE_GEMS and Ads.free_left() == 0, "günlük bedava elmas sınırı")
 	Profile.free_day = "2000-01-01"
@@ -201,7 +214,7 @@ func _test_ads() -> void:
 	var old_h := [Profile.hearts, Profile.hearts_at, Profile.heart_day, Profile.heart_used]
 	Profile.hearts_at = Time.get_unix_time_from_system()
 	Profile.heart_day = ""
-	Profile.hearts = Profile.HEARTS_MAX
+	Profile.hearts = Profile.heart_cap()
 	check(not Ads.take_heart() and Ads.hearts_left() == Ads.HEARTS_PER_DAY, "can doluyken reklam hakkı harcandı")
 	for i in 7:
 		Profile.hearts = 0
@@ -342,8 +355,8 @@ func _init() -> void:
 func _test_hearts() -> void:
 	var old := [Profile.hearts, Profile.hearts_at, Profile.diamonds]
 	var t0 := 1000000.0
-	Profile.hearts = Profile.HEARTS_MAX
-	for i in Profile.HEARTS_MAX:
+	Profile.hearts = Profile.heart_cap()
+	for i in Profile.heart_cap():
 		check(Profile.spend_heart(t0), "can varken oyun başlamadı")
 	check(Profile.hearts == 0 and not Profile.spend_heart(t0 + 1.0), "can yokken oyun başladı")
 	check(Profile.settle_heart(true) == "" and Profile.hearts == 0, "harcanmayan can geri verildi")
@@ -357,12 +370,12 @@ func _test_hearts() -> void:
 	Profile.settle_heart(false)
 	check(Profile.hearts == 1, "kaybedince can gitmeli")
 	check(Profile.tick_hearts(5.0) == Profile.HEART_SECS and Profile.hearts == 1, "saat geri alınınca süre bozuldu")
-	check(Profile.tick_hearts(t0 * 9.0) == 0.0 and Profile.hearts == Profile.HEARTS_MAX, "canlar dolmadı ya da sınırı aştı")
+	check(Profile.tick_hearts(t0 * 9.0) == 0.0 and Profile.hearts == Profile.heart_cap(), "canlar dolmadı ya da sınırı aştı")
 	Profile.hearts = 1
 	Profile.diamonds = Profile.HEARTS_PRICE - 1
 	check(not Profile.refill_hearts() and Profile.hearts == 1, "elmassız can doldu")
 	Profile.diamonds = Profile.HEARTS_PRICE
-	check(Profile.refill_hearts() and Profile.hearts == Profile.HEARTS_MAX and Profile.diamonds == 0, "elmasla can dolmadı")
+	check(Profile.refill_hearts() and Profile.hearts == Profile.heart_cap() and Profile.diamonds == 0, "elmasla can dolmadı")
 	Profile.hearts = old[0]
 	Profile.hearts_at = old[1]
 	Profile.diamonds = old[2]

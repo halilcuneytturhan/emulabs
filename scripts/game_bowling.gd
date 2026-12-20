@@ -175,6 +175,10 @@ func _begin_turn() -> void:
 	if is_instance_valid(_thrower):
 		_thrower.queue_free()
 	_thrower = avatar(looks[_cur()], Vector3(-3.5, 0, 5.4), -0.4, 0.9)
+	if _cur() == 0:
+		var tg := Fighter.mark_me(Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR))
+		tg.position = Vector3(0, 3.0, 0)
+		_thrower.add_child(tg)
 	if not is_instance_valid(_ball):
 		_make_ball()
 	_ball.freeze = true

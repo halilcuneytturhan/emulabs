@@ -85,6 +85,7 @@ func _run() -> void:
 					var gap: float = card.get_global_rect().end.y - price.get_global_rect().end.y
 					check(gap >= 12.0, "%s %s: fiyat kartın altına değiyor (%.0f px)" % [tag, t, gap])
 					check(v.get_child(0).get_global_rect().position.y >= card.get_global_rect().position.y + 6.0, "%s %s: yazı kartın üstüne taşıyor" % [tag, t])
+			await _bought(m, shop, tag)
 			shop._set_tab("hat")
 			await _frames(3)
 			# En az 2 sıra x 3 ürün kutunun içinde tam görünür
@@ -115,7 +116,7 @@ func _run() -> void:
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
 	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts"]:
-		Profile.hearts = 0 if fn == "_open_hearts" else Profile.HEARTS_MAX
+		Profile.hearts = 0 if fn == "_open_hearts" else Profile.heart_cap()
 		Profile.hearts_at = Time.get_unix_time_from_system()
 		m.call(fn)
 		await create_timer(0.3).timeout
@@ -127,6 +128,11 @@ func _modals(m, tag: String) -> void:
 			var cards: Array = dim.find_children("*", "GridContainer", true, false)[0].get_children()
 			check(cards.size() == MiniGames.LIST.size() + 1, tag + ": oyun kartı eksik (rastgele + oyunlar)")
 			_levels(dim, tag)
+			var sc: ScrollContainer = dim.find_children("*", "ScrollContainer", true, false)[0]
+			var hint: Control = dim.find_children("*", "Control", true, false).filter(func(x): return x is UI.MoreHint)[0]
+			check(hint.more(), tag + ": aşağıda başka oyun olduğu belli değil")
+			var low: float = sc.get_global_rect().end.y
+			check(cards.any(func(c): return c.get_global_rect().position.y < low - 20.0 and c.get_global_rect().end.y > low + 20.0), tag + ": alttaki sıra yarım görünmüyor")
 			for c in cards:
 				for l in c.find_children("*", "Label", true, false):
 					check(c.get_global_rect().encloses(l.get_global_rect()), "%s: oyun kartından yazı taşıyor: %s" % [tag, l.text])
@@ -155,6 +161,35 @@ func _modals(m, tag: String) -> void:
 		if fn == "_open_profile":
 			_profile_name(dim, tag)
 		dim.free()
+
+
+## Satın alınca ekranın ortasında küçük kart çıkar (pencereyi kaplamaz); sekmeler büyük ve yana kayar.
+func _bought(m, shop, tag: String) -> void:
+	var vs := root.get_visible_rect()
+	var old := [Profile.diamonds, Profile.owned.duplicate(), Profile.outfit.duplicate()]
+	Profile.diamonds = 9999
+	Profile.owned = []
+	shop._set_tab("hat")
+	shop._select("fotr")
+	shop._on_action()
+	await _frames(3)
+	var cards: Array = m._ui.get_children().filter(func(c): return c.has_meta("bought"))
+	check(Profile.owns("fotr") and cards.size() == 1, tag + ": satın alındı kartı çıkmadı")
+	if cards.size() == 1:
+		var r: Rect2 = cards[0].get_child(0).get_global_rect()
+		check(r.get_center().distance_to(vs.get_center()) < 3.0, "%s: satın alındı kartı ortada değil %s" % [tag, r])
+		check(r.size.x < 620.0 and r.size.y < 300.0, "%s: satın alındı kartı büyük %s" % [tag, r.size])
+		cards[0].free()
+	for b in shop._tabs.get_children():
+		check(b.size.y >= 56.0, tag + ": mağaza sekmesi küçük")
+	shop._set_tab("emote")
+	await _frames(4)
+	var on: Control = shop._tabs.get_child(shop._tabs.get_child_count() - 1)
+	check(shop._tab_sc.get_global_rect().grow(1).encloses(on.get_global_rect()), "%s: seçili sekme görünmüyor" % tag)
+	Profile.diamonds = old[0]
+	Profile.owned = old[1]
+	Profile.outfit = old[2]
+	Profile.save()
 
 
 ## Gerçek akış: oyun 1 can alır, can yoksa oyun yerine pencere açılır.
@@ -425,6 +460,8 @@ func _leave(tag: String) -> void:
 		h.show_banner("3")
 		await _frames(1)
 		check(h._banner.get_global_rect().get_center().y - 45.0 > r.end.y, "%s %s: sayım kazanma yazısının üstünde" % [tag, id])
+		h.hide_goal()
+		check(h._goal.visible, "kazanma yazısı birden kayboldu")
 		check(not r.intersects(h._info_pill.get_global_rect()) and not r.intersects(h._p_hp.get_parent().get_parent().get_global_rect()), "%s %s: kazanma yazısı üst tabelaya biniyor" % [tag, id])
 	h.free()
 

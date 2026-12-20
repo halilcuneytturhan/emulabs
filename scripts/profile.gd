@@ -6,7 +6,9 @@ extends RefCounted
 
 const PATH := "user://profile.cfg"
 const EMOTE_PACK_PRICE := 200
-const HEARTS_MAX := 5
+const HEARTS_FREE := 5
+const HEARTS_PLUS := 8      ## Plus üyesinin can sınırı
+const PLUS_DAILY := 50      ## Plus üyesine her gün verilen elmas
 const HEART_SECS := 900.0   ## bir canın dolma süresi (15 dk)
 const HEARTS_PRICE := 50    ## bütün canları elmasla doldurma
 const DAILY_EARN_CAP := 250 ## oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
@@ -33,7 +35,7 @@ static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 güm
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
 static var bot_level := 1         ## bot zorluğu: 0 kolay, 1 orta, 2 zor
 static var play_level := 1        ## o anki oyunda geçerli zorluk (online odalarda hep orta)
-static var hearts := HEARTS_MAX   ## can: her oyun, parti ya da oda maçı 1 can harcar
+static var hearts := HEARTS_FREE   ## can: her oyun, parti ya da oda maçı 1 can harcar
 static var hearts_at := 0.0       ## sıradaki canın dolmaya başladığı an (unix sn)
 static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse geri verilir
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
@@ -45,6 +47,7 @@ static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş r
 static var free_day := ""         ## mağazadaki bedava elmasın son günü
 static var free_used := 0
 static var heart_day := ""        ## reklamla can kazanılan son gün
+static var plus_day := ""         ## Plus elmasının alındığı son gün
 static var heart_used := 0         ## o gün reklamla kazanılan can
 static var _loaded := false
 
@@ -84,8 +87,9 @@ static func load_data() -> void:
 	free_used = cfg.get_value("p", "free_used", free_used)
 	heart_used = cfg.get_value("p", "heart_used", heart_used)
 	heart_day = cfg.get_value("p", "heart_day", heart_day)
+	plus_day = str(cfg.get_value("p", "plus_day", plus_day))
 	lang = cfg.get_value("p", "lang", lang)
-	hearts = clampi(int(cfg.get_value("p", "hearts", hearts)), 0, HEARTS_MAX)
+	hearts = clampi(int(cfg.get_value("p", "hearts", hearts)), 0, HEARTS_PLUS)
 	hearts_at = float(cfg.get_value("p", "hearts_at", hearts_at))
 	bot_level = clampi(int(cfg.get_value("p", "bot_level", bot_level)), 0, 2)
 	earned_today = int(cfg.get_value("p", "earned_today", earned_today))
@@ -122,6 +126,7 @@ static func save() -> bool:
 	cfg.set_value("p", "free_used", free_used)
 	cfg.set_value("p", "heart_used", heart_used)
 	cfg.set_value("p", "heart_day", heart_day)
+	cfg.set_value("p", "plus_day", plus_day)
 	cfg.set_value("p", "bot_level", bot_level)
 	cfg.set_value("p", "hearts", hearts)
 	cfg.set_value("p", "earned_today", earned_today)
@@ -130,18 +135,52 @@ static func save() -> bool:
 	return cfg.save(PATH) == OK
 
 
+static func heart_cap() -> int:
+	return HEARTS_PLUS if plus else HEARTS_FREE
+
+
+## Üyelik açıldı ya da bitti. Bitince Plus'a özel parçalar çıkarılır.
+static func set_plus(on: bool) -> void:
+	plus = on
+	if on:
+		hearts = maxi(hearts, HEARTS_PLUS)   # hoş geldin: canlar dolu başlar
+	else:
+		hearts = mini(hearts, HEARTS_FREE)
+		for slot in outfit.keys():
+			if Shop.item(outfit[slot]).get("plus", false):
+				outfit.erase(slot)
+	save()
+
+
+## Plus üyesinin günlük elması; bugün verildiyse ya da üye değilse 0.
+static func claim_plus(day := Time.get_date_string_from_system()) -> int:
+	if not plus or plus_day == day:
+		return 0
+	plus_day = day
+	add_diamonds(PLUS_DAILY)
+	return PLUS_DAILY
+
+
+## Odadakilere yollanan görünüş: kıyafet ve altın ad için Plus işareti.
+static func shown_outfit() -> Dictionary:
+	var o := outfit.duplicate()
+	if plus:
+		o["plus"] = true
+	return o
+
+
 ## Geçen süreye göre canları doldurur. Sıradaki cana kalan saniyeyi döndürür (doluysa 0).
 static func tick_hearts(now := Time.get_unix_time_from_system()) -> float:
-	if hearts >= HEARTS_MAX:
+	if hearts >= heart_cap():
 		return 0.0
 	if now < hearts_at:
 		hearts_at = now   # cihaz saati geri alınmış
 	var gained := int((now - hearts_at) / HEART_SECS)
 	if gained > 0:
-		hearts = mini(HEARTS_MAX, hearts + gained)
+		hearts = mini(heart_cap(), hearts + gained)
 		hearts_at += gained * HEART_SECS
 		save()
-	return 0.0 if hearts >= HEARTS_MAX else HEART_SECS - (now - hearts_at)
+	return 0.0 if hearts >= heart_cap() else HEART_SECS - (now - hearts_at)
 
 
 ## Oyun başlarken 1 can alır. Can yoksa false.
@@ -150,7 +189,7 @@ static func spend_heart(now := Time.get_unix_time_from_system()) -> bool:
 	_heart_due = false
 	if hearts <= 0:
 		return false
-	if hearts == HEARTS_MAX:
+	if hearts == heart_cap():
 		hearts_at = now
 	hearts -= 1
 	_heart_due = true
@@ -175,16 +214,16 @@ static func settle_heart(keep: bool) -> String:
 	_heart_due = false
 	if not keep:
 		return "1 can gitti"
-	hearts = mini(HEARTS_MAX, hearts + 1)
+	hearts = mini(heart_cap(), hearts + 1)
 	save()
 	return "Canın sende kaldı"
 
 
 static func refill_hearts() -> bool:
-	if hearts >= HEARTS_MAX or diamonds < HEARTS_PRICE:
+	if hearts >= heart_cap() or diamonds < HEARTS_PRICE:
 		return false
 	diamonds -= HEARTS_PRICE
-	hearts = HEARTS_MAX
+	hearts = heart_cap()
 	save()
 	return true
 
@@ -245,12 +284,12 @@ static func buy_emote_pack() -> bool:
 
 
 static func owns(id: String) -> bool:
-	return owned.has(id)
+	return owned.has(id) or (plus and Shop.item(id).get("plus", false))
 
 
 static func buy_item(id: String) -> bool:
 	var it := Shop.item(id)
-	if it.is_empty() or owned.has(id) or diamonds < int(it.price):
+	if it.is_empty() or it.get("plus", false) or owned.has(id) or diamonds < int(it.price):
 		return false
 	diamonds -= int(it.price)
 	owned.append(id)
@@ -262,7 +301,7 @@ static func buy_item(id: String) -> bool:
 ## Kuşan / çıkar (aynı ürün kuşanılıysa çıkarır).
 static func toggle_equip(id: String) -> void:
 	var it := Shop.item(id)
-	if it.is_empty() or not owned.has(id):
+	if it.is_empty() or not owns(id):
 		return
 	if outfit.get(it.slot, "") == id:
 		outfit.erase(it.slot)

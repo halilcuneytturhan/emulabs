@@ -22,6 +22,7 @@ const ITEMS := [
 	{"id": "fotr", "slot": "hat", "brand": "yumak", "name": "Gece Fötr", "price": 300, "c1": Color("2b2a4c"), "c2": Color("e9c46a")},
 	{"id": "kasket", "slot": "hat", "brand": "yumak", "name": "Ekose Kasket", "price": 250, "c1": Color("c9a27a"), "c2": Color("7a4b2a")},
 	{"id": "ponbere", "slot": "hat", "brand": "gomitolo", "name": "Altın Ponpon Bere", "price": 200, "c1": Color("f27bb0"), "c2": Color("ffcf4a")},
+	{"id": "plustac", "kind": "tac", "plus": true, "slot": "hat", "brand": "ilmek", "name": "Plus Tacı", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
 	{"id": "riviera", "slot": "glasses", "brand": "gomitolo", "name": "Riviera Güneş", "price": 300, "c1": Color("e0b04a"), "c2": Color("2a2a38")},
 	{"id": "kalp", "slot": "glasses", "brand": "dikis", "name": "Kalp Gözlük", "price": 250, "c1": Color("ff5c93"), "c2": Color("ff9ec0")},
 	{"id": "kalin", "slot": "glasses", "brand": "yumak", "name": "Kalın Çerçeve", "price": 200, "c1": Color("1d1d24"), "c2": Color("9fd8ff")},
@@ -76,6 +77,10 @@ static func rarity(price: int) -> Dictionary:
 	if price >= 350:
 		return {"name": "EPİK", "color": Color("9b6cf0")}
 	return {"name": "NADİR", "color": Color("3a9be0")}
+
+
+## Plus üyesine özel parçanın etiketi (elmasla satılmaz).
+const PLUS_TAG := {"name": "PLUS'A ÖZEL", "color": Color("ee7e32")}
 
 
 ## Ürünün çizim şekli (renk varyantları aynı şekli paylaşır).

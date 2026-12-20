@@ -254,7 +254,7 @@ func _reset_round() -> void:
 	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5.0 * side), Vector3(0, 0, side))
 	add_child(player)
 	add_child(enemy)
-	player.tag(Tr.t("SEN"), Fighter.ME_COLOR)
+	Fighter.mark_me(player.tag(Tr.t("SEN"), Fighter.ME_COLOR))
 	enemy.tag(enemy_look.name, Fighter.RIVAL_COLOR)
 	player.enemy = enemy
 	enemy.enemy = player
@@ -348,13 +348,14 @@ func _physics_process(delta: float) -> void:
 			player.move_input = Vector3.ZERO
 			enemy.move_input = Vector3.ZERO
 			# RAUNT n -> 3 -> 2 -> 1 -> BAŞLA!
-			var c := int((phase_time - 1.0) / 0.6)
-			if phase_time > 1.0 and c != _count_shown and c < 3:
+			var c := int(phase_time - 0.8)
+			if phase_time > 0.8 and c != _count_shown and c < 3:
 				_count_shown = c
 				hud.show_banner(str(3 - c))
 				Sfx.play("beep")
-			if phase_time > 2.8:
+			if phase_time > 3.8:
 				phase = Phase.FIGHT
+				hud.hide_goal()
 				hud.show_banner("BAŞLA!", HUD.ACCENT)
 				Sfx.play("go")
 				hud.show_hint("")
@@ -641,7 +642,7 @@ func _respawn_at(old: Fighter, pos: Vector3) -> void:
 	_ai.erase(old)
 	if old == player:
 		player = f
-		f.tag(Tr.t("SEN"), Fighter.ME_COLOR)
+		Fighter.mark_me(f.tag(Tr.t("SEN"), Fighter.ME_COLOR))
 	else:
 		enemy = f
 		f.tag(f.look.name, Fighter.RIVAL_COLOR)

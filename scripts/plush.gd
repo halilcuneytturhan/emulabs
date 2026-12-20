@@ -342,6 +342,10 @@ static func fashion_hat(root: Node3D, it: Dictionary) -> void:
 			for k in 6:
 				var a := TAU * k / 6.0
 				add_mesh(root, cone(0.08, 0.24), g, Vector3(sin(a) * 0.4, 0.84, cos(a) * 0.4))
+				if it.get("plus", false):   # Plus tacı: kapalı taç, tepesinde büyük altın küre
+					add_mesh(root, capsule(0.035, 0.5), g, Vector3(sin(a) * 0.2, 1.06, cos(a) * 0.2), Vector3(-0.95 * cos(a), 0, 0.95 * sin(a)))
+					if k == 0:
+						add_mesh(root, sphere(0.12), g, Vector3(0, 1.26, 0))
 				add_mesh(root, sphere(0.05), shiny(Color("ff4f7a") if k % 2 == 0 else Color("6fd3ff")), Vector3(sin(a) * 0.43, 0.68, cos(a) * 0.43))
 		"fotr":
 			add_mesh(root, cylinder(0.82, 0.05), wool(c1, 14.0), Vector3(0, 0.66, 0), Vector3(0.08, 0, 0))
@@ -549,6 +553,7 @@ static func unlocked_looks() -> Array:
 static func player_look(i: int) -> Dictionary:
 	var l: Dictionary = (LOOKS[i] as Dictionary).duplicate()
 	l["outfit"] = Profile.outfit.duplicate()
+	l["plus"] = Profile.plus
 	return l
 
 

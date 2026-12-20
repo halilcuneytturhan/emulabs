@@ -40,6 +40,7 @@ func _init() -> void:
 	await _reach()
 	await _shots()
 	await _feet()
+	await _seen()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -190,7 +191,12 @@ func _hide() -> void:
 			h._on_action()
 			check(h._caught.is_empty(), "saklambaç: sayım bitmeden yakalandı")
 			h._t = h.COUNT_SECS
-			h.seeker.torso.global_position = h._props[0].pos + Vector3(0.9, 1.0, 0)
+			var far := func(p) -> float: return h.hiders.map(func(o): return p.pos.distance_to(h._disguise[o].position if h._disguise.has(o) else o.center())).min()
+			var lone: Dictionary = h._props[0]   # yakınında oyuncu olmayan eşya
+			for p in h._props:
+				if far.call(p) > far.call(lone):
+					lone = p
+			h.seeker.torso.global_position = lone.pos + Vector3(0.9, 1.0, 0)
 			h.seeker.face_dir = Vector3.LEFT
 			h._on_action()
 			check(h._caught.is_empty() and h._grab_cd > 1.0, "saklambaç: gerçek eşya bekletmeli")
@@ -317,6 +323,42 @@ func _shots() -> void:
 
 
 ## Bacağın ayakkabı dahil en alçak noktası.
+## Oyuncu her oyunda kendi okunu görür; futbolda duvar ve kale onu kameradan saklamaz.
+func _seen() -> void:
+	for n in ["blaster", "bowling", "course", "football", "hide", "memory", "mystery", "race", "rope", "shield", "sweeper", "tiles", "tower", "yarnwar"]:
+		var m := _make("res://scripts/game_%s.gd" % n)
+		await _frames(3)
+		if n == "bowling":
+			m._begin_turn()
+		check(m.find_children("Ok", "Sprite3D", true, false).size() == 1, n + ": oyuncunun oku yok")
+		if n == "hide":   # kart 3-2-1 boyunca durur, oyun başlayınca gider
+			await _frames(200)
+			check(m.phase == MiniGame.Phase.INTRO and m.hud._goal.visible, "nasıl kazanılır kartı sayım bitmeden gitti")
+			await _frames(70)
+			check(m.phase == MiniGame.Phase.PLAY and not m.hud._goal.visible, "nasıl kazanılır kartı oyun başlayınca gitmedi")
+		m.free()
+		await _frames(1)
+	var g := _make("res://scripts/game_football.gd", false)
+	await _frames(2)
+	g.set_physics_process(false)
+	var f: Fighter = g.fighters[0]
+	f.torso.freeze = true
+	for at in [Vector3(0, 1.2, 12.4), Vector3(19, 1.2, 12.4), Vector3(-19, 1.2, -12), Vector3(24, 1.2, 5.5), Vector3(-24, 1.2, 5.5), Vector3(24, 1.2, 0)]:
+		f.torso.global_position = at
+		g.ball.freeze = true
+		g.ball.global_position = at + Vector3(0, 0, -1)
+		g._update_camera(1.0, true)
+		var eye: Vector3 = g.cam.global_position
+		for mi in g.find_children("*", "MeshInstance3D", true, false):
+			if f.is_ancestor_of(mi) or not (mi.mesh is BoxMesh) or mi.mesh.size.y < 0.15:
+				continue
+			var mat: Material = mi.material_override if mi.material_override else mi.mesh.surface_get_material(0)
+			if mat is BaseMaterial3D and mat.transparency != 0:
+				continue
+			check(mi.global_transform.affine_inverse() * eye != Vector3.ZERO and not mi.get_aabb().intersects_segment(mi.to_local(eye), mi.to_local(at)), "futbol: %s noktasında oyuncu duvarın arkasında kalıyor" % at)
+	g.free()
+
+
 func _sole(leg: Node3D) -> float:
 	var y := INF
 	for m in leg.find_children("*", "MeshInstance3D", true, false):

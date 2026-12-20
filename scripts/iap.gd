@@ -7,6 +7,7 @@ extends Node
 
 signal changed                     ## ürünler, üyelik ya da elmas değişti
 signal notice(text: String)        ## oyuncuya gösterilecek kısa yazı
+signal bought(what: String)        ## ödeme bitti: ortada "Başarıyla satın alındı" kartı çıkar
 
 const PLUS := ["emulabs_plus_weekly", "emulabs_plus_monthly", "emulabs_plus_yearly"]
 const GEMS := {
@@ -23,6 +24,7 @@ var prices := {}                   ## ürün kimliği -> "₺49,99"
 var busy := false
 var _sk: Object
 var _restoring := false
+var _plus_paid := false            ## üyelik az önce bu ekrandan alındı
 
 
 static func boot(host: Node) -> void:
@@ -144,8 +146,9 @@ func _deliver(id: String, txn: String, count: int) -> void:
 				Profile.txns.erase(txn)
 				Profile.diamonds -= int(GEMS[id]) * count
 				return
-			notice.emit(Tr.t("+%d elmas hesabına eklendi!") % (int(GEMS[id]) * count))
+			bought.emit(Tr.t("+%d elmas hesabına eklendi!") % (int(GEMS[id]) * count))
 		elif id in PLUS:
+			_plus_paid = true
 			_sk.request("transactionCurrentEntitlements", {})
 	_sk.request("finishTransaction", {"transactionID": txn})
 
@@ -155,11 +158,11 @@ func _on_entitlements(list: Array) -> void:
 	var on := list.any(func(t): return String(t.get("productID", "")) in PLUS and not t.has("error") and not t.has("revocationDate"))
 	var was := Profile.plus
 	if on != was:
-		Profile.plus = on
-		Profile.save()
+		Profile.set_plus(on)
 		Ads.refresh()
 	if on and not was:
-		notice.emit("EmuLabs Plus açıldı, iyi oyunlar!")
+		(bought if _plus_paid else notice).emit("EmuLabs Plus açıldı, iyi oyunlar!")
+		_plus_paid = false
 	elif _restoring:
 		notice.emit("Üyeliğin etkin." if on else "Etkin üyelik bulunamadı.")
 	if _restoring:

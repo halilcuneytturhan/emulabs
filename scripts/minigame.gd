@@ -168,13 +168,14 @@ func _physics_process(delta: float) -> void:
 		Phase.INTRO:
 			if net and not _net_go:
 				phase_time = 0.0   # geri sayım herkes gelince başlar
-			var c := int((phase_time - 1.2) / 0.6)
-			if phase_time > 1.2 and c != _count_shown and c < 3:
+			var c := int(phase_time - 0.8)   # oyunun adı, sonra gerçek saniyeyle 3-2-1
+			if phase_time > 0.8 and c != _count_shown and c < 3:
 				_count_shown = c
 				hud.show_banner(str(3 - c))
 				Sfx.play("beep")
-			if phase_time > 3.0:
+			if phase_time > 3.8:
 				phase = Phase.PLAY
+				hud.hide_goal()
 				hud.show_banner("BAŞLA!", HUD.ACCENT)
 				Sfx.play("go")
 				hud.show_hint("")
@@ -482,7 +483,7 @@ func floor_label(text: String, pos: Vector3, color := Color.WHITE, size := 56) -
 ## Başın üstünde isim etiketi; oyuncunun kendisinde hep mavi "SEN" yazar.
 func name_tag(f: Fighter, color := Color.WHITE) -> Label3D:
 	if f.look.name == player_look.name:
-		return f.tag(Tr.t("SEN"), Fighter.ME_COLOR)
+		return Fighter.mark_me(f.tag(Tr.t("SEN"), Fighter.ME_COLOR))
 	return f.tag(f.look.name, color)
 
 

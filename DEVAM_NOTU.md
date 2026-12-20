@@ -9,6 +9,20 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-20)
 
+### Telefon testi düzeltmeleri, 3. tur (2026-12-20; telefonda HENÜZ denenmedi)
+- Satın alma: ortada küçük "Başarıyla satın alındı" kartı (`UI.bought`; mağaza, can doldurma, `Iap.bought` ile elmas paketi ve Plus). Eski yazı pencerenin içine
+  eklendiği için bütün ekranı kaplıyordu; mağazadan yazı gösterirken `_host_ui()` kullan.
+- Açılış: iOS açılış resmi ve Godot boot splash aynı dosya, `assets/launch.png` (tam ekran örgü zemin + logo, 2868x2048, Scale to Fill).
+- Reklam elması 50 → 20 (`Ads.FREE_GEMS`, günde 8; parti sonu `REWARD_OTHER` de aynı). Geri almak için tek sayı.
+- Oyuncunun üstünde yarı saydam ok (`Fighter.mark_me`), bütün oyunlarda; ekranda hep aynı boyda, duvar arkasından görünür. Pasta yığmanın kendi oku var.
+- Tanıtım ekranı 6 → 4 sn (son 3 sn sayım). Oyun içi "nasıl kazanılır" kartı yalnız 3-2-1 boyunca durur (`hud.hide_goal`); sayım artık gerçek 3 sn.
+- Futbol: kameraya yakın duvar alçak çizilir (`NEAR_H`), kale tavanı saydam; çarpışma aynı.
+- Oyun Seç 3 sütun büyük kart; mağaza sekmeleri büyük, yana kayar. Devamı varsa ok çıkar (`UI.MoreHint`).
+- **Plus ayrıcalıkları (kullanıcı onayladı):** her gün 50 elmas (`Profile.claim_plus`, ana sayfa açılınca), 8 can (`heart_cap`), altın ad (`Fighter.gild`, üst tabela),
+  altın ok, üyelere özel "Plus Tacı" (`shop.gd` `plustac`). Üyelik bitince hepsi kalkar (`Profile.set_plus`). Odadakilere `outfit.plus` işaretiyle gider. Hız avantajı bilerek yok.
+- **Reklam geliri ayarı:** bedava elmas günde 8 x 20, geçiş reklamı 2 tek oyunda bir ve en az 2 dk arayla (eskiden 3 oyun, 3 dk).
+- docs/ 1.2 oldu; **canlı siteye yayından önce konmalı** (Plus işareti odadakilere iletilir, eski metin bunun tersini yazıyor).
+
 ### Telefon testi düzeltmeleri, 2. tur (2026-12-20; telefonda HENÜZ denenmedi)
 - Sol sütun (`menu._left_button`): can, envanter, Plus, "REKLAM İZLE / +50 elmas" aynı boyda ve hizada.
 - Reklam teklifi: 3 oyun dönüşünde bir ana sayfada "Bedava elmas" penceresi (`Ads.offer_due`, `menu._offer_gems`); az önce tam ekran reklam çıktıysa,

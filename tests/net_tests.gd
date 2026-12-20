@@ -119,7 +119,7 @@ func _play(main, id: String, n: int) -> void:
 			for k in range(1, _nets.size()):
 				_nets[k].feed("p0", "bye", {})
 		# Herkesin kendi karakteri, başkasının ekranında aynı yerde mi?
-		if _frame % 30 == 0:
+		if _frame % 29 == 0:   # gol aralığı 30'un katı olunca hep yeniden doğuş anı ölçülüyordu
 			for a in _games.size():
 				if _gone.has(a) or not _games[a].has_method("_net_got"):
 					continue
