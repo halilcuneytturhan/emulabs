@@ -33,7 +33,7 @@ static var medals := {}           ## oyun id -> en iyi madalya (0 altın, 1 güm
 static var blocked: Array = []    ## engellenen oyuncu kimlikleri (adları gösterilmez)
 static var bot_level := 1         ## bot zorluğu: 0 kolay, 1 orta, 2 zor
 static var play_level := 1        ## o anki oyunda geçerli zorluk (online odalarda hep orta)
-static var hearts := HEARTS_MAX   ## can: botlara karşı bir oyun 1 can harcar
+static var hearts := HEARTS_MAX   ## can: her oyun, parti ya da oda maçı 1 can harcar
 static var hearts_at := 0.0       ## sıradaki canın dolmaya başladığı an (unix sn)
 static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse geri verilir
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
@@ -156,6 +156,11 @@ static func spend_heart(now := Time.get_unix_time_from_system()) -> bool:
 	_heart_due = true
 	save()
 	return true
+
+
+static func has_heart() -> bool:
+	tick_hearts()
+	return hearts > 0
 
 
 ## Süren oyun için can harcandı mı (yarıda çıkınca geri gelmez)?

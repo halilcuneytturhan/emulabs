@@ -16,6 +16,7 @@ const ACCENT := Color(1.0, 0.79, 0.3)
 const GOAL_SECS := 8.0   ## nasıl kazanılır kartı: 3 sn sayım + oyunun ilk 5 sn'si
 
 var stick: VirtualStick
+var look: LookPad          ## boş alanı sürükleyip etrafa bakma
 var live := false   ## ortak maç: pencere açılınca oyun durmaz (diğerleri oynuyor)
 var _root: Control
 var _p_hp: Hearts
@@ -244,6 +245,12 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_end_box.add_child(again)
 	_end_box.add_child(menu)
 	_root.add_child(_end_box)
+
+	# --- Etrafa bakma: her şeyin altında, düğmelere ve joystick'e karışmaz
+	look = LookPad.new()
+	look.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(look)
+	_root.move_child(look, 0)
 
 	# --- Dokunmatik kontroller
 	_controls = Control.new()
@@ -819,6 +826,39 @@ func toast(text: String) -> void:
 func show_end(visible_: bool) -> void:
 	_end_box.visible = visible_
 	_controls.visible = not visible_
+	look.release()
+	if visible_:
+		_offer_double()
+	elif is_instance_valid(_double):
+		_double.queue_free()
+
+
+## Madalya elmasını reklamla ikiye katlama (Plus üyesine reklamsız).
+var _double: Button
+
+
+func _offer_double() -> void:
+	var n := Medals.last_reward
+	if n <= 0 or not Ads.reward_ready():
+		return
+	var b := UI.button(Tr.t("2 KATI  ·  +%d") % n, UI.ORANGE, Color.WHITE, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", 34)
+	_double = b
+	_end_box.add_child(b)
+	b.pressed.connect(func():
+		b.disabled = true
+		Ads.reward(func(won: bool):
+			if won:
+				Medals.last_reward = 0
+				Profile.add_diamonds(n)
+			if not is_instance_valid(b):
+				return
+			if won:
+				Sfx.play("coin")
+				toast(Tr.t("+%d elmas kazandın!") % n)
+				refresh_shop()
+				b.queue_free()
+			else:
+				b.disabled = false))
 
 
 ## Yuvarlak avatar: takım renginde halka + karakter rengi + piksel yüz.
@@ -974,6 +1014,50 @@ class Hearts extends Control:
 				for p in pts:
 					p2.append(c + (p - c) * (1.0 + grow / 18.0))
 				draw_colored_polygon(p2, cc)
+
+
+## Boş ekranı yana sürükleyince kamera karakterin etrafında döner; bırakınca yerine gelir.
+class LookPad extends Control:
+	const FULL_TURN := 0.55     ## ekran genişliğinin bu kadarı yarım tur
+	var yaw := 0.0
+	var _touch := -2
+	var _idle := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func release() -> void:
+		_touch = -2
+
+	func held() -> bool:
+		return _touch != -2
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			if event.pressed and _touch < 0:
+				_touch = event.index
+			elif not event.pressed and event.index == _touch:
+				_touch = -2
+		elif event is InputEventScreenDrag:
+			if event.index == _touch:
+				_turn(event.relative.x)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and _touch == -2:
+				_touch = -1
+			elif not event.pressed and _touch == -1:
+				_touch = -2
+		elif event is InputEventMouseMotion and _touch == -1:
+			_turn(event.relative.x)
+
+	func _turn(dx: float) -> void:
+		yaw = wrapf(yaw - dx / maxf(size.x, 1.0) / FULL_TURN * PI, -PI, PI)
+
+	func _process(delta: float) -> void:
+		_idle = 0.0 if held() else _idle + delta
+		if _idle > 0.5 and yaw != 0.0:
+			yaw *= exp(-7.0 * delta)
+			if absf(yaw) < 0.005:
+				yaw = 0.0
 
 
 ## Sanal joystick: zeytin yeşili piksel çerçeve + altın top (dokunmatik + fare).

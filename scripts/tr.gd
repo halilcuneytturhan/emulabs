@@ -43,6 +43,26 @@ static func apply() -> void:
 
 
 const TEXTS := {
+	"REKLAM  ·  +%d": ["WATCH AD  ·  +%d", "ANUNCIO  ·  +%d"],
+	"oda sahibi ayrıldı": ["The host has left", "El anfitrión se fue"],
+	"Rastgele 3 oyun": ["3 random games", "3 juegos al azar"],
+	"Rakip bulundu! Oyun %d sn sonra başlıyor": ["Opponent found! Starting in %d s", "¡Rival encontrado! Empieza en %d s"],
+	"Rakip aranıyor...": ["Looking for opponents...", "Buscando rivales..."],
+	"Oyunu seç": ["Choose game", "Elegir juego"],
+	"Oda sahibi yeni odayı açıyor...": ["The host is opening a new room...", "El anfitrión abre otra sala..."],
+	"Oda sahibi oyunu seçiyor, birazdan başlıyor...": ["The host is choosing the game, starting soon...", "El anfitrión elige el juego, empieza pronto..."],
+	"Herkes hazırsa BAŞLAT!": ["Everyone ready? Press START!", "¿Todos listos? ¡Pulsa EMPEZAR!"],
+	"Canlı bağlantı kuruluyor...": ["Connecting live...", "Conectando en vivo..."],
+	"Bu oyun tam 2 kişilik": ["This game needs exactly 2 players", "Este juego es para 2 jugadores"],
+	"Bu oyun 2 ya da 4 kişilik": ["This game needs 2 or 4 players", "Este juego es para 2 o 4 jugadores"],
+	"Bağlantı koptu. Canın geri verildi.": ["Connection lost. Your heart was returned.", "Se perdió la conexión. Recuperaste tu corazón."],
+	"Arkadaşın katılınca burada görünür. İstersen bot ekle.": ["Your friend will appear here. You can also add a bot.", "Tu amigo aparecerá aquí. También puedes añadir un bot."],
+	"2 ya da 4 kişilik": ["2 or 4 players", "2 o 4 jugadores"],
+	"2 kişilik": ["2 players", "2 jugadores"],
+	"%d oyuncu aynı oyunda": ["%d players in the same game", "%d jugadores en el mismo juego"],
+	"BOT EKLE": ["ADD BOT", "AÑADIR BOT"],
+	"Her oyun, parti ya da online maç 1 can ister. Madalya kazanırsan, partide ilk ikiye girersen ya da iki kişilik maçı kazanırsan canın sende kalır. 15 dakikada bir can dolar.": ["Every game, party or online match takes 1 heart. Win a medal, finish in the top two of a party, or win a two-player match, and you keep it. A heart refills every 15 minutes.", "Cada juego, fiesta o partida online cuesta 1 corazón. Si ganas una medalla, quedas entre los dos primeros de la fiesta o ganas una partida de dos, lo conservas. Se recupera uno cada 15 minutos."],
+	"2 KATI  ·  +%d": ["DOUBLE  ·  +%d", "DOBLE  ·  +%d"],
 	# --- Can sistemi
 	"REKLAM İZLE  ·  1 CAN": ["WATCH AD  ·  1 HEART", "VER ANUNCIO  ·  1 CORAZÓN"],
 	"1 CAN AL": ["GET 1 HEART", "OBTENER 1 CORAZÓN"],
@@ -54,8 +74,6 @@ const TEXTS := {
 	"Sıradaki can: %s": ["Next heart: %s", "Próximo corazón: %s"],
 	"1 can gitti": ["1 heart lost", "Pierdes 1 corazón"],
 	"Canın sende kaldı": ["You keep your heart", "Conservas tu corazón"],
-	"Botlara karşı her oyun 1 can ister. Madalya kazanırsan ya da partide ilk ikiye girersen canın sende kalır. 15 dakikada bir can dolar.": ["Each game versus bots takes 1 heart. Win a medal, or finish in the top two of a party, and you keep it. A heart refills every 15 minutes.", "Cada juego contra bots cuesta 1 corazón. Si ganas una medalla o quedas entre los dos primeros de la fiesta, lo conservas. Se recupera uno cada 15 minutos."],
-	"Online ve Arkadaşlarla can harcamaz.": ["Online and Friends don't use hearts.", "Online y Amigos no gastan corazones."],
 	"HEPSİNİ DOLDUR  ·  %d": ["REFILL ALL  ·  %d", "LLENAR TODO  ·  %d"],
 	# --- Bot seçimi, oynama şekli, elmas penceresi, oyun içi tabela
 	"Online": ["Online", "Online"],
@@ -273,7 +291,6 @@ const TEXTS := {
 	"RAUNT %d/%d": ["ROUND %d/%d", "RONDA %d/%d"],
 	"● RAUNT %d/%d": ["● ROUND %d/%d", "● RONDA %d/%d"],
 	"TUR %d": ["ROUND %d", "RONDA %d"],
-	"TUR %d / 3": ["ROUND %d / 3", "RONDA %d / 3"],
 	"TUR 1 / 3": ["ROUND 1 / 3", "RONDA 1 / 3"],
 	"TUR %d / %d": ["ROUND %d / %d", "RONDA %d / %d"],
 	"HEDEF %d": ["GOAL %d", "META %d"],

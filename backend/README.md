@@ -27,7 +27,7 @@ veritabanındaki RLS kuralları ve fonksiyonlardadır: tablolara doğrudan yazı
 |---|---|
 | ONLINE | `quick_match`: bekleyen odaya girer, yoksa oda açar. Oda sahibi dolunca ya da 10 sn sonra başlatır. |
 | ARKADAŞLARLA | `create_room` 5 harfli kod üretir, `join_room` ile katılınır. Sahibi BAŞLAT der. |
-| Parti | Sunucu 3 oyunu seçer (`start_room`); herkes **aynı 3 oyunu** oynar. Sonuç `submit_result` ile gönderilir, sıralama galibiyet sayısı, eşitlikte toplam süre ile belirlenir. |
+| Parti | Sunucu 3 oyunu seçer (`start_room`); odadakiler canlı kanaldan (Realtime Broadcast, `scripts/net.gd`) **aynı maçı birlikte** oynar; liste oyunu ve bot sayısını taşır (`futbol_bb`, boş yer `tek`). Sonuç `submit_result` ile gönderilir, sıralama galibiyet sayısı, eşitlikte toplam süre ile belirlenir. |
 | Klan | `create_clan`, `join_clan` (6 harfli kod), `my_clan`, `leave_clan`. Üyeler ve klan kupası sunucudan gelir. |
 | Liderlik | `leaderboard`: en çok kupası olan 20 oyuncu. |
 

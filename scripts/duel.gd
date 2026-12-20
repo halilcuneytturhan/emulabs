@@ -416,10 +416,12 @@ func _player_move() -> Vector3:
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		v.x -= 1
 	v = v.limit_length(1.0)
-	var fwd := -cam.global_basis.z
+	# Etrafa bakarken karakter gittiği yöne gitmeye devam eder
+	var face := cam.global_basis.rotated(Vector3.UP, -hud.look.yaw)
+	var fwd := -face.z
 	fwd.y = 0
 	fwd = fwd.normalized()
-	var right := cam.global_basis.x
+	var right := face.x
 	right.y = 0
 	right = right.normalized()
 	return right * v.x + fwd * v.y
@@ -843,6 +845,9 @@ func _burst(at: Vector3, color: Color, amount: int) -> void:
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
+var _cam_pos := Vector3.ZERO   ## etrafa bakma eklenmeden kameranın yeri
+
+
 func _update_camera(delta: float, snap: bool) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(enemy):
 		return
@@ -857,19 +862,19 @@ func _update_camera(delta: float, snap: bool) -> void:
 			_cam_dir = _cam_dir.lerp(mv.normalized(), minf(1.0, delta * 1.5)).normalized()
 		dir = _cam_dir
 	elif dir.length() < 0.5:
-		dir = -cam.global_basis.z
-		dir.y = 0
+		dir = _cam_dir
 	dir = dir.normalized()
 	_cam_dir = dir
 	var side := dir.cross(Vector3.UP)
 	var target := p - dir * 6.0 + Vector3.UP * 4.0 - side * 2.2
 	var k: float = 1.0 if snap else minf(1.0, delta * 3.5)
-	cam.global_position = cam.global_position.lerp(target, k)
+	_cam_pos = _cam_pos.lerp(target, k)
+	cam.global_position = p + (_cam_pos - p).rotated(Vector3.UP, hud.look.yaw)
 	var look := (p.lerp(e, 0.6) if p.distance_to(e) < 12.0 else p + dir * 4.0) + Vector3.UP * 0.3
 	if _pop_focus > 0.0 and is_instance_valid(_pop_at_node):
 		_pop_focus -= delta
 		look = look.lerp(_pop_at, 0.8)
-	cam.look_at(look, Vector3.UP)
+	cam.look_at(p + (look - p).rotated(Vector3.UP, hud.look.yaw), Vector3.UP)
 	if _shake_amt > 0.01:
 		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
 		_shake_amt = maxf(0.0, _shake_amt - delta * 2.5)

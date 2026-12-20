@@ -14,4 +14,5 @@ else
   "$GODOT" --headless --script res://tests/run_tests.gd
   "$GODOT" --headless --fixed-fps 60 --script res://tests/physics_tests.gd
   "$GODOT" --headless --script res://tests/run_ui.gd
+  NET_N=2 NET_ONLY=futbol,mizrak,ponpon "$GODOT" --headless --fixed-fps 60 --script res://tests/net_tests.gd
 fi

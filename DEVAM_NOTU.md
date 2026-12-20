@@ -9,37 +9,22 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-20)
 
-### YARIM KALAN İŞ: ortak online maç (önce bunu bitir)
+### Ortak online maç (2026-12-20, bitti; telefonda ve gerçek sunucuda HENÜZ denenmedi)
 
-Kullanıcının isteği (2026-12-19): arkadaşıyla online girince ikisi ayrı oyunda kalıyor. Sebep: bugüne kadar online'da her
-telefon aynı oyunları **tek başına botlarla** oynuyordu, yalnız sonuçlar karşılaştırılıyordu. Ortak maçın altyapısı yazıldı
-ama **odaya henüz bağlanmadı**: `main.gd` ve `lobby.gd` hâlâ eski akışta, yani telefonda online bugün de eskisi gibi çalışır.
+Odadaki herkes aynı maçı canlı oynar. Parçalar: `net.gd` (kanal, Supabase Realtime Broadcast; ücretsiz plan saniyede 100, ayda 2 milyon
+mesaj), `net_match.gd` (kadro, parti puanı), `minigame.gd`/`duel.gd` "Ortak maç" bölümleri, `main.gd` `_start_match`/`_show_results_match`.
+Herkes kendi karakterini yollar; oda sahibinin telefonu ("baş") botları, topu, puanı ve bitişi yönetir. İtmelerde `fighter.shove` kullan.
+- Lobi: oyunu ve botları oda sahibi seçer (rastgele 3 ya da tek oyun, BOT EKLE / çarpı). Online'da tek başına başlamaz; rakip gelince 20 sn.
+  Arkadaş odasında "tekrar" aynı kişileri yeni odaya taşır (`Net.hand_over`).
+- Can: online ve arkadaş maçı da 1 can ister (maç başlarken). İki kişilikte kazanan, kalabalıkta ilk iki canını korur; bağlantı koparsa geri gelir.
+- Etrafa bakma: boş ekranı yana sürükle (`HUD.LookPad`), bırakınca döner; karakter yönünü korur.
+- Reklam: ana sayfada elmas düğmesi (mağazayla aynı günlük hak), tek oyun sonunda madalya elmasını 2 katına çıkarma (`hud._offer_double`).
+- Futbolda golden sonra oyunu donduran hata çözüldü: silinen karakter sözlükte anahtar kalınca dolaşma sonsuz döngüye giriyordu.
+- Denendi: 18 oyun 2 ve 4 kişiyle aynı sonuç (`tests/net_tests.gd`); iki ayrı oyun sahte sunucuyla oda kur, katıl, oyna, tekrar.
+- Telefon denemesi için iki telefonda da yeni build olmalı. Bağlanmazsa Supabase Realtime ayarında herkese açık kanal izni açık mı bak.
 
-**Yazıldı (botlara karşı testler temiz; ortak oynama HİÇ denenmedi):**
-- `scripts/net.gd` (`Net`): odanın canlı kanalı, Supabase Realtime Broadcast (WebSocket). Sunucuda yeni tablo/işlev gerekmez.
-  Ücretsiz plan: saniyede 100, ayda 2 milyon mesaj, 200 eş zamanlı bağlantı. `Net.encode/decode`: oyun listesi + bot sayısı
-  `start_room`'un `games` alanında taşınır (`futbol_bb` = 2 bot, `tek` = boş yer), şema değişmez.
-- `scripts/net_match.gd` (`NetMatch`): kadro, sıralar, parti puanı. Herkes kendi karakterini oynatır ve saniyede 10 kez yollar;
-  oda sahibinin telefonu ("baş") botları, topu, puanı ve bitişi yönetir. 0. sıra her telefonda o telefonun sahibidir, `seat(i)`
-  herkeste aynı sıradır. Takımlı oyunlarda karşı takım sahayı 180 derece dönük görür (`turn`).
-- `fighter.gd`: `set_puppet`, `net_feed`, `shove`, `velocity`. Yeni itmelerde `torso.apply_central_impulse` yerine `shove` kullan.
-- `minigame.gd` "Ortak maç" bölümü (`_net_world/_net_apply/_net_own/_net_over/_net_scores`), 15 oyun ve `duel.gd` buna bağlandı.
-  Oyuna `game.net = match` verilince ortak maç olur, `net == null` ise eski tek telefon oyunu. `MiniGames.fits(id, kişi)`.
-
-**Kalan adımlar:**
-1. Tek bilgisayarda iki oyun örneğiyle deneme testi: 18 oyun, 2 ve 4 kişi, biri ayrılınca, aynı sonuç iki tarafta da çıkıyor mu.
-2. `main.gd`: oda başlayınca `Net.open` + `NetMatch.build`, `send/linked` bağla, her turda `start_round(i, takımlı mı)`, oyuna `net` ver,
-   tur sayısı = oyun sayısı, oyun bitince `add_points`, kürsü `standing()` ile; `net.broken` ise can geri + menü; yalnız kalınca partiyi bitir.
-3. Lobi: oda sahibi **oyunu seçsin** (rastgele 3 oyun ya da tek oyun); arkadaş odasında bot yalnız **"bot ekle"** ile gelsin, "Bot oynar" yazısı
-   kalksın; kendiliğinden rastgele başlamasın. Online'da tek kişiyken başlamasın, yalnız bekleyenler daha eski odaya geçsin.
-   Maç sonunda aynı kişilerle tekrar (`Net.next_code`). `tests/run_ui.gd` `_lobby` testi buna göre güncellenecek.
-4. Ekranı sürükleyip arkaya bakma (bütün modlar, düello dahil).
-5. Can: online ve arkadaşlarla oyun da 1 can harcasın; metinler ve çeviriler (`menu._open_hearts`, `tr.gd`).
-6. Ana sayfaya "reklam izle, elmas kazan" düğmesi (mağazadaki gibi, `Ads.take_free`) + reklamla ödülü 2 katına çıkarma.
-7. Anahtar gerektiren canlı deneme: iki telefonda da yeni build olmalı, Supabase Realtime herkese açık kanala izin vermeli (varsayılan açık).
-
-**Bu istekten biten:** Pasta Yığma'da titreme (vinç ve kamera yumuşatılmış yüksekliği izler, sallanan blok katı düşürmez); kendi kulen
-ortada, altında sarı halka, üstünde SEN oku. Görüntüsü ve telefondaki hali henüz kontrol edilmedi.
+**Açık iş, canlı mesaj sınırı (ücretsiz çözülecek, kullanıcı para ödemek istemiyor):** Supabase ücretsiz plan bütün uygulama için saniyede 100, ayda
+2 milyon mesaj; ulaşan mesaj da aylık kullanıma sayılır (iki kişilik maç ~36/sn, ayda ~15 saat). Seçenekler: mesajı seyreltmek, telefonların doğrudan bağlanması.
 
 **Sıradaki adım:** Codemagic'ten main'in build'i alınıp telefonda şunlar denenecek (hiçbiri henüz telefonda görülmedi):
 1. Online: oyuncu kartları ve geri sayım çıkıyor mu? Kullanıcı eski build'de "hiçbir şey çıkmıyor" dedi, sebebi bilinmiyor.

@@ -213,7 +213,7 @@ func _net_scores() -> Array:
 func _tick(delta: float) -> void:
 	spin_decor(delta)
 	_t += delta
-	for f in _dash_cd:
+	for f in _dash_cd.keys():
 		_dash_cd[f] = maxf(0.0, _dash_cd[f] - delta)
 	# Kalkan: yerdeyse döner, birindeyse başının üstünde
 	if holder:

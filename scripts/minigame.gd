@@ -37,7 +37,7 @@ var _net_go := false         ## herkes sahneye geldi, geri sayım başlasın
 var _net_wait := 0.0
 var _net_ready := {}
 var _net_final: Array = []   ## maç bitti: ortak sıraya göre puanlar
-var _net_rows: Array = []    ## son bilinen karakterler (yeniden doğanı fark etmek için)
+var _net_rows: Array = []    ## son bilinen karakterlerin kimliği (yeniden doğanı fark etmek için)
 var _tie_wins := false       ## birincilik paylaşılınca hepsi kazanır (hayatta kalma oyunları)
 var _drops := false          ## elenen karakter boşluğa düşer, sahneden silinir
 
@@ -242,9 +242,11 @@ func player_move() -> Vector3:
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		v.x -= 1
 	v = v.limit_length(1.0)
-	var fwd := -cam.global_basis.z
+	# Etrafa bakarken karakter gittiği yöne gitmeye devam eder
+	var face := cam.global_basis.rotated(Vector3.UP, -hud.look.yaw)
+	var fwd := -face.z
 	fwd.y = 0
-	var right := cam.global_basis.x
+	var right := face.x
 	right.y = 0
 	return right.normalized() * v.x + fwd.normalized() * v.y
 
@@ -262,11 +264,21 @@ func shake(a: float) -> void:
 	_shake_amt = maxf(_shake_amt, a)
 
 
+var _cam_pos := Vector3.ZERO   ## etrafa bakma eklenmeden kameranın yeri
+
+
 func _update_camera(delta: float, snap: bool) -> void:
 	var t := _camera_target()
 	var k: float = 1.0 if snap else minf(1.0, delta * 3.0)
-	cam.global_position = cam.global_position.lerp(t + _camera_offset(), k)
-	cam.look_at(t + Vector3.UP * 0.5, Vector3.UP)
+	_cam_pos = _cam_pos.lerp(t + _camera_offset(), k)
+	var look := t + Vector3.UP * 0.5
+	cam.global_position = _cam_pos
+	if hud.look.yaw != 0.0:
+		var all := _net_bodies()
+		var c: Vector3 = all[0].center() if not all.is_empty() and is_instance_valid(all[0]) else t
+		cam.global_position = c + (_cam_pos - c).rotated(Vector3.UP, hud.look.yaw)
+		look = c + (look - c).rotated(Vector3.UP, hud.look.yaw)
+	cam.look_at(look, Vector3.UP)
 	if _shake_amt > 0.01:
 		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
 		_shake_amt = maxf(0.0, _shake_amt - delta * 2.5)
@@ -524,14 +536,14 @@ func _by_slot(list: Array) -> Array:
 func _net_adopt() -> void:
 	var all := _net_bodies()
 	while _net_rows.size() < all.size():
-		_net_rows.append(null)
+		_net_rows.append(0)
 	for i in all.size():
 		var f = all[i]
-		if not is_instance_valid(f) or f == _net_rows[i]:
+		if not is_instance_valid(f) or f.get_instance_id() == _net_rows[i]:
 			continue
-		if _net_rows[i] != null and is_boss():
+		if _net_rows[i] != 0 and is_boss():
 			net.gens[seat(i)] = int(net.gens.get(seat(i), 0)) + 1
-		_net_rows[i] = f
+		_net_rows[i] = f.get_instance_id()
 		f.set_puppet(not net.mine(i))
 		f.shoved.connect(func(imp: Vector3, secs: float):
 			net.say("imp", {"r": seat(i), "v": net.v_out(imp), "s": secs}))
@@ -567,7 +579,9 @@ func _net_frame(delta: float) -> void:
 			m["t"] = snappedf(time_left, 0.01)
 			m["h"] = _net_health(all)
 			if get("_out") is Array:
-				m["o"] = (get("_out") as Array).map(func(f): return seat(all.find(f)))
+				var plain := []   # silinmiş karakter türlü listede aranamaz
+				plain.assign(all)
+				m["o"] = (get("_out") as Array).map(func(f): return seat(plain.find(f)))
 			m["w"] = _net_world()
 			if not _net_final.is_empty():
 				m["e"] = _net_final
@@ -722,7 +736,7 @@ func _net_gone(r: int) -> void:
 	net.roster[r].bot = true
 	var left := range(net.roster.size()).filter(func(k): return not net.is_bot(k))
 	if left.size() == 1 and net.roster.size() == 2:
-		_net_final = [1]
+		_net_final = range(net.roster.size()).map(func(k): return 1 if k == net.me else 0)
 		_net_rank(1)
 		end_game(true, "RAKİP AYRILDI, KAZANDIN!")
 		return

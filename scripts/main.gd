@@ -31,6 +31,8 @@ var _party_i := 0
 var _party_results: Array = []
 var _party_mode := "bots"
 var _room: Dictionary = {}   ## online oda (boşsa çevrim dışı parti)
+var _match: NetMatch = null  ## ortak oynanan maç (net_match.gd)
+var _games: Array = []       ## odanın oynayacağı oyunlar
 var _party_time := 0.0       ## partide harcanan toplam süre (sıralamada eşitlik bozucu)
 var _game_t0 := 0
 const SPLASH := preload("res://scripts/splash.gd")
@@ -135,6 +137,8 @@ func show_menu() -> void:
 func _show_shop() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	if _match:
+		_leave_match()
 	show_menu()
 	current._open_shop.call_deferred("emote")
 
@@ -143,9 +147,12 @@ func _on_play(look_index: int, id: String) -> void:
 	_look = look_index
 	if id.begins_with("lobby"):
 		var parts := id.split(":")
+		# Online ve arkadaş odası da 1 can ister; can maç başlarken alınır
+		if shot_dir == "" and not Profile.has_heart():
+			_no_heart()
+			return
 		_show_lobby(parts[1] if parts.size() > 1 else "online", parts[2] if parts.size() > 2 else "")
 		return
-	# Botlara karşı oyun 1 can harcar; online ve arkadaş odaları harcamaz
 	if not _pay_heart():
 		return
 	if id.begins_with("party"):
@@ -164,10 +171,14 @@ func _on_play(look_index: int, id: String) -> void:
 func _pay_heart() -> bool:
 	if shot_dir != "" or Profile.spend_heart():
 		return true
+	_no_heart()
+	return false
+
+
+func _no_heart() -> void:
 	if current == null or not current.has_method("_open_hearts"):
 		show_menu()
 	current._open_hearts.call_deferred()
-	return false
 
 
 func _replay(look_index: int, id: String, autopilot: bool, party: bool) -> void:
@@ -178,19 +189,28 @@ func _replay(look_index: int, id: String, autopilot: bool, party: bool) -> void:
 
 func _show_lobby(kind: String, code := "") -> void:
 	Sfx.music(true)
-	_room = {}
 	var l := LOBBY.new()
+	if _match:
+		l.old_host = str(_match.roster[_match.boss].id)
+	_room = {}
+	_match = null
 	l.kind = kind
 	l.join_code = code
-	l.back.connect(show_menu)
+	l.back.connect(func():
+		Net.close()
+		show_menu())
 	l.start_match.connect(_on_room_start)
-	l.play_bots.connect(func(): _on_play(_look, "party:bots"))
+	l.play_bots.connect(func():
+		Net.close()
+		_on_play(_look, "party:bots"))
 	_swap(l)
 
 
 func _on_room_start(room: Dictionary) -> void:
-	Profile.settle_heart(false)   # yarıda bırakılan bot oyununun canı online maça taşınmasın
+	Profile.settle_heart(false)   # yarıda bırakılan oyunun canı bu maça taşınmasın
+	Profile.spend_heart()
 	_room = room
+	_start_match(room)
 	_party_mode = "online" if room.get("mode", "") == "online" else "friends"
 	_party = []
 	_party_i = 0
@@ -199,26 +219,55 @@ func _on_room_start(room: Dictionary) -> void:
 	_next_party_game()
 
 
+## Odadakileri ve eklenen botları tek maça bağlar; herkes aynı oyunu canlı oynar.
+func _start_match(room: Dictionary) -> void:
+	var plan := Net.decode(room.get("games", []))
+	_games = plan.games
+	if _games.is_empty():
+		_games = ["karolar"]
+	var net := Net.open(str(room.id))
+	var outfits := {}
+	for id in net.people:
+		outfits[id] = net.people[id].outfit
+	_match = NetMatch.build(room, plan.bots, outfits)
+	_match.send = net.say
+	_match.linked = func() -> bool: return Net.inst != null and Net.inst.joined
+	net.got.connect(_match.feed)
+
+
+func _rounds() -> int:
+	return _games.size() if _match else 3
+
+
 func _next_party_game() -> void:
 	Sfx.music(true)
-	if _party_i >= 3:
+	if _match:
+		# Odada tek başına kaldıysan parti orada biter
+		var alone: bool = _party_i > 0 and _match.humans() < 2 and (_room.get("players", []) as Array).size() > 1
+		if _match.broken or alone:
+			_party_i = _rounds()
+	if _party_i >= _rounds():
 		_show_results()
 		return
+	if _match:
+		_match.start_round(_party_i, MiniGames.TEAM_MODES.has(_games[_party_i]))
+		if _games.size() == 1:   # oda sahibi oyunu seçti: rulet dönmez
+			_party.append(_games[0])
+			_show_intro(_games[0])
+			return
 	# Her turdan önce rulet döner ve bir oyunda durur.
 	var r := ROULETTE.new()
 	r.round_i = _party_i
-	r.round_n = 3
+	r.round_n = _rounds()
 	r.mode_title = PARTY_MODES[_party_mode][0]
 	r.mode_icon = PARTY_MODES[_party_mode][1]
 	r.exclude = _party.duplicate()
 	for i in _party.size():
 		r.history.append({"id": _party[i], "won": _party_results[i] if i < _party_results.size() else false})
 	r.autopilot = false
-	if not _room.is_empty():
-		r.note = Tr.t("%d oyuncu aynı 3 oyunu oynuyor · sonuçlar sonda karşılaştırılır") % (_room.get("players", []) as Array).size()
-	var games: Array = _room.get("games", [])
-	if not games.is_empty() and _party_i < games.size():
-		r.forced = games[_party_i]
+	if _match:
+		r.note = Tr.t("%d oyuncu aynı oyunda") % _match.humans()
+		r.forced = _games[_party_i]
 	r.done.connect(func(gid: String):
 		_party.append(gid)
 		_show_intro(gid))
@@ -232,7 +281,9 @@ const INTRO_SCREEN := preload("res://scripts/game_intro.gd")
 func _show_intro(gid: String) -> void:
 	var it := INTRO_SCREEN.new()
 	it.game_id = gid
-	it.round_text = Tr.t("TUR %d / 3") % (_party_i + 1)
+	it.round_text = Tr.t("TUR %d / %d") % [_party_i + 1, _rounds()]
+	if _match:
+		it.player_count = _match.roster.size()
 	it.wait_time = 6.0
 	it.done.connect(func(): start_game(_look, gid, shot_dir != "", true))
 	_swap(it)
@@ -242,6 +293,15 @@ func _on_finished(won: bool) -> void:
 	_party_time += (Time.get_ticks_msec() - _game_t0) / 1000.0
 	_party_results.append(won)
 	_party_i += 1
+	if _match:
+		if _match.broken:
+			# Bağlantı koptu: can geri gelir, menüye dönülür
+			Profile.settle_heart(true)
+			_leave_match()
+			show_menu()
+			UI.toast(current._ui, "Bağlantı koptu. Canın geri verildi.")
+			return
+		_match.add_points(current._net_final)
 	_next_party_game()
 
 
@@ -252,16 +312,19 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	_game_t0 = Time.get_ticks_msec()
 	if not party:
 		Ads.single_started()
-	# Online ve arkadaş odalarında herkes aynı (orta) botlarla oynar
-	Profile.play_level = Profile.bot_level if _room.is_empty() or not party else 1
+	# Odaya eklenen botlar orta seviyededir
+	Profile.play_level = Profile.bot_level if _match == null or not party else 1
 	if MiniGames.DUEL_MODES.has(id):
-		start_duel(look_index, id, autopilot)
-		current.party = party
+		start_duel(look_index, id, autopilot, party)
 		current.finished.connect(_on_finished)
 		return
 	var g = GAMES[id].new()
 	g.player_look = Plush.player_look(look_index)
 	g.rival_look = _rival(look_index)
+	if party and _match:
+		g.net = _match
+		g.player_look = _match.looks()[0]
+		g.rival_look = _match.looks()[1]
 	g.autopilot = autopilot
 	g.game_id = id
 	g.party = party
@@ -270,12 +333,20 @@ func start_game(look_index: int, id: String, autopilot := false, party := false)
 	g.finished.connect(_on_finished)
 	g.replay.connect(func(): _replay(look_index, id, autopilot, party))
 	_swap(g)
-	if party:
-		g.hud.toast(Tr.t("TUR %d / 3") % (_party_i + 1))
+	if party and _rounds() > 1:
+		g.hud.toast(Tr.t("TUR %d / %d") % [_party_i + 1, _rounds()])
+
+
+func _leave_match() -> void:
+	Net.close()
+	_match = null
+	_room = {}
 
 
 ## Oyundan menüye dönüş. Tek oyunlarda her 3 oyunda bir geçiş reklamı; partiden erken çıkışta yok.
 func _leave_game(party: bool) -> void:
+	if _match:
+		_leave_match()
 	if not party and Ads.single_done():
 		Ads.between(show_menu)
 	else:
@@ -284,13 +355,6 @@ func _leave_game(party: bool) -> void:
 
 ## Rakip: yalnızca oyuncunun açtığı karakterlerden, kendisi hariç.
 func _pick_other(look_index: int) -> Dictionary:
-	# Online odada rakip, odadaki gerçek bir oyuncunun karakteri olur
-	var humans: Array = []
-	for p in _room.get("players", []):
-		if p.get("id", "") != Online.uid():
-			humans.append(Plush.LOOKS[clampi(int(p.get("look", 0)), 0, Plush.LOOKS.size() - 1)])
-	if not humans.is_empty():
-		return humans.pick_random()
 	var me: String = Plush.LOOKS[look_index].name
 	var pool: Array = Plush.unlocked_looks().filter(func(l): return l.name != me)
 	return pool.pick_random() if not pool.is_empty() else Plush.LOOKS[look_index]
@@ -305,8 +369,8 @@ const WINNER := preload("res://scripts/winner.gd")
 
 ## Parti sonu: birinci olan peluş kürsüde dans eder.
 func _show_results() -> void:
-	if not _room.is_empty():
-		_show_results_online()
+	if _match:
+		_show_results_match()
 		return
 	var wins := _party_results.count(true)
 	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
@@ -322,56 +386,20 @@ func _show_results() -> void:
 	_present_winner(podium, place)
 
 
-## Online: sonucu gönder, herkesin bitirmesini bekle (en çok 12 sn), gerçek sıralamayı göster.
-func _show_results_online() -> void:
-	var layer := Node.new()
-	_swap(layer)
-	var cl := CanvasLayer.new()
-	layer.add_child(cl)
-	cl.add_child(UI.background())
-	var wait := UI.label("Sonuçlar bekleniyor...", 48, UI.NAVY, false)
-	wait.set_anchors_preset(Control.PRESET_CENTER)
-	wait.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	wait.grow_vertical = Control.GROW_DIRECTION_BOTH
-	cl.add_child(wait)
+## Ortak maçın kürsüsü: herkes aynı puanları gördüğü için beklemeden gösterilir.
+func _show_results_match() -> void:
+	var list := _match.standing()
+	var place := _match.place()
+	var podium: Array = list.slice(0, 3).map(func(r): return _match.roster[r].look)
+	if not list.slice(0, 3).has(_match.me):
+		podium[2] = _match.roster[_match.me].look
+	while podium.size() < 3:
+		podium.append({})
+	# Kazanan canını korur; 3-4 kişilik odada ikinci de korur
+	Profile.settle_heart(place == 1 or (place == 2 and list.size() > 2))
 	var wins := _party_results.count(true)
-	var r: Dictionary = await Online.inst.call_rpc("submit_result", {"p_room": _room.id, "p_wins": wins, "p_time": _party_time})
-	var state: Dictionary = r.data if r.ok and r.data is Dictionary else {}
-	for i in 12:
-		if state.get("status", "") == "done":
-			break
-		await _wait(1.0)
-		var s: Dictionary = await Online.inst.call_rpc("room_state", {"p_room": _room.id})
-		if s.ok and s.data is Dictionary:
-			state = s.data
-	if not is_instance_valid(layer) or current != layer:
-		return
-	var players: Array = (state.get("players", []) as Array).duplicate()
-	# Bitirmeyenler sona; sonra çok galibiyet, sonra kısa süre
-	players.sort_custom(func(a, b):
-		if a.finished != b.finished:
-			return a.finished
-		if a.wins != b.wins:
-			return a.wins > b.wins
-		return a.time < b.time)
-	var podium: Array = []
-	var rank := 3
-	for i in players.size():
-		var p: Dictionary = players[i]
-		var look: Dictionary = Plush.LOOKS[clampi(int(p.look), 0, Plush.LOOKS.size() - 1)]
-		if p.id == Online.uid():
-			rank = i + 1
-			look = Plush.player_look(_look)
-		if podium.size() < 3:
-			podium.append(look)
-	var me_look: Dictionary = Plush.player_look(_look)
-	if rank > 3:
-		podium[2] = me_look
-	var filler: Array = Plush.unlocked_looks().filter(func(l): return l.name != me_look.name and not podium.any(func(x): return x.name == l.name))
-	filler.shuffle()
-	while podium.size() < 3 and not filler.is_empty():
-		podium.append(filler.pop_back())
-	_present_winner(podium, mini(rank, 3))
+	_present_winner(podium, mini(place, 3))
+	await Online.inst.call_rpc("submit_result", {"p_room": _room.id, "p_wins": wins, "p_time": _party_time})
 	Online.inst.sync_profile()
 
 
@@ -391,24 +419,30 @@ func _present_winner(podium: Array, place: int) -> void:
 			Ads.between(then)
 		else:
 			then.call()
-	if _room.is_empty():
+	if _match == null:
 		w.again.connect(leave.bind(func(): _on_play(_look, "party:" + _party_mode)), CONNECT_ONE_SHOT)
 	else:
-		# Online: yeniden oynamak için lobiye dön (eski oda bitti)
-		w.again.connect(leave.bind(func(): _show_lobby("online" if _party_mode == "online" else "create")), CONNECT_ONE_SHOT)
+		# Arkadaşlarla: aynı kişiler yeni odada buluşur; online: yeni rakip aranır
+		var kind := "online" if _party_mode == "online" else ("host_again" if _match.is_boss() else "guest_again")
+		w.again.connect(leave.bind(func(): _on_play(_look, "lobby:" + kind)), CONNECT_ONE_SHOT)
 	w.to_menu.connect(leave.bind(func():
-		_room = {}
+		_leave_match()
 		show_menu()), CONNECT_ONE_SHOT)
 	_swap(w)
 
 
-func start_duel(look_index: int, mode_id := "mizrak", autopilot := false) -> void:
+func start_duel(look_index: int, mode_id := "mizrak", autopilot := false, party := false) -> void:
 	var d := DUEL.new()
+	d.party = party
 	d.mode = mode_id
 	d.player_look = Plush.player_look(look_index)
 	d.enemy_look = _pick_other(look_index)
+	if party and _match:
+		d.net = _match
+		d.player_look = _match.looks()[0]
+		d.enemy_look = _match.looks()[1]
 	d.autopilot = autopilot
-	d.exit_to_menu.connect(func(): _leave_game(d.party))
+	d.exit_to_menu.connect(func(): _leave_game(party))
 	d.exit_to_shop.connect(_show_shop)
 	_swap(d)
 	d.replay.connect(func(): _replay(look_index, mode_id, autopilot, false))
@@ -567,9 +601,6 @@ func _run_shots() -> void:
 		return
 	if shot_mode == "polish":
 		await _polish()
-		return
-	if shot_mode == "online":
-		await _online_test()
 		return
 	if shot_mode == "smoke":
 		await _smoke()
@@ -820,30 +851,6 @@ func _balance() -> void:
 	Profile.diamonds = saved_d
 	Profile.save()
 	get_tree().quit(0)
-
-
-## Geliştirici aracı: yerel sahte sunucuya karşı lobi -> parti -> sonuç akışı.
-func _online_test() -> void:
-	print("ONLINE enabled=", Online.enabled())
-	_show_lobby("online")
-	await _wait(5.0)
-	await _capture("o1_lobby")
-	var waited := 0.0
-	while _room.is_empty() and waited < 40.0:
-		await _wait(0.5)
-		waited += 0.5
-	print("ONLINE room games=", _room.get("games", []), " players=", (_room.get("players", []) as Array).size())
-	await _wait(2.5)
-	await _capture("o2_roulette")
-	_party = (_room.get("games", []) as Array).duplicate()
-	_party_results = [true, true, false]
-	_party_i = 3
-	_party_time = 61.5
-	_show_results()
-	await _wait(9.0)
-	await _capture("o3_results")
-	print("ONLINE DONE")
-	get_tree().quit()
 
 
 ## Geliştirici aracı: klan amblemi, geri sayım/BAŞLA efektleri ve şampiyon ekranı.

@@ -31,7 +31,8 @@ func _ready() -> void:
 	_stage()
 	_dancer = _make_plush(champion, Vector3(0, 3.05, 0), true)
 	_fans.append(_make_plush(second, Vector3(-3.0, 2.05, 0.4), false))
-	_fans.append(_make_plush(third, Vector3(3.0, 1.45, 0.4), false))
+	if not third.is_empty():   # iki kişilik maçta üçüncü yok
+		_fans.append(_make_plush(third, Vector3(3.0, 1.45, 0.4), false))
 	_confetti()
 	_cam = Camera3D.new()
 	_cam.fov = 45

@@ -85,7 +85,7 @@ func looks() -> Array:
 
 
 func say(ev: String, d := {}) -> void:
-	d["n"] = round_i
+	d["#"] = round_i
 	if send.is_valid():
 		send.call(ev, d)
 
@@ -96,7 +96,7 @@ func feed(id: String, ev: String, d: Dictionary) -> void:
 			seen[r] = Net.now()
 			if ev == "bye":
 				left[r] = true
-			elif int(d.get("n", -1)) == round_i:
+			elif int(d.get("#", -1)) == round_i:
 				got.emit(r, ev, d)
 			return
 
@@ -125,10 +125,20 @@ func add_points(scores: Array) -> void:
 func standing() -> Array:
 	var out := range(roster.size())
 	out.sort_custom(func(a, b):
-		var pa: int = points[a] if a < points.size() else 0
-		var pb: int = points[b] if b < points.size() else 0
-		return pa > pb if pa != pb else a < b)
+		var pa := _score_of(a)
+		var pb := _score_of(b)
+		return pa > pb if pa != pb else (a == me or (b != me and a < b)))   # eşitlikte herkes kendini önde görür
 	return out
+
+
+## Ayrılan oyuncu sona düşer.
+func _score_of(r: int) -> int:
+	return -1 if left.has(r) else (points[r] if r < points.size() else 0)
+
+
+## Benim sıram; eşit puanlılar aynı sırayı paylaşır.
+func place() -> int:
+	return 1 + range(roster.size()).filter(func(r): return _score_of(r) > _score_of(me)).size()
 
 
 func due(delta: float) -> bool:
@@ -196,17 +206,22 @@ static func build(room: Dictionary, bots: int, outfits: Dictionary) -> NetMatch:
 		if id == str(room.get("host", "")):
 			m.boss = m.roster.size()
 		m.roster.append({"id": id, "look": look, "bot": false})
-	for l in Plush.LOOKS:
-		if bots <= 0 or m.roster.size() >= 4:
-			break
-		if used.has(l.name) or m.roster.any(func(p): return p.look.color == l.color):
-			continue
+	for l in bot_looks(room.get("players", []), bots):
 		var look: Dictionary = (l as Dictionary).duplicate()
 		look.name = _free_name(l.name, used)
-		m.roster.append({"id": "bot%d" % bots, "look": look, "bot": true})
-		bots -= 1
+		m.roster.append({"id": "bot%d" % m.roster.size(), "look": look, "bot": true})
 	m.order = range(m.roster.size())
 	return m
+
+
+## Eklenen botların peluşları: odadakilerin seçmediği ilk karakterler (herkeste aynı).
+static func bot_looks(players: Array, n: int) -> Array:
+	var taken := players.map(func(p): return int(p.get("look", 0)))
+	var out: Array = []
+	for i in Plush.LOOKS.size():
+		if out.size() < mini(n, 4 - players.size()) and not taken.has(i):
+			out.append(Plush.LOOKS[i])
+	return out
 
 
 static func _free_name(n: String, used: Dictionary) -> String:

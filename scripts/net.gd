@@ -14,12 +14,14 @@ const HELLO_EVERY := 2.0
 const GONE_AFTER := 9.0      ## bu kadar ses çıkmayan oyuncu gitmiş sayılır
 
 static var inst: Net
+static var _old: Net         ## biten odanın kanalı: yeni odanın kodunu bir süre daha duyurur
 
 var room := ""
 var joined := false
 var people := {}             ## oyuncu kimliği -> {outfit, seen}
 var lobby := {}              ## oda sahibinin seçimi: {game, bots}
 var next_code := ""          ## sahibi yeni oda açtıysa kodu (aynı kişilerle tekrar)
+var _announce := 0.0         ## bu kadar sn daha yeni odanın kodunu söyle, sonra kapan
 var _ws: WebSocketPeer
 var _ref := 0
 var _beat := 0.0
@@ -30,7 +32,8 @@ var _hello := 0.0
 static func open(room_id: String) -> Net:
 	if inst and inst.room == room_id:
 		return inst
-	close()
+	if inst:
+		inst._end()
 	inst = Net.new()
 	inst.name = "Net"
 	inst.room = room_id
@@ -40,13 +43,31 @@ static func open(room_id: String) -> Net:
 
 
 static func close() -> void:
+	for n in [inst, _old]:
+		if is_instance_valid(n):
+			n._end()
+	inst = null
+	_old = null
+
+
+func _end() -> void:
+	say("bye")
+	if _ws:
+		_ws.poll()
+		_ws.close()
+	queue_free()
+
+
+## Aynı kişilerle yeni oda: eski kanal açık kalıp yeni kodu duyurur, herkes oraya geçer.
+static func hand_over(code: String) -> void:
 	if inst == null:
 		return
-	inst.say("bye")
-	if inst._ws:
-		inst._ws.poll()
-		inst._ws.close()
-	inst.queue_free()
+	if is_instance_valid(_old):
+		_old._end()
+	_old = inst
+	_old.next_code = code
+	_old._announce = 90.0
+	_old._hello = 0.0
 	inst = null
 
 
@@ -55,6 +76,11 @@ static func now() -> float:
 
 
 func _process(delta: float) -> void:
+	if _announce > 0.0:
+		_announce -= delta
+		if _announce <= 0.0:
+			_end()
+			return
 	if _ws == null:
 		_wait -= delta
 		if _wait <= 0.0:
@@ -75,7 +101,10 @@ func _process(delta: float) -> void:
 			_hello -= delta
 			if joined and _hello <= 0.0:
 				_hello = HELLO_EVERY
-				say("hi", {"o": Profile.outfit})
+				if _announce > 0.0:
+					say("next", {"code": next_code})
+				else:
+					say("hi", {"o": Profile.outfit})
 		WebSocketPeer.STATE_CLOSED:
 			_drop()
 

@@ -15,6 +15,7 @@ var _kick_cd := {}
 var _want_kick := 0.0     ## ŞUT biraz erken basıldıysa yumağa yetişince vurur
 var _ai := {}
 var _reset_t := -1.0
+var _hold := 0.0
 
 
 func _init() -> void:
@@ -167,6 +168,7 @@ func _spot(i: int) -> int:
 func _reset_positions() -> void:
 	var spots := [Vector3(-6, 0, 2), Vector3(-12, 0, -4), Vector3(6, 0, -2), Vector3(12, 0, 4)]
 	var half := fighters.size() / 2
+	_kick_cd.clear()   # silinen karakter sözlükte anahtar kalırsa dolaşırken sonsuz döngüye girer
 	for i in fighters.size():
 		var old := fighters[i]
 		var f := spawn_fighter(old.look, spots[_spot(i)], Vector3(1, 0, 0) if i < half else Vector3(-1, 0, 0))
@@ -306,13 +308,15 @@ func _tick(delta: float) -> void:
 			c.position.y = 0.3 + absf(sin(t * 3.0 + float(c.get_meta("bob")))) * 0.6
 	if net:
 		_follow_ball(delta)
-	for f in _kick_cd:
+	for f in _kick_cd.keys():
 		_kick_cd[f] = maxf(0.0, _kick_cd[f] - delta)
 	if _reset_t >= 0.0:
 		_reset_t -= delta
 		if _reset_t < 0.0:
 			_reset_positions()
+			_hold = 0.3 if net else 0.0
 		return
+	_hold -= delta
 	if phase != Phase.PLAY:
 		for f in fighters:
 			f.move_input = Vector3.ZERO
@@ -322,6 +326,8 @@ func _tick(delta: float) -> void:
 		if f.puppet:
 			if is_boss():
 				_dribble(f)
+		elif _hold > 0.0:
+			f.move_input = Vector3.ZERO   # başlama haberi karşıya varana kadar baş telefon öne geçmesin
 		elif i == 0 and not autopilot:
 			f.move_input = player_move()
 			f.enemy = null

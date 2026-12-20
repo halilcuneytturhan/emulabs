@@ -168,6 +168,10 @@ func _net_apply(w: Variant) -> void:
 	_update_hud()
 
 
+func _net_respawned(i: int) -> void:
+	fighters[i].threw.connect(_on_fire)
+
+
 func _net_over() -> bool:
 	return kills.values().max() >= GOAL
 

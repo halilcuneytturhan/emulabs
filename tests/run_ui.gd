@@ -26,7 +26,7 @@ func _frames(n: int) -> void:
 func _rows(node: Node, where: String) -> void:
 	for h in node.find_children("*", "HBoxContainer", true, false):
 		var icons: Array = h.get_children().filter(func(c): return c is Icons.View or c is Rank.Badge)
-		for ic in icons.filter(func(x): return x.visible):
+		for ic in icons.filter(func(x): return x.is_visible_in_tree()):
 			for l in h.get_children():
 				if (l is Label or l is VBoxContainer) and l.visible:
 					var d := absf(ic.get_global_rect().get_center().y - l.get_global_rect().get_center().y)
@@ -157,7 +157,13 @@ func _heart_flow() -> void:
 	M.show_menu()
 	await _frames(3)
 	M._on_play(0, "lobby:online")
-	check(Profile.hearts == 1, "online can harcadı")
+	check(Profile.hearts == 1, "can lobide değil maç başlarken alınır")
+	Profile.hearts = 0
+	M.show_menu()
+	M._on_play(0, "lobby:online")
+	await _frames(3)
+	check(M.current.has_method("_open_hearts"), "cansız online odaya girilmemeli")
+	Profile.hearts = 1
 	# Plus üyesi reklamsız 1 can alır, pencere kapanır
 	var was_plus := Profile.plus
 	var day := Profile.heart_day
@@ -464,6 +470,7 @@ class FakeOnline extends Online:
 	var log: Array = []
 	var fail := ""
 	var host := "ben"
+	var solo := false      ## odada tek başına
 
 	func sync_profile() -> void:
 		pass
@@ -475,6 +482,8 @@ class FakeOnline extends Online:
 			return {"ok": false, "data": null, "error": fail}
 		var d := {"id": "oda1", "code": "WMWMW", "host": host, "mode": args.get("p_mode", "online"), "status": "waiting", "games": [],
 			"players": [{"id": "ben", "name": "WWWWWWWWWWWWWW", "look": 0}, {"id": "x", "name": "Bulut", "look": 1}]}
+		if solo:
+			d.players.resize(1)
 		if fn == "create_room":
 			d.host = "ben"
 			d.mode = args.p_mode
@@ -486,15 +495,25 @@ class FakeOnline extends Online:
 		return {"ok": true, "data": d, "error": ""}
 
 
+func _lobby_fits(l, k: String, tag: String, vs: Vector2) -> void:
+	var r: Rect2 = l._card.get_global_rect()
+	check(Rect2(Vector2.ZERO, vs).encloses(r), "%s lobi %s ekrana sığmıyor %s" % [tag, k, r])
+	check(l._list.get_child_count() == 4, "lobi 4 kart göstermeli")
+	for c in l._list.get_children():
+		for lb in c.find_children("*", "Label", true, false):
+			check(c.get_global_rect().encloses(lb.get_global_rect()), "%s lobi kartından yazı taşıyor: %s" % [tag, lb.text])
+
+
 func _lobby(tag: String) -> void:
 	var fake := FakeOnline.new()
 	root.add_child(fake)
 	fake._uid = "ben"
 	Online.inst = fake
 	var vs := root.get_visible_rect().size
-	for k in ["online", "create", "join", "hata", "sahipsiz"]:
+	for k in ["online", "yalniz", "create", "join", "hata", "sahipsiz"]:
 		fake.fail = "oda bulunamadı" if k == "hata" else ""
 		fake.host = "yok" if k == "sahipsiz" else "ben"
+		fake.solo = k == "yalniz"
 		fake.log.clear()
 		var l = load("res://scripts/lobby.gd").new()
 		l.kind = k if k in ["create", "join"] else "online"
@@ -502,29 +521,56 @@ func _lobby(tag: String) -> void:
 		l.start_match.connect(func(r): got.append(r))
 		root.add_child(l)
 		await _frames(6)
-		var r: Rect2 = l._card.get_global_rect()
-		check(Rect2(Vector2.ZERO, vs).encloses(r), "%s lobi %s ekrana sığmıyor %s" % [tag, k, r])
-		check(l._list.get_child_count() == 4, "lobi 4 kart göstermeli")
-		for c in l._list.get_children():
-			for lb in c.find_children("*", "Label", true, false):
-				check(c.get_global_rect().encloses(lb.get_global_rect()), "%s lobi kartından yazı taşıyor: %s" % [tag, lb.text])
+		if Net.inst:
+			Net.inst.joined = true
+		if k != "hata":
+			l._update_status()
+		_lobby_fits(l, k, tag, vs)
 		check(l._retry_btn.visible == (k == "hata") and l._bots_btn.visible == (k == "hata"), k + ": hata düğmeleri")
 		check(l._code_box.visible == (k in ["create", "join"]), k + ": oda kodu görünürlüğü")
 		if k == "online":
-			l._elapsed = 9.99
+			l._ready_t = l.AUTO_START_WAIT - 0.01
 			await create_timer(0.1).timeout
 			await _frames(4)
-			check(got.size() == 1 and got[0].games.size() == 3, "online: süre dolunca bir kez başlamalı")
+			check(got.size() == 1 and Net.decode(got[0].games).games.size() == 3, "online: süre dolunca bir kez başlamalı")
+			check(got.size() == 1 and Net.decode(got[0].games).bots == 0, "online: istenmeden bot eklenmemeli")
+		if k == "yalniz":
+			l._ready_t = 999.0
+			l._elapsed = 999.0
+			await _frames(6)
+			check(got.is_empty() and l._start_btn.disabled, "tek başına online maç başlamamalı")
+			l._seek_t = l.SEEK_EVERY
+			await _frames(6)
+			check(fake.log.count("quick_match") >= 2, "yalnız bekleyen başka oda aramalı")
 		if k == "create":
+			l._set_bots(5)
+			check((l._mode_btn.get_meta("title") as Label).text == "Rastgele 3 oyun", "lobide seçilen oyun yazmalı")
+			check(l.bots == 2, "odaya en çok dörde tamamlayan bot eklenir")
+			_lobby_fits(l, "botlu", tag, vs)
+			l.pick = "mizrak"
+			l._show_mode()
+			l._update_status()
+			check(l._start_btn.disabled, "iki kişilik oyun dört kişiyle başlamamalı")
+			l._open_games()
+			await _frames(3)
+			var dim: Control = l._overlay.get_child(l._overlay.get_child_count() - 1)
+			check(Rect2(Vector2.ZERO, vs).encloses(dim.get_child(0).get_global_rect()), tag + " lobi oyun seçimi ekrana sığmıyor")
+			for cd in dim.find_children("*", "GridContainer", true, false)[0].get_children():
+				for lb in cd.find_children("*", "Label", true, false):
+					check(cd.get_global_rect().encloses(lb.get_global_rect()), "%s lobi oyun kartından yazı taşıyor: %s" % [tag, lb.text])
+			dim.free()
+			l._set_bots(0)
 			l._host_start()
 			await _frames(6)
-			check(got.size() == 1, "arkadaş odası başlamalı")
+			check(got.size() == 1 and Net.decode(got[0].games).games == ["mizrak"], "arkadaş odası seçilen oyunla başlamalı")
 		if k == "sahipsiz":
-			l._elapsed = 24.99
+			l._elapsed = l.HOST_PATIENCE - 0.01
 			await create_timer(0.1).timeout
 			await _frames(6)
 			check(fake.log.has("leave_room") and fake.log.has("create_room") and l._is_host(), "sahibi gitmiş odada beklememeli")
 		l.free()
+		Net.close()
+		await _frames(2)
 	Online.inst = null
 	fake.free()
 
