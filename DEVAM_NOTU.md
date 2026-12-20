@@ -24,6 +24,14 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - Takip ve yerel ağ izni cümleleri TR/EN/ES: `tools/ios_izin_dilleri.py`, Codemagic'te dışa aktarmadan sonra çalışır (gerçek build'de henüz denenmedi). AdMob IDFA mesajının Türkçesi panelden, kullanıcıda.
 - **Yalnız iPhone** (`targeted_device_family=0`; iPad denenmedi). Yasal sayfalar oyunun dilinde açılır (`Online.page`); destek sayfası `docs/support.html` (3 dil, canlıda).
 - Paid Apps, banka, vergi bütün EMU uygulamaları için TAMAM. Ret dersleri kardeş projelerin hafızasında. Gönderimde 3 abonelik + abonelik grubu + 4 elmas paketi sürümle birlikte gider; ekran kaydı gerekir.
+- **App Store Connect durumu (20 Aralık gece, kullanıcıyla tek tek yapıldı):**
+  - TAMAM: kayıt, kategori, yaş 9+, App Privacy, 3 dilde ad; EmuLabs Plus grubu (3 abonelik, hepsi Level 1, grup adı 3 dilde);
+    4 elmas paketi (Consumable); 3 dilde yeni açıklama (Plus bölümü + EULA linki); Support ve Marketing URL 3 dilde; Çin ve Vietnam kaldırıldı (AB zaten yok, DSA boş);
+    inceleme notu (`store/inceleme-notu.md`) yapıştırıldı.
+  - Copyright girildi mi teyit edilmedi. Hiçbir şeye "Add for Review" basılmadı (en sonda sürümle birlikte).
+  - SIRADA: build (`d9f2bc5`, ADMOB_TEST silinmiş olmalı) → telefonda deneme → ekran kaydı (kullanıcı çekecek) → ürünlerin inceleme görselleri →
+    mağaza görselleri (başka oturum üretiyor: masaüstü "EmuLabs App Store Görselleri 2", medium 2622x1206 + large 2868x1320) → yaş anketinde Reklam/Satın alma kontrolü →
+    build seç → 3 abonelik + 4 paket + sürüm "Add for Review" → Submit.
 - docs/ 1.2 oldu, canlı siteye 2026-12-20 kondu (Plus işareti ve IP paylaşımı yazıyor).
 
 ### Telefon testi düzeltmeleri, 2. tur (2026-12-20; telefonda HENÜZ denenmedi)

@@ -34,7 +34,7 @@ PARTİ MODU
 
 NASIL OYNARSAN OYNA
 • Botlara karşı: internet olmadan oyna
-• Online: diğer oyuncularla aynı 3 oyunu oyna, sonuçlar sonda karşılaştırılsın
+• Online: diğer oyuncularla aynı maçta yarış
 • Arkadaşlarla: oda kur, kodu paylaş
 • Klan kur, kupa topla, liderlik tablosunda yüksel
 
@@ -77,7 +77,7 @@ PARTY MODE
 
 PLAY YOUR WAY
 • Vs bots: play without internet
-• Online: play the same 3 games as other players and compare results at the end
+• Online: race other players in the same match
 • With friends: create a room and share the code
 • Start a clan, earn trophies and climb the leaderboard
 
@@ -120,7 +120,7 @@ MODO FIESTA
 
 JUEGA COMO QUIERAS
 • Contra bots: juega sin internet
-• Online: juega los mismos 3 juegos que otros jugadores y compara los resultados al final
+• Online: compite con otros jugadores en la misma partida
 • Con amigos: crea una sala y comparte el código
 • Crea un clan, gana trofeos y sube en la clasificación
 
