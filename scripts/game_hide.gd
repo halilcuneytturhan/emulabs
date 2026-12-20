@@ -22,22 +22,24 @@ var _s_inspect := 0.0
 var _seen := {}               # Fighter -> süre (avcının görüş alanında)
 var _checked := {}
 var _count_label: Label3D
+var _safe_for := INF          ## yakalanana kadar saklandığı süre
 
 
 func _init() -> void:
 	title = "Saklambaç"
 	hint = "Avcı sayarken eşyalara karış! SAKLAN'a bas ve kıpırdama."
 	time_limit = 66.0
+	_tie_wins = true
 
 
 func _build_world() -> void:
 	solid(Vector3(0, -0.5, 0), Vector3(RADIUS * 2.2, 1.0, RADIUS * 2.2), Plush.wool(Color(0.42, 0.76, 0.4), 4.0, 0.25, 0.4))
 	# Halı deseni
-	Plush.add_mesh(self, Plush.cylinder(RADIUS * 0.7, 0.03), Plush.wool(Color(0.98, 0.76, 0.5), 6.0), Vector3(0, 0.015, 0))
+	Fighter.step_on(Plush.add_mesh(self, Plush.cylinder(RADIUS * 0.7, 0.03), Plush.wool(Color(0.98, 0.76, 0.5), 6.0), Vector3(0, 0.015, 0)))
 	var ring := TorusMesh.new()
 	ring.inner_radius = RADIUS * 0.7
 	ring.outer_radius = RADIUS * 0.7 + 0.5
-	Plush.add_mesh(self, ring, Plush.wool(Color(1.0, 0.62, 0.72), 8.0), Vector3(0, 0.05, 0))
+	Fighter.step_on(Plush.add_mesh(self, ring, Plush.wool(Color(1.0, 0.62, 0.72), 8.0), Vector3(0, 0.05, 0)))
 	# Çit
 	for i in 44:
 		var a := i * TAU / 44.0
@@ -135,16 +137,17 @@ func make_prop(kind: String, ci: int) -> Node3D:
 
 
 func _start() -> void:
-	var looks := other_looks(4)
-	for i in 3:
-		var a := TAU * (i + 0.3) / 3.0
+	var n := crowd(3)
+	var looks := other_looks(n + 1)
+	for i in n:
+		var a := TAU * (seat(i) + 0.3) / n
 		var p := Vector3(sin(a) * 4.5, 1.4, cos(a) * 4.5)
 		var f := spawn_fighter(looks[i], p, -p)
 		hiders.append(f)
 		_hider_state[f] = {"kind": "", "still": 0.0}
 		name_tag(f)
 		_ai[f] = {"goal": Vector3.ZERO, "delay": _rng.randf_range(0.6, 2.2), "chosen": false}
-	seeker = spawn_fighter(looks[3], Vector3(0, 1.4, 0), Vector3.BACK)
+	seeker = spawn_fighter(looks[n], Vector3(0, 1.4, 0), Vector3.BACK)
 	name_tag(seeker, Color(1.0, 0.45, 0.45))
 	seeker.name = "Seeker"
 	_count_label = floor_label("", Vector3(0, 3.6, 0), Color(1.0, 0.6, 0.5), 70)
@@ -190,11 +193,55 @@ func _toggle(f: Fighter) -> void:
 	_hide_as(f, q.kind)
 
 
-func _hide_as(f: Fighter, kind: String) -> void:
-	var node := make_prop(kind, _rng.randi() % 5)
+func _net_bodies() -> Array:
+	return hiders + [seeker]
+
+
+## Kılığa girme ve çıkma haberi; avcıyı, saati ve yakalamayı baş telefon yönetir.
+func _net_event(r: int, ev: String, d: Dictionary) -> void:
+	if ev != "hide" and ev != "show":
+		return
+	var i := net.local(int(d.get("r", -1)))
+	if i < 0 or i >= hiders.size() or _mine(i) or _caught.has(hiders[i]) or not (int(d.r) == r or r == net.boss):
+		return
+	if _disguise.has(hiders[i]):
+		_reveal(hiders[i])
+	if ev == "hide" and KINDS.has(d.get("k")):
+		_hide_as(hiders[i], d.k, int(d.get("c", 0)), float(d.get("y", 0.0)), net.v_in(d.get("p")))
+
+
+func _net_world() -> Variant:
+	return [_t, _caught.map(func(f): return seat(hiders.find(f)))]
+
+
+func _net_apply(w: Variant) -> void:
+	if absf(float(w[0]) - _t) > 0.5:
+		_t = float(w[0])
+	for s in w[1]:
+		var i := net.local(int(s))
+		if i >= 0 and i < hiders.size():
+			_catch(hiders[i])
+
+
+func _net_over() -> bool:
+	return _caught.size() >= hiders.size()
+
+
+func _net_scores() -> Array:
+	return hiders.map(func(f): return _caught.find(f) + 1.0 if _caught.has(f) else 100.0)
+
+
+func _hide_as(f: Fighter, kind: String, ci := -1, yaw := 0.0, at := Vector3.ZERO) -> void:
+	if ci < 0:
+		ci = _rng.randi() % 5
+		yaw = _rng.randf() * TAU
+		at = f.center()
+		if net:
+			net.say("hide", {"r": seat(hiders.find(f)), "k": kind, "c": ci, "y": yaw, "p": net.v_out(at)})
+	var node := make_prop(kind, ci)
 	add_child(node)
-	node.position = Vector3(f.center().x, 0, f.center().z)
-	node.rotation.y = _rng.randf() * TAU
+	node.position = Vector3(at.x, 0, at.z)
+	node.rotation.y = yaw
 	_disguise[f] = node
 	_hider_state[f].kind = kind
 	f.visible = false
@@ -208,18 +255,20 @@ func _hide_as(f: Fighter, kind: String) -> void:
 
 
 func _reveal(f: Fighter) -> void:
+	if net and not f.puppet:
+		net.say("show", {"r": seat(hiders.find(f))})
 	var node: Node3D = _disguise[f]
 	_disguise.erase(f)
 	node.queue_free()
 	f.visible = true
-	f.torso.freeze = false
+	f.torso.freeze = f.puppet
 	_hider_state[f].kind = ""
 	if f == hiders[0]:
 		hud.set_action("SAKLAN", "hide")
 
 
 func _camera_target() -> Vector3:
-	var f := hiders[0]
+	var f := seeker if net and _caught.has(hiders[0]) else hiders[0]   # yakalanan avcıyı izler
 	return Vector3(f.center().x, 0.6, f.center().z) if is_instance_valid(f) else Vector3.ZERO
 
 
@@ -248,9 +297,10 @@ func _tick(delta: float) -> void:
 		seeker.move_input = Vector3.ZERO
 	else:
 		_count_label.visible = false
-		_seeker_ai(delta)
+		if is_boss():
+			_seeker_ai(delta)
 	for f in hiders:
-		if _caught.has(f):
+		if _caught.has(f) or f.puppet:
 			continue
 		if f == hiders[0] and not autopilot:
 			f.move_input = Vector3.ZERO if _disguise.has(f) else player_move()
@@ -370,7 +420,8 @@ func _catch(f: Fighter) -> void:
 		n.queue_free()
 	f.visible = true
 	f.torso.freeze = false
-	f.pop()
+	if not f.popped:
+		f.pop()
 	burst(f.center(), f.look.color, 30, 6.0)
 	Sfx.play("pop", -2.0)
 	shake(0.3 if f == hiders[0] else 0.12)
@@ -378,6 +429,9 @@ func _catch(f: Fighter) -> void:
 	_seen.erase(f)
 	if f == hiders[0]:
 		hud.set_action("")
+		_safe_for = elapsed() - COUNT_SECS
+		if net:
+			hud.toast("Yakalandın! Maçı izliyorsun")
 		end_game(false, "YAKALANDIN!")
 	else:
 		hud.toast(Tr.t("%s yakalandı!") % f.look.name)
@@ -390,7 +444,7 @@ func _time_up() -> void:
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
 	var p := hiders[0]
-	return Medals.tier([won, elapsed() - COUNT_SECS >= 30.0, _hider_state.has(p) or _disguise.has(p)])
+	return Medals.tier([won, minf(_safe_for, elapsed() - COUNT_SECS) >= 30.0, _hider_state.has(p) or _disguise.has(p)])
 
 
 ## Saklananlar mavi, avcı kırmızı.

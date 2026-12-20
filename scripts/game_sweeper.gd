@@ -22,6 +22,8 @@ func _init() -> void:
 	title = "Dönen Şiş"
 	hint = "Şiş gelince ZIPLA! Düşmeden en son sen kal."
 	time_limit = 75.0
+	_tie_wins = true
+	_drops = true
 
 
 func _build_world() -> void:
@@ -41,12 +43,12 @@ func _build_world() -> void:
 		var ring := TorusMesh.new()
 		ring.inner_radius = r - 0.12
 		ring.outer_radius = r + 0.12
-		Plush.add_mesh(floor, ring, Plush.flat(Color(1, 1, 1, 1), 0.8), Vector3(0, 0.5, 0))
+		Fighter.step_on(Plush.add_mesh(floor, ring, Plush.flat(Color(1, 1, 1, 1), 0.8), Vector3(0, 0.5, 0)))
 	var rim := TorusMesh.new()
 	rim.inner_radius = RADIUS - 0.4
 	rim.outer_radius = RADIUS + 0.5
 	rim.rings = 64
-	Plush.add_mesh(floor, rim, Plush.wool(Color(1.0, 0.62, 0.72), 8.0, 0.4), Vector3(0, 0.45, 0))
+	Fighter.step_on(Plush.add_mesh(floor, rim, Plush.wool(Color(1.0, 0.62, 0.72), 8.0, 0.4), Vector3(0, 0.45, 0)))
 	# Altındaki sarkan ip püskülleri
 	for i in 24:
 		var a := i * TAU / 24.0
@@ -89,14 +91,9 @@ func _build_world() -> void:
 
 
 func _start() -> void:
-	var looks := [player_look, rival_look]
-	var used := [player_look.name, rival_look.name]
-	for l in Plush.unlocked_looks():
-		if not used.has(l.name):
-			used.append(l.name)
-			looks.append(l)
-	for i in 4:
-		var a := i * TAU / 4.0 + PI / 4.0
+	var looks := other_looks(4)
+	for i in crowd(4):
+		var a := seat(i) * TAU / 4.0 + PI / 4.0
 		var p := Vector3(sin(a) * 6.5, 0, cos(a) * 6.5)
 		var f := Fighter.new().setup(looks[i], p, -p)
 		f.armed = false
@@ -107,6 +104,16 @@ func _start() -> void:
 		_ai[f] = {"goal": p, "think": 0.0, "skill": _rng.randf_range(0.82, 0.95)}
 	hud.set_action("")
 	_update_score()
+
+
+func _net_world() -> Variant:
+	return [_elapsed, _angle]
+
+
+func _net_apply(w: Variant) -> void:
+	_elapsed = float(w[0])
+	var d := float(w[1]) - _angle
+	_angle += d if absf(d) > 1.0 else d * 0.2
 
 
 func _update_score() -> void:
@@ -150,11 +157,16 @@ func _tick(delta: float) -> void:
 	for f in fighters:
 		if _out.has(f):
 			continue
-		if f == fighters[0] and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
-		_check_bar(f, delta)
+		if not f.puppet:
+			_check_bar(f, delta)   # şişe çarpmayı herkes kendi ekranında görür
+		if not is_boss():
+			continue
 		if f.center().y < KILL_Y:
 			_out.append(f)
 			hud.toast("Sen düştün!" if f == fighters[0] else Tr.t("%s düştü!") % f.look.name)

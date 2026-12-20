@@ -45,6 +45,27 @@ const INTRO := {
 	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
 	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
+## Oyun başında ekranda duran "nasıl kazanılır" yazısı: yalnız kazanma koşulu.
+const GOALS := {
+	"mizrak": "Rakibine mızrakla 2 kez isabet ettiren turu alır. 2 tur alan maçı kazanır.",
+	"karolar": "Karolar 3 basışta düşer. Aşağı düşme, ayakta kalan son kişi ol.",
+	"sis": "Dönen şişlerin üstünden zıpla. Minderden düşmeyen son kişi kazanır.",
+	"ralli": "3 turu ilk bitiren kazanır.",
+	"minder": "Kupanın altındaki sarı halkada tek başına dur: her saniye 1 puan. 30 puana ilk ulaşan kazanır.",
+	"dugme": "Yerdeki altın düğmeleri topla. 25 düğmeye ilk ulaşan kazanır.",
+	"futbol": "Yumağı rakip kaleye sok. Süre bitince çok gol atan takım kazanır.",
+	"parkur": "Engelleri geç, bitiş kemerine ilk sen ulaş.",
+	"ponpon": "Rakipleri ponponla patlat. 8 patlatmaya ilk ulaşan kazanır.",
+	"makasci": "Aranızda gizli bir makasçı var. Seni sökmeden önce onu bul ve SUÇLA.",
+	"kule": "Kuleye tırman, tepedeki tacı ilk kapan kazanır. Kakaoya düşen elenir.",
+	"kalkan": "Kalkanı kap ve kaç. Toplam 20 saniye elinde tutan kazanır.",
+	"boling": "Lobutları devir. 3 atışın sonunda en çok puanı olan kazanır.",
+	"ip": "İp yere inince zıpla. İpe takılmayan son kişi kazanır.",
+	"pasta": "Blokları üst üste bırak. Süre bitince en yüksek kule kazanır.",
+	"saklambac": "Bir eşyaya dönüş ve kıpırdama. Süre bitene kadar yakalanmazsan kazanırsın.",
+	"yumaksavasi": "Yumak atıp rakip takımı patlat. 3 isabet alan elenir.",
+	"hafiza": "Yanan düğmelerin sırasını aklında tut, aynı sırayla bas. Yanlış basan elenir, son kalan kazanır.",
+}
 const MEDAL_REWARD := [60, 40, 25]   ## o oyunda madalya rekoru kırılınca
 const MEDAL_REPEAT := [12, 8, 5]     ## tekrar alınca (günlük sınıra sayılır)
 
@@ -54,7 +75,19 @@ static func preview(id: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
+const TEAM_MODES := ["futbol", "yumaksavasi"]
 const DUEL_MODES := ["mizrak", "minder", "dugme"]
+
+
+static func exists(id: String) -> bool:
+	return LIST.any(func(g): return g.id == id)
+
+
+## Bu kadar kişiyle oynanabilir mi? Mızraklı düellolar tam 2, takımlı oyunlar 2 ya da 4 kişilik.
+static func fits(id: String, people: int) -> bool:
+	if people == 2:
+		return true
+	return not DUEL_MODES.has(id) and (people == 4 or not TEAM_MODES.has(id))
 
 
 static func info(id: String) -> Dictionary:
@@ -64,10 +97,10 @@ static func info(id: String) -> Dictionary:
 	return LIST[0]
 
 
-static func party_pick(n := 3) -> Array:
+static func party_pick(n := 3, people := 2) -> Array:
 	var ids: Array = []
 	for g in LIST:
-		if g.ready:
+		if g.ready and fits(g.id, people):
 			ids.append(g.id)
 	ids.shuffle()
 	return ids.slice(0, n)

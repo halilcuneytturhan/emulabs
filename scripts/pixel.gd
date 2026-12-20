@@ -279,6 +279,10 @@ static func icon(name: String) -> ImageTexture:
 	return _cache[name]
 
 
+static func has_emote(name: String) -> bool:
+	return EMOTES.has(name)
+
+
 static func emote(name: String) -> ImageTexture:
 	var key := "emote_" + name
 	if not _cache.has(key):

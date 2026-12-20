@@ -59,14 +59,20 @@ func _build_world() -> void:
 func _start() -> void:
 	var looks := other_looks(4)
 	var spawns := [Vector3(-9, 1.4, 1.5), Vector3(-9, 1.4, -3.5), Vector3(9, 1.4, 1.5), Vector3(9, 1.4, -3.5)]
-	var teams := [0, 0, 1, 1]
-	for i in 4:
-		var f := spawn_fighter(looks[i], spawns[i], Vector3.RIGHT if teams[i] == 0 else Vector3.LEFT)
+	var half := crowd(4) / 2
+	var teams := range(crowd(4)).map(func(i): return 0 if i < half else 1)
+	for i in crowd(4):
+		var at: Vector3 = spawns[i]
+		if net:
+			at = spawns[seat(i) / 2]
+			if teams[i] == 1:
+				at = Vector3(-at.x, at.y, -at.z)
+		var f := spawn_fighter(looks[i], at, Vector3.RIGHT if teams[i] == 0 else Vector3.LEFT)
 		fighters.append(f)
 		team[f] = teams[i]
 		hp[f] = MAX_HP
 		_cd[f] = _rng.randf_range(0.5, 1.2)
-		_ai[f] = {"goal": spawns[i], "think": 0.0}
+		_ai[f] = {"goal": at, "think": 0.0}
 		name_tag(f, Fighter.ME_COLOR if teams[i] == 0 else Fighter.RIVAL_COLOR)
 	hud.set_sides("TAKIMIN", "RAKİP")
 	hud.set_action("ATIŞ", "wool")
@@ -114,7 +120,7 @@ func _throw(f: Fighter) -> void:
 	var d := tgt.center() - origin
 	d.y = 0
 	var T := clampf(d.length() / 15.0, 0.55, 1.1)
-	var lead := tgt.torso.linear_velocity * T * 0.8
+	var lead := tgt.velocity() * T * 0.8
 	lead.y = 0
 	var aim := tgt.center() + lead
 	# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli.
@@ -123,6 +129,53 @@ func _throw(f: Fighter) -> void:
 	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	var delta := aim - origin
 	var v := Vector3(delta.x / T, delta.y / T + 0.5 * g * T, delta.z / T)
+	_fling(f, origin, v)
+	if net:
+		net.say("throw", {"r": seat(fighters.find(f)), "o": net.v_out(origin), "v": net.v_out(v)})
+	# Atış hareketi: ileri hafif atılım + yön
+	f.face_dir = (Vector3(d.x, 0, d.z)).normalized()
+	f.torso.apply_central_impulse(f.face_dir * 1.6 + Vector3.UP * 1.2)
+
+
+func _net_event(r: int, ev: String, d: Dictionary) -> void:
+	if ev != "throw":
+		return
+	var i := net.local(int(d.get("r", -1)))
+	if i < 0 or i >= fighters.size() or not fighters[i].puppet or not fighters[i].alive or not (int(d.r) == r or r == net.boss):
+		return
+	var at := net.v_in(d.get("o"))
+	_fling(fighters[i], at if at.distance_to(fighters[i].center()) < 6.0 else fighters[i].center(), net.v_in(d.get("v")).limit_length(40.0))
+
+
+func _net_world() -> Variant:
+	return _by_seat(fighters.map(func(f): return hp[f]))
+
+
+func _net_apply(w: Variant) -> void:
+	var list := _by_slot(w)
+	for i in fighters.size():
+		var f := fighters[i]
+		if int(list[i]) < hp[f]:
+			f.hurt = 1.0
+			Sfx.play("hit", -4.0)
+			if int(list[i]) <= 0:
+				hud.toast("Sen patladın!" if i == 0 else Tr.t("%s patladı!") % f.look.name)
+		hp[f] = int(list[i])
+	_update_hud()
+
+
+func _net_over() -> bool:
+	var t := _totals()
+	return t[0] <= 0 or t[1] <= 0
+
+
+func _net_scores() -> Array:
+	var t := _totals()
+	return fighters.map(func(f): return float(t[team[f]]))
+
+
+## Yumağı havaya bırakır; ortak maçta her telefonda aynı atış çizilir.
+func _fling(f: Fighter, origin: Vector3, v: Vector3) -> void:
 	var b := RigidBody3D.new()
 	b.mass = 0.6
 	b.continuous_cd = false
@@ -146,9 +199,6 @@ func _throw(f: Fighter) -> void:
 	b.linear_velocity = v
 	b.angular_velocity = Vector3(_rng.randf_range(-8, 8), _rng.randf_range(-8, 8), _rng.randf_range(-8, 8))
 	_balls.append({"node": b, "life": 0.0, "team": team[f], "by": f})
-	# Atış hareketi: ileri hafif atılım + yön
-	f.face_dir = (Vector3(d.x, 0, d.z)).normalized()
-	f.torso.apply_central_impulse(f.face_dir * 1.6 + Vector3.UP * 1.2)
 	Sfx.play("throw", -8.0, 1.2)
 
 
@@ -190,6 +240,8 @@ func _tick(delta: float) -> void:
 	for f in fighters:
 		_cd[f] = maxf(0.0, _cd[f] - delta)
 		if not f.alive or f.popped:
+			continue
+		if f.puppet:
 			continue
 		if f == fighters[0] and not autopilot:
 			f.move_input = player_move()
@@ -247,7 +299,11 @@ func _update_balls(delta: float) -> void:
 			if Vector2(p.x, p.z).length() < 0.85 and p.y > -1.3 and p.y < 1.5:
 				if bd.get("by") == fighters[0]:
 					my_hits += 1
-				_hit(f, b)
+				if is_boss():
+					_hit(f, b)
+				else:
+					burst(b.global_position, f.look.color.lightened(0.3), 16, 5.0)   # canı baş telefon düşürür
+					b.queue_free()
 				hit = true
 				break
 		if hit or bd.life > 3.5 or b.global_position.y < -3.0:
@@ -271,8 +327,7 @@ func _hit(f: Fighter, b: RigidBody3D) -> void:
 		shake(0.3)
 		hud.toast("Sen patladın!" if f == fighters[0] else Tr.t("%s patladı!") % f.look.name)
 	else:
-		f.stun = 0.5
-		f.torso.apply_central_impulse(dir * 9.0 + Vector3.UP * 4.0)
+		f.shove(dir * 9.0 + Vector3.UP * 4.0, 0.5)
 		if f == fighters[0]:
 			shake(0.2)
 	_update_hud()
@@ -306,7 +361,7 @@ func _medal_tier(won: bool) -> int:
 
 
 func _is_mate(i: int) -> bool:
-	return i == 1
+	return i < fighters.size() / 2
 
 
 func _crew_value(i: int) -> String:

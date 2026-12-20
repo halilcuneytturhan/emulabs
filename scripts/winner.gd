@@ -149,6 +149,7 @@ func _make_plush(look: Dictionary, pos: Vector3, champ: bool) -> Dictionary:
 		root.add_child(hip)
 		Plush.add_mesh(hip, Plush.capsule(0.13, 0.6), mat, Vector3(0, -0.25, 0))
 		Plush.shoe(hip, Vector3(0, -0.55, -0.06), look.get("outfit", {}).get("shoes", ""))
+		hip.set_meta("sole", Plush.low_y(hip))
 		legs.append(hip)
 	var crown: Node3D = null
 	if champ:
@@ -307,8 +308,20 @@ func _dance(d: Dictionary, t: float) -> void:
 	legs[0].rotation.x = sin(beat) * 0.5
 	legs[1].rotation.x = -sin(beat) * 0.5
 	root.position = d.base + Vector3(0, bounce, 0)
+	_on_podium(d)
 	if d.crown:
 		(d.crown as Node3D).rotation.y = sin(t * 2.0) * 0.2
+
+
+## Eğilip sallanırken ayak kürsünün içine girmesin: en alttaki taban köşesi kürsünün üstünde kalır.
+func _on_podium(d: Dictionary) -> void:
+	var root: Node3D = d.root
+	var low := INF
+	for leg: Node3D in d.legs:
+		for x in [-0.16, 0.16]:
+			for z in [-0.3, 0.18]:
+				low = minf(low, (root.transform * (leg.transform * Vector3(x, leg.get_meta("sole"), z))).y)
+	root.position.y += maxf(0.0, d.base.y - 1.45 + 0.09 - low)
 
 
 ## Alkış: kollar içe-dışa, hafif zıplama.
@@ -322,6 +335,7 @@ func _clap(d: Dictionary, t: float) -> void:
 	arms[1].rotation.y = -0.9 - c * 0.5
 	root.position = d.base + Vector3(0, absf(sin(t * 5.0)) * 0.12, 0)
 	root.rotation.y = PI + sin(t * 1.3) * 0.25
+	_on_podium(d)
 
 
 func _ui() -> void:

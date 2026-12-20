@@ -24,7 +24,7 @@ func _init() -> void:
 
 
 func _team(f: Fighter) -> int:
-	return 0 if fighters.find(f) < 2 else 1
+	return 0 if fighters.find(f) < crowd(4) / 2 else 1
 
 
 ## Takımın saldırdığı kale (x yönü): takım 0 sağa (+x) atar.
@@ -46,19 +46,19 @@ func _build_world() -> void:
 	# Çizgili saha
 	for i in 8:
 		var c := Color(0.36, 0.74, 0.38) if i % 2 == 0 else Color(0.3, 0.66, 0.33)
-		Plush.add_mesh(self, Plush.box(Vector3(HALF_L * 2.0 / 8.0, 0.04, HALF_W * 2.0)), Plush.wool(c, 3.0, 0.1, 0.35),
-			Vector3(-HALF_L + HALF_L * 2.0 / 8.0 * (i + 0.5), 0.02, 0))
+		Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(HALF_L * 2.0 / 8.0, 0.04, HALF_W * 2.0)), Plush.wool(c, 3.0, 0.1, 0.35),
+			Vector3(-HALF_L + HALF_L * 2.0 / 8.0 * (i + 0.5), 0.02, 0)))
 	var line := Plush.flat(Color(1, 1, 1), 0.9)
-	Plush.add_mesh(self, Plush.box(Vector3(0.18, 0.05, HALF_W * 2.0)), line, Vector3(0, 0.03, 0))
+	Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(0.18, 0.05, HALF_W * 2.0)), line, Vector3(0, 0.03, 0)))
 	var circ := TorusMesh.new()
 	circ.inner_radius = 3.9
 	circ.outer_radius = 4.1
 	circ.rings = 48
-	Plush.add_mesh(self, circ, line, Vector3(0, 0.03, 0))
+	Fighter.step_on(Plush.add_mesh(self, circ, line, Vector3(0, 0.03, 0)))
 	for sx in [-1.0, 1.0]:
-		Plush.add_mesh(self, Plush.box(Vector3(5.0, 0.05, 0.18)), line, Vector3(sx * (HALF_L - 2.5), 0.03, -GOAL_W - 2))
-		Plush.add_mesh(self, Plush.box(Vector3(5.0, 0.05, 0.18)), line, Vector3(sx * (HALF_L - 2.5), 0.03, GOAL_W + 2))
-		Plush.add_mesh(self, Plush.box(Vector3(0.18, 0.05, GOAL_W * 2 + 4)), line, Vector3(sx * (HALF_L - 5.0), 0.03, 0))
+		Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(5.0, 0.05, 0.18)), line, Vector3(sx * (HALF_L - 2.5), 0.03, -GOAL_W - 2)))
+		Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(5.0, 0.05, 0.18)), line, Vector3(sx * (HALF_L - 2.5), 0.03, GOAL_W + 2)))
+		Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(0.18, 0.05, GOAL_W * 2 + 4)), line, Vector3(sx * (HALF_L - 5.0), 0.03, 0)))
 	# Şişme kenar duvarları (kale ağızları açık)
 	var wall_mat := Plush.wool(Color(1.0, 0.62, 0.72), 6.0, 0.4)
 	_wall(Vector3(0, 2, -HALF_W - 0.6), Vector3(HALF_L * 2 + 2.4, 4, 1.2), wall_mat)
@@ -148,21 +148,28 @@ func _make_ball() -> void:
 func _start() -> void:
 	var looks := other_looks(4)
 	var spots := [Vector3(-6, 0, 2), Vector3(-12, 0, -4), Vector3(6, 0, -2), Vector3(12, 0, 4)]
-	for i in 4:
-		var f := spawn_fighter(looks[i], spots[i], Vector3(1, 0, 0) if i < 2 else Vector3(-1, 0, 0))
+	var half := crowd(4) / 2
+	for i in crowd(4):
+		var f := spawn_fighter(looks[i], spots[_spot(i)], Vector3(1, 0, 0) if i < half else Vector3(-1, 0, 0))
 		fighters.append(f)
-		name_tag(f, Fighter.ME_COLOR if i < 2 else Fighter.RIVAL_COLOR)
-		_ai[f] = {"role": "atak" if i % 2 == 0 else "defans"}
+		name_tag(f, Fighter.ME_COLOR if i < half else Fighter.RIVAL_COLOR)
+		_ai[f] = {"role": "atak" if _spot(i) % 2 == 0 else "defans"}
 	_make_ball()
 	hud.set_action("ŞUT", "star")
 	hud.set_sides("TAKIMIN", "RAKİP")
 
 
+## Doğuş noktası: 0-1 bizim yarı, 2-3 rakip yarı. Ortak maçta herkeste aynı kişi aynı yerde durur.
+func _spot(i: int) -> int:
+	return (0 if i < crowd(4) / 2 else 2) + seat(i) / 2 if net else i
+
+
 func _reset_positions() -> void:
 	var spots := [Vector3(-6, 0, 2), Vector3(-12, 0, -4), Vector3(6, 0, -2), Vector3(12, 0, 4)]
-	for i in 4:
+	var half := fighters.size() / 2
+	for i in fighters.size():
 		var old := fighters[i]
-		var f := spawn_fighter(old.look, spots[i], Vector3(1, 0, 0) if i < 2 else Vector3(-1, 0, 0))
+		var f := spawn_fighter(old.look, spots[_spot(i)], Vector3(1, 0, 0) if i < half else Vector3(-1, 0, 0))
 		_ai[f] = _ai[old]
 		_ai.erase(old)
 		fighters[i] = f
@@ -205,13 +212,75 @@ func _kick(f: Fighter) -> bool:
 	aim.y = 0
 	var w_aim := 0.9 if is_player else 0.7
 	var dir := (f.face_dir * (1.0 - w_aim) + aim.normalized() * w_aim).normalized()
-	ball.linear_velocity = dir * (24.0 if is_player else 20.0) + Vector3.UP * 1.5
+	var v := dir * (24.0 if is_player else 20.0) + Vector3.UP * 1.5
+	if is_boss():
+		ball.linear_velocity = v
+	else:
+		net.say("kick", {"v": net.v_out(v)})
+		_ball_vel = v          # vuruş bekletmeden görünsün
+		_ball_hold = 0.25
 	Sfx.play("hit", -6.0, 1.3)
 	burst(ball.global_position, Color(1, 0.95, 0.8), 10, 4.0)
 	f.torso.apply_central_impulse(f.face_dir * 4.0)
 	if f == fighters[0]:
 		shake(0.15)
 	return true
+
+
+# Ortak maçta yumağı baş telefon oynatır; diğerleri gelen konumu yumuşakça izler
+var _ball_pos := Vector3.ZERO
+var _ball_vel := Vector3.ZERO
+var _ball_age := 0.0
+var _ball_hold := 0.0
+
+
+func _net_world() -> Variant:
+	var b := ball.global_position
+	var mine := score if net.team(net.me) == 0 else [score[1], score[0]]
+	return [net.v_out(b), net.v_out(ball.linear_velocity), mine]
+
+
+func _net_apply(w: Variant) -> void:
+	if _ball_hold <= 0.0:
+		_ball_pos = net.v_in(w[0])
+		_ball_vel = net.v_in(w[1])
+		_ball_age = 0.0
+	var s: Array = w[2] if net.team(net.me) == 0 else [w[2][1], w[2][0]]
+	for k in 2:
+		if int(s[k]) > score[k]:
+			_goal(k)
+
+
+func _net_event(r: int, ev: String, d: Dictionary) -> void:
+	if ev != "kick" or not is_boss() or _reset_t >= 0.0:
+		return
+	var f := fighters[clampi(net.local(r), 0, fighters.size() - 1)]
+	if f.center().distance_to(ball.global_position) < KICK_RANGE + 3.0:
+		ball.linear_velocity = net.v_in(d.get("v")).limit_length(26.0)
+
+
+func _net_scores() -> Array:
+	return fighters.map(func(f): return score[_team(f)] + 0.5)   # 0-0 da beraberlik sayılsın
+
+
+func _follow_ball(delta: float) -> void:
+	ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	ball.freeze = not is_boss()
+	if is_boss():
+		return
+	_ball_hold -= delta
+	_ball_age += delta
+	if _ball_hold > 0.0:
+		_ball_pos = ball.global_position + _ball_vel * delta
+		_ball_age = 0.0
+	var want := _ball_pos + _ball_vel * minf(_ball_age, 0.2)
+	want.y = maxf(want.y, 0.85)
+	var at := ball.global_position
+	var next := want if at.distance_to(want) > 7.0 else at.lerp(want, 1.0 - exp(-delta * 16.0))
+	var step := (next - at) * Vector3(1, 0, 1)
+	ball.global_position = next
+	if step.length() > 0.001:
+		ball.global_basis = (Basis(Vector3.UP.cross(step).normalized(), step.length() / 0.85) * ball.global_basis).orthonormalized()
 
 
 func _camera_target() -> Vector3:
@@ -235,6 +304,8 @@ func _tick(delta: float) -> void:
 	for c in get_children():
 		if c.has_meta("bob"):
 			c.position.y = 0.3 + absf(sin(t * 3.0 + float(c.get_meta("bob")))) * 0.6
+	if net:
+		_follow_ball(delta)
 	for f in _kick_cd:
 		_kick_cd[f] = maxf(0.0, _kick_cd[f] - delta)
 	if _reset_t >= 0.0:
@@ -248,7 +319,10 @@ func _tick(delta: float) -> void:
 		return
 	for i in fighters.size():
 		var f := fighters[i]
-		if i == 0 and not autopilot:
+		if f.puppet:
+			if is_boss():
+				_dribble(f)
+		elif i == 0 and not autopilot:
 			f.move_input = player_move()
 			f.enemy = null
 			_dribble(f)
@@ -256,14 +330,15 @@ func _tick(delta: float) -> void:
 				_want_kick = 0.0 if _kick(f) else _want_kick - delta
 		else:
 			_run_ai(f)
-			if i >= 2:
+			if _team(f) == 1 and net == null:
 				f.move_input *= 0.8   # rakipler biraz yavaş
-	_check_goal()
+	if is_boss():
+		_check_goal()
 
 
 ## Sürme: topa yakınken ilerlersen yumağı önünde taşırsın (ŞUT'a basmadan da oynanır).
 func _dribble(f: Fighter) -> void:
-	if not ball or f.move_input.length() < 0.2:
+	if not ball or not is_boss() or f.move_input.length() < 0.2:
 		return
 	var to := ball.global_position - f.center()
 	to.y = 0
@@ -278,19 +353,23 @@ func _check_goal() -> void:
 		_make_ball()
 		return
 	if absf(b.x) > HALF_L + 0.9 and absf(b.z) < GOAL_W:
-		var scorer := 0 if b.x > 0.0 else 1
-		score[scorer] += 1
-		hud.set_score(score[0], score[1])
-		hud.show_banner("GOOOL!", HUD.ACCENT)
-		Sfx.play("win", -4.0)
-		burst(b, Color(1, 0.85, 0.3), 50, 9.0)
-		burst(b, Color(1, 1, 1), 30, 7.0)
-		shake(0.6)
-		fighters[1 if scorer == 0 else 3].show_emote("haha")
-		get_tree().create_timer(1.2).timeout.connect(func():
-			if phase == Phase.PLAY:
-				hud.show_banner(""))
+		_goal(0 if b.x > 0.0 else 1)
 		_reset_t = 1.8
+
+
+func _goal(scorer: int) -> void:
+	var b := ball.global_position
+	score[scorer] += 1
+	hud.set_score(score[0], score[1])
+	hud.show_banner("GOOOL!", HUD.ACCENT)
+	Sfx.play("win", -4.0)
+	burst(b, Color(1, 0.85, 0.3), 50, 9.0)
+	burst(b, Color(1, 1, 1), 30, 7.0)
+	shake(0.6)
+	fighters[fighters.size() / 2 - 1 if scorer == 0 else -1].show_emote("haha")
+	get_tree().create_timer(1.2).timeout.connect(func():
+		if phase == Phase.PLAY:
+			hud.show_banner(""))
 
 
 func _run_ai(f: Fighter) -> void:
@@ -302,8 +381,8 @@ func _run_ai(f: Fighter) -> void:
 	var own := Vector3(-_goal_x(team), 0, 0)
 	var c := f.center()
 	var target: Vector3
-	var mate := fighters[1 if fighters.find(f) == 0 else (0 if fighters.find(f) == 1 else (3 if fighters.find(f) == 2 else 2))]
-	var closer_mate := mate.center().distance_to(b) < c.distance_to(b) - 1.0
+	var mates := fighters.filter(func(o): return o != f and _team(o) == team)
+	var closer_mate: bool = not mates.is_empty() and mates[0].center().distance_to(b) < c.distance_to(b) - 1.0
 	if st.role == "defans" and closer_mate and (b - own).length() > 14.0:
 		target = own.lerp(b, 0.35)   # kale önünde bekle
 	else:
@@ -345,4 +424,4 @@ func _medal_tier(won: bool) -> int:
 
 
 func _is_mate(i: int) -> bool:
-	return i == 1
+	return i < fighters.size() / 2

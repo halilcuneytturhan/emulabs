@@ -28,6 +28,7 @@ func _init() -> void:
 	title = "Hafıza Düğmeleri"
 	hint = "Düğmelerin yanış sırasını aklında tut, sonra aynı sırayla bas!"
 	time_limit = 150.0
+	_tie_wins = true
 
 
 func _build_world() -> void:
@@ -48,11 +49,11 @@ func _build_world() -> void:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = COLORS[i].darkened(0.3)
-		Plush.add_mesh(n, Plush.cylinder(PAD_R, 0.22), mat, Vector3(0, 0.11, 0))
+		Fighter.step_on(Plush.add_mesh(n, Plush.cylinder(PAD_R, 0.22), mat, Vector3(0, 0.11, 0)))
 		var rim := TorusMesh.new()
 		rim.inner_radius = PAD_R - 0.05
 		rim.outer_radius = PAD_R + 0.25
-		Plush.add_mesh(n, rim, Plush.wool(COLORS[i].lightened(0.35), 10.0), Vector3(0, 0.18, 0))
+		Fighter.step_on(Plush.add_mesh(n, rim, Plush.wool(COLORS[i].lightened(0.35), 10.0), Vector3(0, 0.1, 0)))
 		# Renk körleri için şekil: yumak, koni, kutu, halka
 		var shape_mat := Plush.wool(Color(1.0, 0.97, 0.88), 14.0, 0.3, 0.3)
 		match i:
@@ -65,9 +66,10 @@ func _build_world() -> void:
 				t.outer_radius = 0.65
 				Plush.add_mesh(n, t, shape_mat, Vector3(0, 0.55, 0))
 		# Üstüne basılan işaret: basık dursun, karakter içinden geçiyor gibi görünmesin
-		var mark := n.get_child(n.get_child_count() - 1) as Node3D
-		mark.scale.y = 0.2
-		mark.position.y = 0.3
+		var mark := n.get_child(n.get_child_count() - 1) as MeshInstance3D
+		mark.scale.y = 0.06
+		mark.position.y = 0.24
+		Fighter.step_on(mark)
 		_pads.append(n)
 		_mats.append(mat)
 	for i in 5:
@@ -78,8 +80,8 @@ func _build_world() -> void:
 func _start() -> void:
 	var looks := other_looks(4)
 	var spots := [Vector3(-1.4, 1.4, 1.4), Vector3(1.4, 1.4, 1.4), Vector3(-1.4, 1.4, -1.4), Vector3(1.4, 1.4, -1.4)]
-	for i in 4:
-		var f := spawn_fighter(looks[i], spots[i], Vector3.BACK)
+	for i in crowd(4):
+		var f := spawn_fighter(looks[i], spots[seat(i)], Vector3.BACK)
 		fighters.append(f)
 		_progress[f] = 0
 		_on_pad[f] = -1
@@ -135,6 +137,7 @@ func _new_round() -> void:
 			_seq.append(_next_pad())
 	_seq.append(_next_pad())
 	if _round > MAX_LEN - 2:
+		_done = true
 		_finish_game()
 		return
 	for f in fighters:
@@ -172,7 +175,7 @@ func _tick(delta: float) -> void:
 	_mt += delta
 	match _mode:
 		"start":
-			if _mt > 1.0:
+			if _mt > 1.0 and is_boss():
 				_new_round()
 		"show":
 			for f in fighters:
@@ -183,7 +186,7 @@ func _tick(delta: float) -> void:
 				_show_i = i
 				_light(_seq[i], true)
 				get_tree().create_timer(0.5).timeout.connect(func(): _light(_seq[i], false))
-			if _mt > 0.8 + step * _seq.size() + 0.4:
+			if _mt > 0.8 + step * _seq.size() + 0.4 and is_boss():
 				_mode = "input"
 				_mt = 0.0
 				_limit = 6.0 + _seq.size() * 1.5
@@ -193,9 +196,50 @@ func _tick(delta: float) -> void:
 			_input_tick(delta)
 		"gap":
 			for f in fighters:
-				f.move_input = Vector3.ZERO if _out.has(f) else (Vector3(0, 0, 0) - f.center()).limit_length(1.0) * 0.5
-			if _mt > 1.6:
+				f.move_input = Vector3.ZERO if _out.has(f) or f.puppet or (net and f == fighters[0] and not autopilot) else (Vector3(0, 0, 0) - f.center()).limit_length(1.0) * 0.5
+			if _mt > 1.6 and is_boss():
 				_new_round()
+
+
+var _done := false   ## bütün turlar bitti
+
+
+func _net_world() -> Variant:
+	return [_mode, snappedf(_mt, 0.01), _seq, _round, _by_seat(fighters.map(func(f): return _progress[f]))]
+
+
+func _net_apply(w: Variant) -> void:
+	if int(w[3]) != _round and w[0] == "show":
+		_seq = w[2].map(func(x): return clampi(int(x), 0, 3))
+		_round = int(w[3])
+		_show_i = -1
+		for f in fighters:
+			_progress[f] = 0
+			_on_pad[f] = -1
+			_ai[f].k = 0
+			_ai[f].delay = 0.0
+			_ai[f].plan = []
+		hud.show_hint(Tr.t("İZLE!  (%d düğme)") % _seq.size())
+	if w[0] != _mode:
+		_mode = str(w[0])
+		_mt = float(w[1])
+		if _mode == "input":
+			hud.show_hint("SIRA SENDE! Aynı sırayla bas")
+			Sfx.play("go", -6.0)
+		elif _mode == "gap":
+			hud.show_hint(Tr.t("Aferin! Tur %d bitti") % _round)
+	var list := _by_slot(w[4])
+	for i in fighters.size():
+		var n := int(list[i])
+		if i == 0 and n > _progress[fighters[0]]:
+			Sfx.play("coin", -8.0)
+			hud.show_hint("%d / %d" % [n, _seq.size()])
+		_progress[fighters[i]] = n
+	_update_hud()
+
+
+func _net_over() -> bool:
+	return _done or super()
 
 
 func _pad_at(c: Vector3) -> int:
@@ -213,10 +257,14 @@ func _input_tick(delta: float) -> void:
 	for f in fighters:
 		if _out.has(f):
 			continue
-		if f == fighters[0] and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_bot(f, delta)
+		if not is_boss():
+			continue
 		var pi := _pad_at(f.center())
 		var was: int = _on_pad[f]
 		_on_pad[f] = pi
@@ -225,13 +273,13 @@ func _input_tick(delta: float) -> void:
 		if not _out.has(f) and _progress[f] < _seq.size():
 			all_done = false
 	_update_hud()
-	if phase != Phase.PLAY:
+	if phase != Phase.PLAY or not is_boss():
 		return
 	if all_done or _mt > _limit:
 		for f in fighters:
 			if not _out.has(f) and _progress[f] < _seq.size():
 				_eliminate(f, "Süre bitti!")
-		if _alive().size() <= 1 or _out.has(fighters[0]):
+		if _alive().size() <= 1 or (net == null and _out.has(fighters[0])):
 			_finish_game()
 			return
 		_mode = "gap"

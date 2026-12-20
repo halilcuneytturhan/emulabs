@@ -5,6 +5,8 @@ extends Node3D
 signal play_requested(look_index: int, mode_id: String)
 
 const SHOW_SCALE := 1.18   ## vitrindeki karakter boyu
+const CARD_W := 560.0      ## sağdaki parti kartı
+const LEFT_W := 236.0      ## sol sütun: can, envanter, Plus
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
 var index := 0
@@ -12,6 +14,7 @@ var _display: Node3D
 var _rug: Node3D
 var _cam: Camera3D
 var _pick: Control
+var _plate: Control
 var _name: Label
 var _species: Label
 var _ui: Control
@@ -85,18 +88,34 @@ func _ready() -> void:
 	_show(index)
 
 
-## Vitrini ekran oranına göre yerleştirir: minder isim kartının üstünde biter,
-## kart minderin tam altında ortalanır.
+## Vitrin, sol sütun ile parti kartı arasındaki boşluğa sığan en büyük boyda durur:
+## minder isim kartının üstünde biter, kart minderin tam altında ortalanır.
 func _place_showcase() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var ins := UI.safe_insets(get_viewport())
-	var tall := vs.x / vs.y < 1.6   # tablet
-	_cam.position.z = 12.0 if tall else 9.3
-	_cam.look_at(Vector3(0.0, -0.55, 0))
-	_cam.h_offset = 2.6 if tall else 2.3
-	# Alt pay (iPhone çizgisi) kadar daha yukarı
-	_cam.v_offset = (-0.2 if tall else -0.42) - ins.w * 0.009
-	var x := _cam.unproject_position(_rug.position).x - ins.x - 30
+	var x0 := ins.x + 30.0 + LEFT_W + 4.0
+	var x1 := vs.x - ins.z - 30.0 - CARD_W - 4.0
+	_plate.custom_minimum_size.x = minf(270.0, x1 - x0 - 180.0)   # oklar kartın altına girmesin
+	var floor_y := vs.y - ins.w - 10.0 - _pick.get_combined_minimum_size().y - 2.0
+	var mid := _rug.position
+	var front := _rug.position + Vector3(0, -0.2, 1.9)
+	_cam.h_offset = 0.0
+	_cam.v_offset = 0.0
+	for i in 60:
+		_cam.position = Vector3(0, 0.45, 7.0 + i * 0.1)
+		_cam.look_at(Vector3(0.0, -0.4, 0))
+		var wide := _cam.unproject_position(Vector3(2.04, -1.85, 0)).x - _cam.unproject_position(Vector3(-2.04, -1.85, 0)).x
+		var high := _cam.unproject_position(front).y - _cam.unproject_position(Vector3(0, 2.0, 0)).y
+		if wide <= x1 - x0 and high <= floor_y - ins.y - 4.0:
+			break
+	# Kamerayı kaydırınca resim aynı oranda kayar: bir birimin kaç piksel ettiğini ölç, hedefe götür
+	var at := Vector2(_cam.unproject_position(mid).x, _cam.unproject_position(front).y)
+	_cam.h_offset = 1.0
+	_cam.v_offset = 1.0
+	var per := Vector2(_cam.unproject_position(mid).x, _cam.unproject_position(front).y) - at
+	_cam.h_offset = ((x0 + x1) / 2.0 - at.x) / per.x
+	_cam.v_offset = (floor_y - at.y) / per.y
+	var x := (x0 + x1) / 2.0 - ins.x - 30.0
 	_pick.offset_left = x - 300
 	_pick.offset_right = x + 300
 
@@ -131,11 +150,11 @@ func _build_ui() -> void:
 
 	# --- Logonun altında: canlar (dokununca pencere)
 	var hb := Button.new()
-	var hs := UI.box(UI.PAPER, 32, 4, Color("e2d6c0"))
+	var hs := UI.box(UI.PAPER, 42, 5, Color("e2d6c0"))
 	for k in ["normal", "hover", "pressed", "focus"]:
 		hb.add_theme_stylebox_override(k, hs)
-	hb.position = Vector2(0, 200)
-	hb.size = Vector2(206, 64)
+	hb.position = Vector2(0, 198)
+	hb.size = Vector2(LEFT_W, 86)
 	hb.custom_minimum_size = hb.size
 	hb.pressed.connect(func():
 		Sfx.play("click")
@@ -147,14 +166,25 @@ func _build_ui() -> void:
 	hrow.add_theme_constant_override("separation", 8)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(hrow)
-	hrow.add_child(Icons.View.new("heart", 38, UI.RED))
-	_heart_label = UI.label("", 26, UI.NAVY, false)
+	hrow.add_child(Icons.View.new("heart", 54, UI.RED))
+	_heart_label = UI.label("", 36, UI.NAVY, false)
 	hrow.add_child(_heart_label)
-	_heart_time = UI.label("", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
-	_heart_time.custom_minimum_size = Vector2(62, 0)
+	_heart_time = UI.label("", 24, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	_heart_time.custom_minimum_size = Vector2(74, 0)
 	hrow.add_child(_heart_time)
 	root.add_child(hb)
 	_refresh_hearts()
+
+	# --- Canların altında: envanter ve üyelik
+	var y := 300.0
+	for q in [["ENVANTER", UI.SKY, "shirt", _open_inventory], ["PLUS", UI.ORANGE, "star", func(): PlusUI.open(_ui)]]:
+		var lb := UI.button(q[0], q[1], Color.WHITE, "", q[2], 26)
+		lb.position = Vector2(0, y)
+		lb.custom_minimum_size = Vector2(LEFT_W, 78)
+		lb.size = lb.custom_minimum_size
+		lb.pressed.connect(q[3])
+		root.add_child(lb)
+		y += 92.0
 
 	# --- Sağ üst: elmas, profil, ayarlar
 	var top := HBoxContainer.new()
@@ -206,7 +236,7 @@ func _build_ui() -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed \
 				and Rect2(Vector2.ZERO, gems.size).has_point(e.position):
 			Sfx.play("click")
-			_open_shop())
+			_open_shop("gems"))
 	top.add_child(gems)
 	var prof := UI.icon_button("person", UI.PINK, Color.WHITE, 70)
 	prof.pressed.connect(_open_profile)
@@ -221,30 +251,31 @@ func _build_ui() -> void:
 	pick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_pick = pick
 	pick.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	pick.offset_top = 0
-	pick.offset_bottom = 0
+	pick.offset_top = 12
+	pick.offset_bottom = 12
 	pick.alignment = BoxContainer.ALIGNMENT_CENTER
 	pick.add_theme_constant_override("separation", 16)
-	var prev := UI.icon_button("left", UI.PAPER, UI.NAVY, 76)
+	var prev := UI.icon_button("left", UI.PAPER, UI.NAVY, 70)
 	prev.pressed.connect(func(): _show(index - 1))
 	pick.add_child(prev)
 	var plate := PanelContainer.new()
 	var ps := UI.card(30)
-	ps.content_margin_top = 8
-	ps.content_margin_bottom = 14
+	ps.content_margin_top = 2
+	ps.content_margin_bottom = 8
 	plate.add_theme_stylebox_override("panel", ps)
 	plate.custom_minimum_size = Vector2(270, 0)
+	_plate = plate
 	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", -6)
-	_name = UI.label("", 40, UI.NAVY, false)
+	pv.add_theme_constant_override("separation", -12)
+	_name = UI.label("", 34, UI.NAVY, false)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(_name)
-	_species = UI.label("", 22, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+	_species = UI.label("", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
 	_species.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(_species)
 	plate.add_child(pv)
 	pick.add_child(plate)
-	var next := UI.icon_button("right", UI.PAPER, UI.NAVY, 76)
+	var next := UI.icon_button("right", UI.PAPER, UI.NAVY, 70)
 	next.pressed.connect(func(): _show(index + 1))
 	pick.add_child(next)
 	root.add_child(pick)
@@ -255,7 +286,7 @@ func _build_ui() -> void:
 	cardp.add_theme_stylebox_override("panel", UI.card(40))
 	cardp.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	cardp.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	cardp.offset_left = -560
+	cardp.offset_left = -CARD_W
 	# Uzun ekranlarda (tablet) kart uzayıp ortası boş kalmasın: en fazla 720'deki boy.
 	var extra := maxf(0.0, (get_viewport().get_visible_rect().size.y - 720.0) / 2.0)
 	cardp.offset_top = 112 + extra
@@ -313,7 +344,7 @@ func _build_ui() -> void:
 	var shop := UI.button("MAĞAZA", UI.PINK, Color.WHITE, "", "bag", 30)
 	shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop.custom_minimum_size.y = 92
-	shop.pressed.connect(_open_shop)
+	shop.pressed.connect(func(): _open_shop())
 	row.add_child(shop)
 	col.add_child(row)
 	# Açılış animasyonu
@@ -643,10 +674,8 @@ func _open_hearts() -> void:
 			UI.toast(_ui, "Canların doldu!")
 		elif Profile.diamonds < Profile.HEARTS_PRICE:
 			UI.gem_short(_ui, Profile.HEARTS_PRICE, "MAĞAZAYA GİT", "bag", func():
-				for d in _ui.get_children():
-					if d is ColorRect:
-						d.queue_free()
-				_open_shop(), "TAMAM"))
+				_close_all()
+				_open_shop("gems"), "TAMAM"))
 	v.add_child(fill)
 
 
@@ -838,25 +867,54 @@ class _Photo extends Control:
 const SHOP_UI := preload("res://scripts/shop_ui.gd")
 
 
+func _close_all() -> void:
+	for d in _ui.get_children():
+		if d is ColorRect:
+			d.queue_free()
+
+
 func _open_shop(tab := "hat") -> void:
-	var v := UI.modal(_ui, "Mağaza", UI.PINK)
+	var sh := _wardrobe("Mağaza", UI.PINK, tab, false)
+	sh.play_wanted.connect(func():
+		_close_all()
+		_open_modes())
+
+
+## Satın alınan ürünler ve açık karakterler: dokun, giy ya da çıkar.
+func _open_inventory() -> void:
+	var sh := _wardrobe("Envanter", UI.SKY, "all", true)
+	sh.shop_wanted.connect(func():
+		_close_all()
+		_open_shop())
+
+
+## Mağaza ve envanterin ortak penceresi; başlıkta elmas sayısı durur.
+func _wardrobe(title: String, accent: Color, tab: String, owned: bool) -> Node:
+	var v := UI.modal(_ui, title, accent)
+	v.add_theme_constant_override("separation", 10)
+	var head := v.get_child(0)
+	if not owned:
+		var note := UI.label("Elmaslar oyun içinde geçer, paraya çevrilemez. Markalar EMU'ya özgüdür.", 15, UI.NAVY.lerp(UI.KNIT, 0.45), false)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		note.size_flags_vertical = Control.SIZE_FILL
+		note.custom_minimum_size = Vector2(400, 0)
+		head.add_child(note)
+	var gems := UI.pill("gem", str(Profile.diamonds))
+	gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(gems)
+	head.move_child(head.get_child(2), -1)   # kapat düğmesi en sağda
 	var sh := SHOP_UI.new()
 	sh.look_index = index
 	sh.tab = tab
+	sh.owned = owned
 	sh.changed.connect(func():
 		_refresh_gems()
+		(gems.get_meta("label") as Label).text = str(Profile.diamonds)
 		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
-	var shop_dim: Control = v.get_meta("dim")
-	sh.play_wanted.connect(func():
-		for d in _ui.get_children():
-			if d is ColorRect:
-				d.queue_free()
-		shop_dim.queue_free()
-		_open_modes())
 	v.add_child(sh)
-	var note := UI.label("Elmaslar oyun içinde geçer, paraya çevrilemez. Markalar EMU'ya özgüdür.", 19, UI.NAVY.lerp(UI.KNIT, 0.45), false)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(note)
+	return sh
 
 
 func _open_profile() -> void:

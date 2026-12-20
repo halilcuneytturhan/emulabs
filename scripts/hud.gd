@@ -13,8 +13,10 @@ signal shop_requested
 
 const DARK := Color(0.11, 0.09, 0.19)
 const ACCENT := Color(1.0, 0.79, 0.3)
+const GOAL_SECS := 8.0   ## nasıl kazanılır kartı: 3 sn sayım + oyunun ilk 5 sn'si
 
 var stick: VirtualStick
+var live := false   ## ortak maç: pencere açılınca oyun durmaz (diğerleri oynuyor)
 var _root: Control
 var _p_hp: Hearts
 var _e_hp: Hearts
@@ -25,6 +27,9 @@ var _info_pill: Control
 var _gem_layer: Control
 var _pause_layer: Control
 var time_total := 40.0
+var _goal: Control
+var _goal_text: Label
+var _goal_tw: Tween
 var _left: HBoxContainer
 var _right: HBoxContainer
 var _rival_chip: Control
@@ -136,6 +141,27 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	ip.add_child(_round)
 	_info_pill = ip
 	board.add_child(ip)
+	# Oyun başında "nasıl kazanılır" kartı: sayımda ve ilk saniyelerde durur
+	var gp := PanelContainer.new()
+	var gst := UI.box(Color(UI.PAPER, 0.96), 22, 0)
+	gst.content_margin_left = 20
+	gst.content_margin_right = 20
+	gst.content_margin_top = 6
+	gst.content_margin_bottom = 10
+	gp.add_theme_stylebox_override("panel", gst)
+	gp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gp.visible = false
+	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", -2)
+	gp.add_child(gv)
+	var gt := UI.label("NASIL KAZANILIR?", 18, UI.ORANGE.darkened(0.12), false)
+	gt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gv.add_child(gt)
+	_goal_text = _goal_label(560)
+	gv.add_child(_goal_text)
+	_goal = gp
+	board.add_child(gp)
 	_root.add_child(board)
 	var mode := UI.label(mode_name, 16, Color(1, 1, 1, 0.85), false)
 	mode.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -153,7 +179,7 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	left.add_theme_constant_override("separation", 10)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var close := PauseBtn.new("close")
-	close.pressed.connect(func(): menu_pressed.emit())
+	close.pressed.connect(_ask_leave)
 	left.add_child(close)
 	var lp := _chip(player_look, UI.BLUE, false)
 	_p_hp = lp.get_meta("hearts")
@@ -443,15 +469,30 @@ func _chip(look: Dictionary, team: Color, align_end: bool) -> PanelContainer:
 	return chip
 
 
-func _toggle_pause() -> void:
-	var tree := get_tree()
-	if tree.paused:
-		tree.paused = false
-		if _pause_layer:
-			_pause_layer.queue_free()
-			_pause_layer = null
-		return
-	tree.paused = true
+func _goal_label(width: float) -> Label:
+	var l := UI.label("", 23, UI.NAVY, false)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(width, 0)
+	return l
+
+
+## Oyun açılırken kazanma koşulunu gösterir; duraklatınca da aynı yazı okunur.
+func show_goal(text: String) -> void:
+	_goal_text.text = text
+	_goal.visible = text != ""
+	_goal.modulate.a = 1.0
+	if _goal_tw:
+		_goal_tw.kill()
+	_goal_tw = _goal.create_tween()
+	_goal_tw.tween_interval(GOAL_SECS)
+	_goal_tw.tween_property(_goal, "modulate:a", 0.0, 0.6)
+	_goal_tw.tween_callback(_goal.hide)
+
+
+## Duraklatma ve ayrılma pencerelerinin ortak kabuğu: oyun durur, perde iner.
+func _pause_card(title: String) -> VBoxContainer:
+	get_tree().paused = not live
 	_pause_layer = ColorRect.new()
 	_pause_layer.color = Color(0.12, 0.1, 0.2, 0.55)
 	_pause_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -464,11 +505,53 @@ func _toggle_pause() -> void:
 	_pause_layer.add_child(panel)
 	var v := VBoxContainer.new()
 	v.custom_minimum_size = Vector2(440, 0)
-	v.add_theme_constant_override("separation", 16)
+	v.add_theme_constant_override("separation", 14)
 	panel.add_child(v)
-	var t := UI.label("Duraklatıldı", 48, UI.NAVY, false)
+	var t := UI.label(title, 44, UI.NAVY, false)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
+	return v
+
+
+## Sol üstteki çarpı: yanlışlıkla çıkılmasın diye sorar. Maç bittiyse sormadan çıkar.
+func _ask_leave() -> void:
+	if _end_box.visible:
+		menu_pressed.emit()
+		return
+	if get_tree().paused or _pause_layer:
+		return
+	var v := _pause_card("Maçtan ayrılıyor musun?")
+	var t := _goal_label(560)
+	t.text = "Ayrılırsan bu maç yarıda kalır. Harcadığın can geri gelmez." if Profile.heart_at_stake() else "Ayrılırsan bu maç yarıda kalır."
+	v.add_child(t)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var go := UI.button("AYRIL", UI.RED, Color.WHITE, "", "", 30)
+	go.pressed.connect(func():
+		_toggle_pause()
+		menu_pressed.emit())
+	var stay := UI.button("OYUNDA KAL", UI.GREEN, Color.WHITE, "", "play", 30)
+	stay.pressed.connect(_toggle_pause)
+	for b in [go, stay]:
+		b.custom_minimum_size.y = 80
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+
+
+func _toggle_pause() -> void:
+	var tree := get_tree()
+	if tree.paused or _pause_layer:
+		tree.paused = false
+		if _pause_layer:
+			_pause_layer.queue_free()
+			_pause_layer = null
+		return
+	var v := _pause_card("Maç sürüyor" if live else "Duraklatıldı")
+	if _goal_text.text != "":
+		var gl := _goal_label(480)
+		gl.text = _goal_text.text
+		v.add_child(gl)
 	var cont := UI.button("DEVAM ET", UI.GREEN, Color.WHITE, "", "play", 38)
 	cont.pressed.connect(_toggle_pause)
 	v.add_child(cont)
@@ -476,6 +559,7 @@ func _toggle_pause() -> void:
 	again.pressed.connect(func():
 		_toggle_pause()
 		restart_pressed.emit())
+	again.visible = not live   # ortak maç tek kişinin isteğiyle baştan başlamaz
 	v.add_child(again)
 	var menu := UI.button("Ana menü", UI.PAPER, UI.NAVY, "", "home", 30)
 	menu.pressed.connect(func():
@@ -496,7 +580,7 @@ func _toggle_pause() -> void:
 func show_gem_short(price: int) -> void:
 	if is_instance_valid(_gem_layer):
 		return
-	get_tree().paused = true
+	get_tree().paused = not live
 	_gem_layer = Control.new()
 	_gem_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_gem_layer)
@@ -617,8 +701,12 @@ func show_banner(text: String, color := Color.WHITE) -> void:
 	ls.font_color = color
 	ls.font_size = size
 	ls.outline_size = maxi(8, size / 4)
-	_banner.offset_top = -170.0
-	_banner.offset_bottom = -170.0
+	if kind in ["win", "lose"]:
+		_goal.hide()
+	# Nasıl kazanılır kartı duruyorsa sayım onun altına iner
+	var off := 40.0 if _goal.visible else -170.0
+	_banner.offset_top = off
+	_banner.offset_bottom = off
 	_banner.pivot_offset = _banner.size / 2.0
 	_banner.modulate.a = 1.0
 	var from_scale: float = {"count": 2.4, "go": 0.3, "win": 0.2, "lose": 1.5, "text": 1.15}[kind]
@@ -628,7 +716,7 @@ func show_banner(text: String, color := Color.WHITE) -> void:
 	var dur := 0.45 if kind == "go" or kind == "win" else 0.3
 	tw.tween_property(_banner, "scale", Vector2.ONE, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_banner, "rotation", 0.0, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var c := Vector2(_root.size.x * 0.5, _root.size.y * 0.5 - 170.0)
+	var c := Vector2(_root.size.x * 0.5, _root.size.y * 0.5 + off)
 	match kind:
 		"count":
 			_ring(c, color)

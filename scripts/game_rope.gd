@@ -23,6 +23,7 @@ func _init() -> void:
 	title = "İp Atlama"
 	hint = "İp yere inerken ZIPLA'ya bas! İp her turda hızlanır."
 	time_limit = 70.0
+	_tie_wins = true
 
 
 func _build_world() -> void:
@@ -73,13 +74,15 @@ func _place_rope() -> void:
 func _start() -> void:
 	var looks := other_looks(4)
 	var xs := [-4.5, -1.5, 1.5, 4.5]
-	xs.shuffle()
-	for i in 4:
-		var f := spawn_fighter(looks[i], Vector3(xs[i], 1.4, (i - 1.5) * 0.3), Vector3.BACK)
+	if net == null:
+		xs.shuffle()
+	for i in crowd(4):
+		var x: float = xs[seat(i)]
+		var f := spawn_fighter(looks[i], Vector3(x, 1.4, (seat(i) - 1.5) * 0.3), Vector3.BACK)
 		f.face_dir = Vector3.BACK
 		fighters.append(f)
 		name_tag(f)
-		_ai[f] = {"home": xs[i], "jump_at": _rng.randf_range(0.28, 0.6), "armed": true, "skip": false}
+		_ai[f] = {"home": x, "jump_at": _rng.randf_range(0.28, 0.6), "armed": true, "skip": false}
 	hud.set_action("")
 	_update_score()
 
@@ -131,7 +134,7 @@ func _tick(delta: float) -> void:
 		_place_rope()
 		return
 	_t += delta
-	var omega := TAU / _period()
+	var omega := TAU / _period() * _catch_up
 	var prev := fposmod(_theta, TAU)
 	_theta += omega * delta
 	var cur := fposmod(_theta, TAU)
@@ -139,6 +142,8 @@ func _tick(delta: float) -> void:
 	# Hareket: oyuncu serbest, botlar yerinde kalır
 	for f in fighters:
 		if _out.has(f):
+			continue
+		if f.puppet:
 			continue
 		if f == fighters[0] and not autopilot:
 			f.move_input = player_move()
@@ -151,7 +156,7 @@ func _tick(delta: float) -> void:
 	# Botlar: ip yere inmeden hemen önce zıplar
 	var ttb := fposmod(PI - cur, TAU) / omega
 	for f in fighters:
-		if _out.has(f) or (f == fighters[0] and not autopilot):
+		if _out.has(f) or f.puppet or (f == fighters[0] and not autopilot):
 			continue
 		var st: Dictionary = _ai[f]
 		if st.armed and ttb < st.jump_at and ttb > 0.1:
@@ -174,26 +179,51 @@ func _home_x(f: Fighter) -> float:
 	return _ai[f].home
 
 
+var _catch_up := 1.0   ## ipin dönüşünü baş telefonla eşitleyen hız katsayısı
+
+
+func _net_world() -> Variant:
+	return [_t, _theta]
+
+
+func _net_apply(w: Variant) -> void:
+	_t = float(w[0])
+	_catch_up = 1.0 + clampf((float(w[1]) - _theta) * 0.5, -0.3, 0.3)
+
+
+## Herkes takıldığını kendi ekranında görür ve baş telefona bildirir.
+func _net_event(r: int, ev: String, _d: Dictionary) -> void:
+	var f := fighters[clampi(net.local(r), 0, fighters.size() - 1)]
+	if ev == "trip" and is_boss() and not _out.has(f):
+		_trip(f)
+
+
 func _ground_pass() -> void:
 	Sfx.play("pop", -14.0, 0.7)
 	var hit: Array = []
 	for f in fighters:
-		if _out.has(f):
+		if _out.has(f) or f.puppet:
 			continue
 		var feet: float = f.center().y - Fighter.STAND_HEIGHT
 		var rope_y := H0 - _amp(f.center().x)
 		if feet < rope_y + 0.12 and absf(f.center().z) < 1.3:
 			hit.append(f)
 	for f in hit:
-		_out.append(f)
-		var side := signf(f.center().z) if absf(f.center().z) > 0.05 else 1.0
-		f.knock_out(Vector3(0.2, 0.3, side).normalized())
-		burst(f.center(), f.look.color, 18, 5.0)
-		hud.toast("İpe takıldın!" if f == fighters[0] else Tr.t("%s ipe takıldı!") % f.look.name)
-		shake(0.25 if f == fighters[0] else 0.1)
+		_trip(f)
+		if net and not is_boss():
+			net.say("trip")
 	if not hit.is_empty():
-		_update_score()
 		_check_end()
+
+
+func _trip(f: Fighter) -> void:
+	_out.append(f)
+	var side := signf(f.center().z) if absf(f.center().z) > 0.05 else 1.0
+	f.knock_out(Vector3(0.2, 0.3, side).normalized())
+	burst(f.center(), f.look.color, 18, 5.0)
+	hud.toast("İpe takıldın!" if f == fighters[0] else Tr.t("%s ipe takıldı!") % f.look.name)
+	shake(0.25 if f == fighters[0] else 0.1)
+	_update_score()
 
 
 func _check_end() -> void:

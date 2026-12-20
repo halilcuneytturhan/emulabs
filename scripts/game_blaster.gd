@@ -80,8 +80,8 @@ func _block(pos: Vector3, size: Vector3, mat: Material) -> void:
 
 func _start() -> void:
 	var looks := other_looks(4)
-	for i in 4:
-		var f := _spawn(looks[i], _spawns[i])
+	for i in crowd(4):
+		var f := _spawn(looks[i], _spawns[seat(i)])
 		fighters.append(f)
 		kills[looks[i].name] = 0
 		_ai[looks[i].name] = {"think": 0.0, "move": Vector3.ZERO, "fire": 1.0}
@@ -119,6 +119,8 @@ func _nearest_enemy(f: Fighter) -> Fighter:
 
 
 func _on_fire(f: Fighter, origin: Vector3) -> void:
+	if f.puppet:
+		return   # atışın kendisi "fire" haberiyle gelir
 	var speed := 34.0
 	var dir := f.face_dir
 	var target := _nearest_enemy(f)
@@ -127,17 +129,60 @@ func _on_fire(f: Fighter, origin: Vector3) -> void:
 		var flat := Vector3(to.x, 0, to.z)
 		if flat.length() < 30.0 and flat.normalized().dot(f.face_dir) > cos(deg_to_rad(35.0)):
 			var t := flat.length() / speed
-			var aim := target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * t * 0.7
+			var aim := target.center() + target.velocity() * Vector3(1, 0, 1) * t * 0.7
 			aim.y += 0.5 * 2.0 * t * t
 			# Otomatik nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
 			var spread := Profile.bot(1.9, 1.1, 0.7) if (f != fighters[0] or autopilot) else 0.65
 			aim += Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * spread
 			dir = (aim - origin).normalized()
+	_shoot(f, origin, dir * speed)
+	if net:
+		net.say("fire", {"r": seat(fighters.find(f)), "o": net.v_out(origin), "v": net.v_out(dir * speed)})
+
+
+func _net_event(r: int, ev: String, d: Dictionary) -> void:
+	if ev != "fire":
+		return
+	var i := net.local(int(d.get("r", -1)))
+	if i < 0 or i >= fighters.size() or not fighters[i].puppet or not (int(d.r) == r or r == net.boss):
+		return
+	var f := fighters[i]
+	f.spear_pivot.position.z = 0.25
+	var at := net.v_in(d.get("o"))
+	_shoot(f, at if at.distance_to(f.center()) < 6.0 else f.center(), net.v_in(d.get("v")).limit_length(34.0))
+
+
+func _net_world() -> Variant:
+	return _by_seat(fighters.map(func(f): return kills[f.look.name]))
+
+
+func _net_apply(w: Variant) -> void:
+	var list := _by_slot(w)
+	for i in fighters.size():
+		var k := int(list[i])
+		if i == 0 and k > kills[fighters[0].look.name]:
+			hud.pop_text("PATLADI!", HUD.ACCENT)
+			Profile.earn_diamonds(5)
+			hud.refresh_shop()
+		kills[fighters[i].look.name] = k
+	_update_hud()
+
+
+func _net_over() -> bool:
+	return kills.values().max() >= GOAL
+
+
+func _net_scores() -> Array:
+	return fighters.map(func(f): return float(kills[f.look.name]))
+
+
+func _shoot(f: Fighter, origin: Vector3, vel: Vector3) -> void:
 	Sfx.play("throw", -16.0, 1.6)
-	var shot := SpearShot.new().setup(f, origin, dir * speed, fighters.duplicate())
+	var shot := SpearShot.new().setup(f, origin, vel, fighters.duplicate())
 	shot.style = "pom"
 	shot.gravity = 2.0
-	shot.hit.connect(_on_hit)
+	if is_boss():
+		shot.hit.connect(_on_hit)   # isabeti tek telefon sayar
 	add_child(shot)
 	burst(origin, f.look.color.lightened(0.3), 4, 2.0)
 
@@ -229,7 +274,9 @@ func _tick(delta: float) -> void:
 		if not f.alive:
 			continue
 		f.enemy = _nearest_enemy(f)
-		if i == 0 and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)

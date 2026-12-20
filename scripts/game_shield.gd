@@ -41,7 +41,7 @@ func _build_world() -> void:
 	ring.inner_radius = 5.8
 	ring.outer_radius = 6.1
 	ring.rings = 48
-	Plush.add_mesh(floor, ring, Plush.flat(Color(1, 1, 1), 0.8), Vector3(0, 0.5, 0))
+	Fighter.step_on(Plush.add_mesh(floor, ring, Plush.flat(Color(1, 1, 1), 0.8), Vector3(0, 0.5, 0)))
 	var rim := TorusMesh.new()
 	rim.inner_radius = RADIUS
 	rim.outer_radius = RADIUS + 1.6
@@ -82,7 +82,7 @@ func _build_world() -> void:
 		var a := i * TAU / 3.0
 		var p := Vector3(sin(a) * 4.0, 0.06, cos(a) * 4.0)
 		_pads.append(p)
-		Plush.add_mesh(self, Plush.cylinder(1.1, 0.1), Plush.flat(Color(1, 0.85, 0.2), 0.4), p)
+		Fighter.step_on(Plush.add_mesh(self, Plush.cylinder(1.1, 0.1), Plush.flat(Color(1, 0.85, 0.2), 0.4), p))
 		Plush.add_mesh(self, Plush.cone(0.5, 0.6), Plush.flat(Color(1, 0.6, 0.2), 0.4), p + Vector3.UP * 0.2, Vector3(PI / 2, -a, 0))
 	# Kenardaki yel değirmenleri
 	for i in 4:
@@ -109,8 +109,8 @@ func _build_world() -> void:
 
 func _start() -> void:
 	var looks := other_looks(4)
-	for i in 4:
-		var a := i * TAU / 4.0
+	for i in crowd(4):
+		var a := seat(i) * TAU / 4.0
 		var p := Vector3(sin(a) * 11.0, 0, cos(a) * 11.0)
 		var f := spawn_fighter(looks[i], p, -p)
 		fighters.append(f)
@@ -176,14 +176,38 @@ func _give(f: Fighter) -> void:
 	Sfx.play("coin", -6.0)
 	burst(f.center() + Vector3.UP, Color(1, 0.85, 0.3), 24, 6.0)
 	if prev:
-		prev.stun = 0.5
-		prev.torso.apply_central_impulse((prev.center() - f.center()).normalized() * 14.0 + Vector3.UP * 4.0)
+		prev.shove((prev.center() - f.center()).normalized() * 14.0 + Vector3.UP * 4.0, 0.5)
 	if f == fighters[0]:
 		hud.toast("Kalkan sende! Kaç!")
 		shake(0.2)
 	elif prev == fighters[0]:
 		hud.toast(Tr.t("%s kalkanı kaptı!") % f.look.name)
 		f.show_emote("haha")
+
+
+func _net_world() -> Variant:
+	return [seat(fighters.find(holder)) if holder else -1, _by_seat(fighters.map(func(f): return snappedf(held[f.look.name], 0.1)))]
+
+
+func _net_apply(w: Variant) -> void:
+	var h := net.local(int(w[0])) if int(w[0]) >= 0 else -1
+	if h >= 0 and fighters[h] != holder:
+		var was := holder
+		holder = null   # savurma haberi baş telefondan ayrıca gelir
+		_give(fighters[h])
+		if was == fighters[0]:
+			hud.toast(Tr.t("%s kalkanı kaptı!") % fighters[h].look.name)
+	var list := _by_slot(w[1])
+	for i in fighters.size():
+		held[fighters[i].look.name] = float(list[i])
+
+
+func _net_over() -> bool:
+	return held.values().max() >= GOAL
+
+
+func _net_scores() -> Array:
+	return fighters.map(func(f): return snappedf(held[f.look.name], 0.1))
 
 
 func _tick(delta: float) -> void:
@@ -205,20 +229,27 @@ func _tick(delta: float) -> void:
 	_immune = maxf(0.0, _immune - delta)
 	for i in fighters.size():
 		var f := fighters[i]
-		if i == 0 and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
 		# Hız pedi
-		for p in _pads:
+		for p in _pads if not f.puppet else []:
 			if Vector2(f.center().x - p.x, f.center().z - p.z).length() < 1.1 and f.stun <= 0.0 and f.grounded:
 				var d := Vector3(f.move_input.x, 0, f.move_input.z)
 				f.stun = 0.3
 				f.torso.apply_central_impulse((d.normalized() if d.length() > 0.1 else f.face_dir) * 28.0 + Vector3.UP * 5.0)
 				burst(p + Vector3.UP * 0.3, Color(1, 0.85, 0.2), 10, 4.0)
+		if not is_boss():
+			continue
 		# Kalkanı yerden al
 		if holder == null and f.center().distance_to(_shield.global_position) < 1.8 and f == _nearest_to_shield():
 			_give(f)
+	if not is_boss():
+		_update_hud()
+		return
 	# Kapma
 	if holder and _immune <= 0.0:
 		# Birden çok kişi yetişirse en yakındaki alır (liste sırası avantaj vermesin)
@@ -235,7 +266,8 @@ func _tick(delta: float) -> void:
 		held[holder.look.name] += delta
 		if held[holder.look.name] >= GOAL:
 			_finish()
-			return
+			if phase == Phase.OVER:
+				return
 	_update_hud()
 
 
@@ -264,7 +296,7 @@ func _run_ai(f: Fighter, delta: float) -> void:
 			st.goal = away.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6))
 		mv = st.goal
 	else:
-		var tgt := holder.center() + holder.torso.linear_velocity * 0.3
+		var tgt := holder.center() + holder.velocity() * 0.3
 		mv = tgt - c
 		if mv.length() < 4.5 and mv.length() > 1.5 and _rng.randf() < 0.04:
 			f.move_input = mv.normalized()

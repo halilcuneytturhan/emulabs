@@ -21,6 +21,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 			_p(ci, PackedVector2Array([c + Vector2(-s * 0.25, -s * 0.22), c + Vector2(s * 0.44, -s * 0.22), c + Vector2(s * 0.33, s * 0.06), c + Vector2(-s * 0.17, s * 0.06)]), col)
 			_c(ci, c + Vector2(-s * 0.1, s * 0.32), s * 0.085, col)
 			_c(ci, c + Vector2(s * 0.24, s * 0.32), s * 0.085, col)
+		"shirt":
+			_p(ci, PackedVector2Array([c + Vector2(-s * 0.16, -s * 0.36), c + Vector2(-s * 0.46, -s * 0.18), c + Vector2(-s * 0.34, s * 0.06), c + Vector2(-s * 0.24, 0), c + Vector2(-s * 0.24, s * 0.38), c + Vector2(s * 0.24, s * 0.38), c + Vector2(s * 0.24, 0), c + Vector2(s * 0.34, s * 0.06), c + Vector2(s * 0.46, -s * 0.18), c + Vector2(s * 0.16, -s * 0.36), c + Vector2(0, -s * 0.24)]), col)
 		"home":
 			_p(ci, PackedVector2Array([c + Vector2(0, -s * 0.42), c + Vector2(s * 0.42, -s * 0.04), c + Vector2(-s * 0.42, -s * 0.04)]), col)
 			_rrect(ci, Rect2(c + Vector2(-s * 0.3, -s * 0.1), Vector2(s * 0.6, s * 0.48)), s * 0.06, col)

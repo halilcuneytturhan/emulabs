@@ -9,7 +9,7 @@ const LANE_Z1 := -20.0   # lobutların arkası (çukur)
 const PIN_Z := -15.0
 const BALL_START := Vector3(0, 0.45, 4.0)
 const TURNS := 3
-const PLAYERS := 4
+var players := 4
 
 var looks: Array = []
 var scores := [0, 0, 0, 0]
@@ -67,7 +67,8 @@ func _build_world() -> void:
 
 
 func _start() -> void:
-	looks = other_looks(PLAYERS)
+	players = crowd(4)
+	looks = other_looks(players)
 	hud.set_action("AT", "ball")
 	hud.set_sides("SEN", "EN İYİ")
 	hud.set_jump_visible(false)
@@ -86,7 +87,7 @@ func _on_jump() -> void:
 
 
 func _press() -> void:
-	if turn >= TURNS * PLAYERS or not _is_human_turn():
+	if turn >= TURNS * players or not _is_human_turn():
 		return
 	if state == "aim":
 		state = "power"
@@ -97,7 +98,7 @@ func _press() -> void:
 
 
 func _is_human_turn() -> bool:
-	return turn % PLAYERS == 0 and not autopilot
+	return _cur() == 0 and not autopilot
 
 
 func _emote(_e: String) -> void:
@@ -114,8 +115,59 @@ func _camera_offset() -> Vector3:
 	return Vector3(0, 3.6, 9.5)
 
 
+## Atış sırası gelen oyuncu (yerel sıra). Ortak maçta sıra herkeste aynıdır.
 func _cur() -> int:
-	return turn % PLAYERS
+	return net.local(turn % players) if net else turn % players
+
+
+## Nişanı ve gücü atan seçer, yuvarlanma her telefonda aynı fizikle döner; lobutu atanın telefonu sayar.
+func _net_own() -> Variant:
+	return [turn, state, snappedf(_aim, 0.01), snappedf(_power, 0.01)] if _mine(_cur()) and state in ["aim", "power"] else null
+
+
+func _net_own_in(_r: int, u: Variant) -> void:
+	if int(u[0]) == turn and state in ["aim", "power"] and not _mine(_cur()):
+		_aim = float(u[2])
+		_power = float(u[3])
+
+
+func _net_event(_r: int, ev: String, d: Dictionary) -> void:
+	var t := int(d.get("t", -1))
+	if t < turn or t >= TURNS * players:
+		return
+	if ev == "roll":
+		if t > turn or state in ["begin", "result"]:
+			turn = t
+			_begin_turn()
+		if state in ["aim", "power"]:
+			_aim = clampf(float(d.get("a", 0.0)), -2.0, 2.0)
+			_power = clampf(float(d.get("p", 0.5)), 0.0, 1.0)
+			_launch()
+	elif ev == "pts" and t == turn and state != "result":
+		_score_throw(clampi(int(d.get("n", 0)), 0, 10))
+
+
+func _net_world() -> Variant:
+	return [turn, _by_seat(scores.slice(0, players)), state == "done"]
+
+
+func _net_apply(w: Variant) -> void:
+	if int(w[0]) > turn:
+		turn = int(w[0])
+		var list := _by_slot(w[1])
+		for i in players:
+			scores[i] = int(list[i])
+		_result_label.visible = false
+		state = "done" if turn >= TURNS * players else "begin"
+		_update_hud()
+
+
+func _net_over() -> bool:
+	return state == "done"
+
+
+func _net_scores() -> Array:
+	return range(players).map(func(i): return float(scores[i]))
 
 
 func _begin_turn() -> void:
@@ -134,7 +186,7 @@ func _begin_turn() -> void:
 	_st_t = 0.0
 	_marker.visible = true
 	_plan = {"aim": _rng.randfn(0.0, Profile.bot(1.5, 0.8, 0.45)), "power": _rng.randf_range(0.7, 1.0), "t1": _rng.randf_range(0.9, 1.5), "t2": _rng.randf_range(0.5, 0.9)}
-	if turn % PLAYERS == 0 and not autopilot:
+	if _is_human_turn():
 		hud.toast("Sıra sende! Dokun, nişanı kilitle.")
 	_update_hud()
 
@@ -196,6 +248,8 @@ func _rack() -> void:
 
 
 func _launch() -> void:
+	if net and _mine(_cur()):
+		net.say("roll", {"t": turn, "a": _aim, "p": _power})
 	Sfx.play("whoosh", -4.0)
 	state = "roll"
 	_st_t = 0.0
@@ -227,6 +281,12 @@ func _count_down() -> int:
 
 func _finish_throw() -> void:
 	var down := _count_down()
+	if net:
+		net.say("pts", {"t": turn, "n": down})
+	_score_throw(down)
+
+
+func _score_throw(down: int) -> void:
 	var pts := down + (3 if down >= 10 else 0)
 	scores[_cur()] += pts
 	state = "result"
@@ -245,11 +305,11 @@ func _finish_throw() -> void:
 
 func _update_hud() -> void:
 	var top := 0
-	for i in range(1, PLAYERS):
+	for i in range(1, players):
 		top = maxi(top, scores[i])
 	hud.set_score(scores[0], top)
-	var t: int = mini(turn / PLAYERS + 1, TURNS)
-	hud.set_info(Tr.t("ATIŞ %d/%d  ·  SIRA: %s") % [t, TURNS, Tr.up(str(looks[_cur()].name)) if turn < TURNS * PLAYERS else "-"])
+	var t: int = mini(turn / players + 1, TURNS)
+	hud.set_info(Tr.t("ATIŞ %d/%d  ·  SIRA: %s") % [t, TURNS, Tr.up(str(looks[_cur()].name)) if turn < TURNS * players else "-"])
 
 
 func _tick(delta: float) -> void:
@@ -257,7 +317,17 @@ func _tick(delta: float) -> void:
 	if phase != Phase.PLAY:
 		return
 	_st_t += delta
-	var bot := not _is_human_turn()
+	var bot := _mine(_cur()) and not _is_human_turn()
+	if net and state in ["aim", "power"]:
+		if _is_human_turn() and _st_t > 12.0:
+			_press()   # sırası gelen beklerse oyun takılmasın
+		elif not _mine(_cur()):
+			_marker.position.x = lerpf(_marker.position.x, _aim, 0.3)
+			_marker.position.z = -8.0
+			if is_boss() and _st_t > 32.0:
+				net.say("pts", {"t": turn, "n": 0})
+				_score_throw(0)
+			return
 	match state:
 		"begin":
 			_begin_turn()
@@ -277,13 +347,16 @@ func _tick(delta: float) -> void:
 				_launch()
 		"roll":
 			var gone := _ball.global_position.y < -0.5 or _ball.global_position.z < LANE_Z1 + 0.2
-			if _st_t > 1.8 and (gone or _st_t > 4.6 or (_st_t > 3.0 and _all_still())):
+			if net and not _mine(_cur()):
+				if is_boss() and _st_t > 12.0:
+					_finish_throw()   # sayan telefondan haber gelmedi
+			elif _st_t > 1.8 and (gone or _st_t > 4.6 or (_st_t > 3.0 and _all_still())):
 				_finish_throw()
 		"result":
 			if _st_t > 1.9:
 				_result_label.visible = false
 				turn += 1
-				if turn >= TURNS * PLAYERS:
+				if turn >= TURNS * players:
 					_finish_game()
 				else:
 					state = "begin"
@@ -300,7 +373,7 @@ func _finish_game() -> void:
 	state = "done"
 	var me: int = scores[0]
 	var win := true
-	for i in range(1, PLAYERS):
+	for i in range(1, players):
 		if scores[i] > me:
 			win = false
 	end_game(win, Tr.t("TOPLAM %d PUAN") % me if win else Tr.t("KAYBETTİN  (%d puan)") % me)

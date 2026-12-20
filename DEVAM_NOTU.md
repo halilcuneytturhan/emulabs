@@ -7,7 +7,39 @@
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
 
-## Durum (son güncelleme 2026-12-19)
+## Durum (son güncelleme 2026-12-20)
+
+### YARIM KALAN İŞ: ortak online maç (önce bunu bitir)
+
+Kullanıcının isteği (2026-12-19): arkadaşıyla online girince ikisi ayrı oyunda kalıyor. Sebep: bugüne kadar online'da her
+telefon aynı oyunları **tek başına botlarla** oynuyordu, yalnız sonuçlar karşılaştırılıyordu. Ortak maçın altyapısı yazıldı
+ama **odaya henüz bağlanmadı**: `main.gd` ve `lobby.gd` hâlâ eski akışta, yani telefonda online bugün de eskisi gibi çalışır.
+
+**Yazıldı (botlara karşı testler temiz; ortak oynama HİÇ denenmedi):**
+- `scripts/net.gd` (`Net`): odanın canlı kanalı, Supabase Realtime Broadcast (WebSocket). Sunucuda yeni tablo/işlev gerekmez.
+  Ücretsiz plan: saniyede 100, ayda 2 milyon mesaj, 200 eş zamanlı bağlantı. `Net.encode/decode`: oyun listesi + bot sayısı
+  `start_room`'un `games` alanında taşınır (`futbol_bb` = 2 bot, `tek` = boş yer), şema değişmez.
+- `scripts/net_match.gd` (`NetMatch`): kadro, sıralar, parti puanı. Herkes kendi karakterini oynatır ve saniyede 10 kez yollar;
+  oda sahibinin telefonu ("baş") botları, topu, puanı ve bitişi yönetir. 0. sıra her telefonda o telefonun sahibidir, `seat(i)`
+  herkeste aynı sıradır. Takımlı oyunlarda karşı takım sahayı 180 derece dönük görür (`turn`).
+- `fighter.gd`: `set_puppet`, `net_feed`, `shove`, `velocity`. Yeni itmelerde `torso.apply_central_impulse` yerine `shove` kullan.
+- `minigame.gd` "Ortak maç" bölümü (`_net_world/_net_apply/_net_own/_net_over/_net_scores`), 15 oyun ve `duel.gd` buna bağlandı.
+  Oyuna `game.net = match` verilince ortak maç olur, `net == null` ise eski tek telefon oyunu. `MiniGames.fits(id, kişi)`.
+
+**Kalan adımlar:**
+1. Tek bilgisayarda iki oyun örneğiyle deneme testi: 18 oyun, 2 ve 4 kişi, biri ayrılınca, aynı sonuç iki tarafta da çıkıyor mu.
+2. `main.gd`: oda başlayınca `Net.open` + `NetMatch.build`, `send/linked` bağla, her turda `start_round(i, takımlı mı)`, oyuna `net` ver,
+   tur sayısı = oyun sayısı, oyun bitince `add_points`, kürsü `standing()` ile; `net.broken` ise can geri + menü; yalnız kalınca partiyi bitir.
+3. Lobi: oda sahibi **oyunu seçsin** (rastgele 3 oyun ya da tek oyun); arkadaş odasında bot yalnız **"bot ekle"** ile gelsin, "Bot oynar" yazısı
+   kalksın; kendiliğinden rastgele başlamasın. Online'da tek kişiyken başlamasın, yalnız bekleyenler daha eski odaya geçsin.
+   Maç sonunda aynı kişilerle tekrar (`Net.next_code`). `tests/run_ui.gd` `_lobby` testi buna göre güncellenecek.
+4. Ekranı sürükleyip arkaya bakma (bütün modlar, düello dahil).
+5. Can: online ve arkadaşlarla oyun da 1 can harcasın; metinler ve çeviriler (`menu._open_hearts`, `tr.gd`).
+6. Ana sayfaya "reklam izle, elmas kazan" düğmesi (mağazadaki gibi, `Ads.take_free`) + reklamla ödülü 2 katına çıkarma.
+7. Anahtar gerektiren canlı deneme: iki telefonda da yeni build olmalı, Supabase Realtime herkese açık kanala izin vermeli (varsayılan açık).
+
+**Bu istekten biten:** Pasta Yığma'da titreme (vinç ve kamera yumuşatılmış yüksekliği izler, sallanan blok katı düşürmez); kendi kulen
+ortada, altında sarı halka, üstünde SEN oku. Görüntüsü ve telefondaki hali henüz kontrol edilmedi.
 
 **Sıradaki adım:** Codemagic'ten main'in build'i alınıp telefonda şunlar denenecek (hiçbiri henüz telefonda görülmedi):
 1. Online: oyuncu kartları ve geri sayım çıkıyor mu? Kullanıcı eski build'de "hiçbir şey çıkmıyor" dedi, sebebi bilinmiyor.
@@ -129,6 +161,14 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   çizilmez, uzak süs gölge düşürmez (`Plush.no_shadow`), boncuk dizileri kümelenir (`Plush.many`), güneş gölgesi 2 bölmeli.
   `Plush.wool` artık ORTAK malzeme verir; sonradan rengi değişecekse `Plush.own_wool`. Örtme (occlusion) culling eklenmedi:
   kamera tepeden bakıyor, arkada saklanan az şey var.
+- Kullanıcı testi turu (2026-12-19, **telefonda denenmedi**): sol üst çarpı önce sorar (`hud._ask_leave`). Oyun başında "NASIL KAZANILIR?"
+  kartı 8 sn durur, duraklatınca da okunur (`MiniGames.GOALS`; yeni oyun eklenince buraya da yaz). Minder'de halkanın üstünde ne
+  yapılacağı yazar. Üst tabelada bütün oyuncular var (`hud.set_players`, oyunlarda `_crew_*`).
+  Mağaza ürünleri kutu içinde, 2x3 tam görünür. Envanter aynı pencerenin `owned = true` hali (`menu._open_inventory`).
+  Elmas sekmesi ve ana sayfadaki PLUS artık her cihazda görünür; satış olmayan cihazda (bilgisayar) fiyat yerine "App Store" yazar.
+  Ana sayfa vitrini boş alana göre kendini büyütür (`_place_showcase`). Kolyenin önü ağzın altında (test: `_test_necklace`).
+- Ayaklar zemine girmez (2026-12-19): inişte gövde yay gibi çöker, bacak gövdeye doğru kısalır (`Fighter._foot_lift`). Zeminden kabarık
+  süs (halı, düğme, çizgi) eklerken `Fighter.step_on(Plush.add_mesh(...))` ile sar, yoksa ayak içine gömülür. Test: `physics_tests.gd` `_feet`.
 - Duraklatma perdesi bütün ekranı kaplar; içinde ses ve müzik düğmeleri kayıtlı ayarı gösterir.
 - Otomatik nişan bilerek aynen bırakıldı (kullanıcı kararı).
 - Kullanıcı isteği: oyunu görsel kontrol için açma (limit yiyor); yalnız penceresiz testleri çalıştır.
@@ -138,7 +178,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   bedava 50 elmas (günde 5). Geçiş = parti bitince ve 3 tek oyunda bir, en az 3 dk arayla; ilk partide, oyun içinde, lobide yok.
 - `scripts/iap.gd` (StoreKit 2, hrk4649/godot_ios_plugin_iap 0.5.0): ürün kimlikleri `emulabs_plus_weekly|monthly|yearly`,
   `emulabs_gems_500|1200|3000|7000`. Fiyatlar App Store'dan okunur. `scripts/plus_ui.gd` üyelik penceresi. Mağazada "Elmas" sekmesi
-  yalnız satın alma olan cihazda (iPhone) görünür. Plus üyesi ödülleri reklamsız alır.
+  her cihazda görünür, satın alma yalnız iPhone'da çalışır. Plus üyesi ödülleri reklamsız alır.
 - Elmaslar yalnız cihazda: uygulama silinirse parayla alınan da gider (mağazada ve koşullarda yazıyor).
 - Codemagic: `emulabs_yayin` grubuna `ADMOB_APP_ID`, `ADMOB_REWARDED_ID`, `ADMOB_INTERSTITIAL_ID` **zorunlu**, yoksa build durur.
   Kimlikler gelmeden deneme için `ADMOB_TEST=1` (App Store'a gönderirken silinir). Satın alma eklentisi Godot 4.7.2 ile kaynaktan derlenir

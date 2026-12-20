@@ -32,8 +32,8 @@ func _build_world() -> void:
 	var i := 0
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Plush.add_mesh(self, Plush.box(Vector3(HALF_X - 2, 0.05, HALF_Z - 2)), Plush.wool(rug[i], 4.0, 0.3, 0.4),
-				Vector3(sx * HALF_X / 2.0, 0.03, sz * HALF_Z / 2.0))
+			Fighter.step_on(Plush.add_mesh(self, Plush.box(Vector3(HALF_X - 2, 0.05, HALF_Z - 2)), Plush.wool(rug[i], 4.0, 0.3, 0.4),
+				Vector3(sx * HALF_X / 2.0, 0.03, sz * HALF_Z / 2.0)))
 			_spots.append(Vector3(sx * HALF_X / 2.0, 0, sz * HALF_Z / 2.0))
 			i += 1
 	# Dış duvarlar (alçak, kamera görsün diye)
@@ -74,14 +74,16 @@ func _build_world() -> void:
 
 
 func _start() -> void:
-	var looks := other_looks(6)
-	var starts := [Vector3(0, 0, 3), Vector3(-9, 0, -7), Vector3(9, 0, -7), Vector3(-9, 0, 7), Vector3(9, 0, 7), Vector3(3, 0, -3)]
-	for i in 6:
-		var f := spawn_fighter(looks[i], starts[i], Vector3(0, 0, -1))
+	# Ortak maçta makasçı oyuncular değil, aralarındaki oyuncak peluşlardan biridir
+	var looks := other_looks(maxi(6, crowd(1) + 4) if net else 6)
+	var starts := [Vector3(0, 0, 3), Vector3(-9, 0, -7), Vector3(9, 0, -7), Vector3(-9, 0, 7), Vector3(9, 0, 7), Vector3(3, 0, -3),
+		Vector3(-3, 0, 3), Vector3(0, 0, -6)]
+	for i in looks.size():
+		var f := spawn_fighter(looks[i], starts[seat(i)], Vector3(0, 0, -1))
 		fighters.append(f)
 		name_tag(f)
 		_ai[f] = {"goal": _random_point(), "think": 0.0, "target": null}
-	killer = fighters[1 + _rng.randi() % 5]
+	killer = fighters[net.roster.size() + net.seed % (fighters.size() - net.roster.size())] if net else fighters[1 + _rng.randi() % 5]
 	hud.set_action("SUÇLA", "swords")
 	_update_hud()
 
@@ -104,6 +106,45 @@ func _update_hud() -> void:
 	hud.set_stats("HAK", str(guesses), "ŞÜPHELİ", str(suspects))
 
 
+var _solver := -1        ## makasçıyı ilk bulan (yerel sıra)
+var _failed := {}        ## hakkı biten oyuncular (yerel sıra)
+
+
+func _net_event(r: int, ev: String, d: Dictionary) -> void:
+	var i := net.local(r)
+	match ev:
+		"solve":
+			if _solver < 0:
+				_solver = i
+		"fail":
+			_failed[i] = true
+		"cut":
+			var v := net.local(int(d.get("r", -1)))
+			if r == net.boss and v >= 0 and v < fighters.size() and fighters[v].alive:
+				_cut(killer, fighters[v])
+
+
+func _net_world() -> Variant:
+	return seat(_solver) if _solver >= 0 else -1
+
+
+func _net_apply(w: Variant) -> void:
+	_solver = net.local(int(w)) if int(w) >= 0 else -1
+
+
+func _net_over() -> bool:
+	var can_play := range(net.roster.size()).any(func(i): return _human(i) and fighters[i].alive and not _failed.has(i))
+	return _solver >= 0 or not can_play or _alive().size() <= 2
+
+
+func _net_scores() -> Array:
+	return range(net.roster.size()).map(func(i): return 1.0 if i == _solver else 0.0)
+
+
+func _net_rank(_rank: int) -> void:
+	_reveal()
+
+
 func _on_jump() -> void:
 	fighters[0].jump_requested = true
 
@@ -114,6 +155,8 @@ func _emote(e: String) -> void:
 
 func _on_action() -> void:
 	var me := fighters[0]
+	if not me.alive or guesses <= 0:
+		return
 	var best: Fighter = null
 	for f in fighters:
 		if f != me and f.alive and f.center().distance_to(me.center()) < ACCUSE_RANGE and _sees(me, f):
@@ -125,12 +168,21 @@ func _on_action() -> void:
 	if best == killer:
 		best.show_emote("agla")
 		burst(best.center(), Color(1, 0.85, 0.3), 40, 8.0)
+		if net:
+			net.say("solve")
+			if _solver < 0:
+				_solver = 0
 		end_game(true, "MAKASÇI YAKALANDI!")
 		return
 	guesses -= 1
 	best.show_emote("kizgin")
 	_update_hud()
-	if guesses <= 0:
+	if guesses <= 0 and net:
+		_failed[0] = true
+		net.say("fail")
+		hud.set_action("")
+		hud.toast("Hakkın bitti! Maçı izliyorsun")
+	elif guesses <= 0:
 		end_game(false, Tr.t("MAKASÇI %s'Dİ!") % Tr.up(killer.look.name))
 		_reveal()
 	else:
@@ -168,7 +220,7 @@ func _tick(delta: float) -> void:
 	_kill_cd -= delta
 	for i in fighters.size():
 		var f := fighters[i]
-		if not f.alive:
+		if not f.alive or f.puppet:
 			continue
 		if i == 0 and not autopilot:
 			f.move_input = player_move()
@@ -210,7 +262,7 @@ func _run_killer(f: Fighter, delta: float) -> void:
 		for v in fighters:
 			if v == f or not v.alive:
 				continue
-			if v == fighters[0] and _rng.randf() < 0.6:
+			if _human(fighters.find(v)) and _rng.randf() < 0.6:
 				continue   # oyuncuyu daha az hedefler
 			if _isolated(v, f) and v.center().distance_to(f.center()) < 14.0:
 				best = v
@@ -256,6 +308,14 @@ func _cut(k: Fighter, v: Fighter) -> void:
 	_kill_cd = _rng.randf_range(12.0, 18.0) * Profile.bot(1.35, 1.0, 0.75)
 	_trail_t = 6.0
 	_update_hud()
+	if net:
+		if is_boss():
+			net.say("cut", {"r": seat(fighters.find(v))})
+		if v == fighters[0]:
+			shake(0.8)
+			hud.set_action("")
+			hud.toast("Söküldün! Maçı izliyorsun")
+			return
 	if v == fighters[0]:
 		shake(0.8)
 		end_game(false, "SÖKÜLDÜN!")
@@ -265,7 +325,8 @@ func _cut(k: Fighter, v: Fighter) -> void:
 	hud.toast(Tr.t("%s söküldü! %s") % [v.look.name, Tr.t("Çıt sesi yakından geldi!") if d < 12.0 else Tr.t("İp izini ara!")])
 	if _alive().size() <= 2:
 		end_game(false, "MAKASÇI KAZANDI")
-		_reveal()
+		if phase == Phase.OVER:
+			_reveal()
 
 
 func _thread_bit(at: Vector3, col: Color) -> void:

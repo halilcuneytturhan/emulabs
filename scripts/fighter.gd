@@ -22,6 +22,7 @@ const RELOAD := 1.0    ## yeni mızrak elde belirene kadar
 const LAYER_WORLD := 1
 const LAYER_TORSO := 2
 const LAYER_LIMB := 4
+const LAYER_STEP := 32    ## yalnız ayak tabanının gördüğü kabartma (halı, çizgi, düğme); gövdeyi etkilemez
 const LAYER_FENCE := 16   ## yalnız karakterleri durduran görünmez sınır (top ve mermi geçer)
 
 var look: Dictionary
@@ -43,6 +44,15 @@ var weapon := "spear" ## spear | blaster
 var reload := 0.0
 var popped := false
 var stun := 0.0 ## >0 iken kontrol zayıf (savrulma)
+
+# Ortak maçta başka telefondaki oyuncu: gövdeyi gelen konum sürer, fizik değil
+signal shoved(imp: Vector3, secs: float)
+var puppet := false
+var _net_pos := Vector3.ZERO
+var _net_vel := Vector3.ZERO
+var _net_face := Vector3.FORWARD
+var _net_ground := true
+var _net_age := 0.0
 
 var torso: RigidBody3D
 var spear_pivot: Node3D
@@ -122,6 +132,7 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
 		Plush.shoe(leg, Vector3(0, -0.33, -0.06), look.get("outfit", {}).get("shoes", ""))
+		leg.set_meta("sole", Plush.low_y(leg))
 	# Boştaki (sol) kol
 	var larm := _make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
 	var wid: String = look.get("outfit", {}).get("watch", "")
@@ -215,13 +226,15 @@ func take_hit(dir: Vector3, _head: bool) -> void:
 	hurt = 1.0
 	if hp > 0:
 		stun = 0.35
-		torso.apply_central_impulse(dir * 12.0 + Vector3.UP * 3.0)
-		torso.apply_torque_impulse(dir.cross(Vector3.UP) * -1.5)
+		shove(dir * 12.0 + Vector3.UP * 3.0, 0.35)
+		if not puppet:
+			torso.apply_torque_impulse(dir.cross(Vector3.UP) * -1.5)
 	else:
 		knock_out(dir)
 
 
 func knock_out(dir: Vector3) -> void:
+	set_puppet(false)
 	alive = false
 	attack_time = -1.0
 	torso.collision_mask = LAYER_WORLD | LAYER_TORSO
@@ -236,6 +249,7 @@ func knock_out(dir: Vector3) -> void:
 ## Yün patlaması: beden yerde kalır (sönmüş, yatar), içinden yün taşar.
 ## Efekti (parçacıklar) duel.gd / mini oyun çizer.
 func pop() -> void:
+	set_puppet(false)
 	alive = false
 	popped = true
 	attack_time = -1.0
@@ -324,6 +338,64 @@ func _process(_delta: float) -> void:
 		s.global_position = torso.global_position + Vector3.UP * 1.9
 
 
+## İtme. Başka telefondaki karakter itilince haber oraya gider, o savrulur.
+func shove(imp: Vector3, secs := 0.0) -> void:
+	if secs > 0.0:
+		stun = secs
+	if puppet:
+		shoved.emit(imp, secs)
+	else:
+		torso.apply_central_impulse(imp)
+
+
+func velocity() -> Vector3:
+	return _net_vel if puppet else torso.linear_velocity
+
+
+func set_puppet(on: bool) -> void:
+	if puppet == on:
+		return
+	puppet = on
+	_net_pos = center()
+	_net_vel = Vector3.ZERO
+	_net_face = face_dir
+	torso.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	torso.freeze = on
+	if not on:
+		torso.linear_velocity = Vector3.ZERO
+		torso.angular_velocity = Vector3.ZERO
+
+
+func net_feed(pos: Vector3, vel: Vector3, face: Vector3, flags: int) -> void:
+	_net_pos = pos
+	_net_vel = vel
+	_net_face = face
+	_net_ground = flags & 1 == 1
+	stun = 0.2 if flags & 2 == 2 else 0.0
+	_net_age = 0.0
+
+
+## Gelen son konumdan ileriyi tahmin edip yumuşakça oraya gider.
+func _puppet_step(delta: float) -> void:
+	_net_age += delta
+	var want := _net_pos + _net_vel * minf(_net_age, 0.25) * (Vector3.ONE if not _net_ground else Vector3(1, 0, 1))
+	var at := torso.global_position
+	at = want if at.distance_to(want) > 5.0 else at.lerp(want, 1.0 - exp(-delta * 14.0))
+	face_dir = _turn_toward(face_dir, _net_face, minf(1.0, delta * 12.0))
+	grounded = _net_ground
+	jump_requested = false
+	var hv := _net_vel * Vector3(1, 0, 1)
+	move_input = hv.limit_length(1.0) if hv.length() > 0.6 else Vector3.ZERO
+	var moving := grounded and hv.length() > 0.6
+	_move_amt = move_toward(_move_amt, 1.0 if moving else 0.0, delta * 5.0)
+	if moving:
+		_walk += delta * (7.0 + hv.length())
+	_air_t = 0.0 if grounded else _air_t + delta
+	var waddle := Basis(Vector3.FORWARD, sin(_walk) * 0.16 * _move_amt) * Basis(Vector3.RIGHT, -0.14 * _move_amt)
+	torso.global_transform = Transform3D(Basis.looking_at(face_dir, Vector3.UP) * waddle, at)
+	_pose_limbs(delta)
+
+
 func center() -> Vector3:
 	return torso.global_position
 
@@ -338,6 +410,9 @@ func _physics_process(delta: float) -> void:
 		_update_spear(delta)
 	if not alive:
 		return
+	if puppet:
+		_puppet_step(delta)
+		return
 
 	# Yerden yükseklik
 	var from := torso.global_position
@@ -349,7 +424,9 @@ func _physics_process(delta: float) -> void:
 		grounded = dist < STAND_HEIGHT + 0.3
 		if dist < STAND_HEIGHT + 0.5:
 			var err := STAND_HEIGHT + absf(sin(_walk)) * 0.09 * _move_amt - dist
-			var f := err * 320.0 - torso.linear_velocity.y * 38.0 + torso.mass * 9.8
+			# İnişte daha sert söner: yaylanır ama gövde yere vurmaz; geri kalkış yumuşak kalır
+			var vy := torso.linear_velocity.y
+			var f := err * 320.0 - vy * (44.0 if vy < 0.0 else 38.0) + torso.mass * 9.8
 			torso.apply_central_force(Vector3.UP * max(f, 0.0))
 
 	# Rakibe dön
@@ -456,7 +533,48 @@ func _pose_limbs(_delta: float) -> void:
 		var bas := tb * Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, roll)
 		var off: Vector3 = b.get_meta("offset")
 		var pin: Vector3 = b.get_meta("pin")
-		b.global_transform = Transform3D(bas, torso.to_global(pin) + bas * off)
+		var at := Transform3D(bas, torso.to_global(pin) + bas * off)
+		if is_leg:
+			at.origin.y += _foot_lift(at, b.get_meta("sole"))
+		b.global_transform = at
+
+
+## Zeminden kabarık duran süs: ayak içine gömülmesin, üstüne bassın. Yürüyüşü ve fiziği değiştirmez.
+static func step_on(mi: MeshInstance3D) -> void:
+	var faces := mi.mesh.get_faces()
+	for i in faces.size():
+		faces[i] = mi.transform * faces[i]
+	var sh := ConcavePolygonShape3D.new()
+	sh.set_faces(faces)
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	var b := StaticBody3D.new()
+	b.collision_layer = LAYER_STEP
+	b.collision_mask = 0
+	b.add_child(cs)
+	mi.get_parent().add_child(b)
+
+
+## Ayak zeminin altında kalacaksa ne kadar kaldırılacağı: gövde çökünce bacak gövdeye doğru
+## kısalır, taban yerde kalır. Her ayak kendi altına bakar (basamak, rampa).
+func _foot_lift(leg: Transform3D, sole: float) -> float:
+	var c := leg * Vector3(0, sole, -0.06)
+	var from := Vector3(c.x, torso.global_position.y, c.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (STAND_HEIGHT + 0.6), LAYER_WORLD | LAYER_STEP)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return 0.0
+	# Tabanın burun, topuk ve yanları: eğik basınca en alttaki köşe zemine değer.
+	# Rampada köşelerin altındaki zemin de eğimlidir.
+	var n: Vector3 = hit.normal
+	var lift := 0.0
+	for k in [Vector3(0.16, 0, -0.24), Vector3(-0.16, 0, -0.24), Vector3(0.16, 0, 0.24), Vector3(-0.16, 0, 0.24)]:
+		var p: Vector3 = c + leg.basis * k
+		var ground: float = hit.position.y
+		if n.y > 0.5:
+			ground -= (n.x * (p.x - hit.position.x) + n.z * (p.z - hit.position.z)) / n.y
+		lift = maxf(lift, ground + 0.01 - p.y)
+	return minf(lift, 0.75)
 
 
 func _update_spear(delta: float) -> void:

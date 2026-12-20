@@ -37,6 +37,7 @@ var freeze_enemy := false ## geliştirici testi: rakip yapay zekâsını durduru
 var p_pts := 0.0
 var e_pts := 0.0
 var _zone: Node3D
+var _zone_label: Label3D
 var _zone_idx := 0
 var _zone_timer := 0.0
 var _buttons: Array[Node3D] = []
@@ -60,6 +61,16 @@ var hud
 var _rng := RandomNumberGenerator.new()
 var _ai := {}
 
+# --- Ortak maç (net_match.gd): isabeti, puanı ve rauntları baş telefon yönetir; diğeri aynı
+# olayları haberden oynatır. Herkes kendi karakterini kendi telefonunda sürer.
+var net: NetMatch = null
+var _net_go := false
+var _net_wait := 0.0
+var _net_ready := false
+var _net_final: Array = []
+var _net_gen := 0          ## kaçıncı karakter takımı (eski konum haberleri yenisini oynatmasın)
+var _btn_id := 0
+
 
 func _ready() -> void:
 	_rng.randomize()
@@ -82,16 +93,165 @@ func _ready() -> void:
 	hud.menu_pressed.connect(func(): Engine.time_scale = 1.0; get_tree().paused = false; exit_to_menu.emit())
 	if mode == "minder":
 		_build_zone()
+	if net:
+		hud.live = true
+		_rng.seed = net.seed
+		net.got.connect(_net_got)
+		hud.emote_pressed.connect(func(e): net.say("emo", {"e": e}))
 	_reset_round()
 	_update_camera(1.0, true)
+
+
+func is_boss() -> bool:
+	return net == null or net.is_boss()
+
+
+func _net_frame(delta: float) -> void:
+	if not _net_go:
+		_net_wait += delta
+		phase_time = 0.0
+		if int(_net_wait * 2.0) != int((_net_wait - delta) * 2.0):
+			hud.show_hint("Oyuncular bekleniyor...")
+			net.say("ready")
+		if is_boss() and (_net_ready or net.humans() < 2 or _net_wait > NetMatch.READY_WAIT):
+			_net_go = true
+			net.say("go", {"b": _button_list()})
+	if net.due(delta):
+		var m := {"p": net.pack([player, enemy]), "g": _net_gen}
+		if is_boss():
+			m["t"] = snappedf(round_left, 0.01)
+			m["s"] = _duo(p_pts, e_pts)
+			m["e"] = _net_final
+		net.say("s", m)
+	if phase != Phase.MATCH_OVER and not net.is_bot(net.seat(1)) and net.silent(net.seat(1)) > Net.GONE_AFTER + (0.0 if _net_go else NetMatch.READY_WAIT):
+		_net_gone()
+
+
+## [benim, rakibin] <-> ortak sıra
+func _duo(a: Variant, b: Variant) -> Array:
+	return [a, b] if net.me == 0 else [b, a]
+
+
+func _button_list() -> Array:
+	return _buttons.map(func(b): return [b.get_meta("id")] + net.v_out(b.position))
+
+
+func _net_got(r: int, ev: String, d: Dictionary) -> void:
+	var from_boss: bool = r == net.boss and r != net.me
+	match ev:
+		"ready":
+			_net_ready = true
+			if is_boss() and _net_go:
+				net.say("go", {"b": _button_list()})
+		"go":
+			if from_boss and not _net_go:
+				_net_go = true
+				_buttons_in(d.get("b"))
+		"s":
+			if int(d.get("g", -1)) == _net_gen:
+				net.apply(d.get("p"), [player, enemy])
+			if from_boss:
+				if d.get("t") != null and phase == Phase.FIGHT:
+					round_left = float(d.t)
+				if d.get("s") is Array and d.s.size() == 2 and mode != "mizrak":
+					var s: Array = _duo(d.s[0], d.s[1])
+					p_pts = float(s[0])
+					e_pts = float(s[1])
+					hud.set_score(int(p_pts), int(e_pts))
+				if d.get("e") is Array and d.e.size() == 2 and _net_final.is_empty() and phase != Phase.MATCH_OVER:
+					_net_end(d.e)
+		"atk":
+			enemy.request_attack()
+		"throw":
+			if enemy.alive:
+				_fling(enemy, net.v_in(d.get("o")), net.v_in(d.get("v")).limit_length(SpearShot.SPEED * 1.1))
+		"emo":
+			if enemy.alive and Pixel.has_emote(str(d.get("e", ""))):
+				enemy.show_emote(str(d.e))
+		_:
+			if from_boss:
+				_net_boss_event(ev, d)
+
+
+## Baş telefonun kararları: aynı işlev burada da çalışır.
+func _net_boss_event(ev: String, d: Dictionary) -> void:
+	match ev:
+		"hit":
+			var v := player if int(d.get("v", -1)) == net.me else enemy
+			_on_hit(v.enemy, v, bool(d.get("h", false)), net.v_in(d.get("p")), net.v_in(d.get("d")))
+		"round":
+			var w: Array = _duo(int(d.w[0]), int(d.w[1]))
+			p_wins = w[0]
+			e_wins = w[1]
+			round_no = int(d.r)
+			_reset_round()
+			_net_gen = int(d.g)
+		"timeup":
+			_time_up()
+		"spawn":
+			_respawn_at(player if int(d.get("v", -1)) == net.me else enemy, net.v_in(d.get("p")))
+			_net_gen = int(d.g)
+		"zone":
+			_place_zone(clampi(int(d.get("i", 0)), 0, ZONE_SPOTS.size() - 1))
+			hud.toast("Minder taşındı!")
+		"btn":
+			var b := _spawn_button(net.v_in(d.get("p")) - Vector3.UP * 0.7)
+			b.set_meta("id", int(d.get("id", -1)))
+		"take":
+			for b in _buttons:
+				if int(b.get_meta("id", -2)) == int(d.get("id", -1)):
+					_take_button(b)
+					break
+
+
+func _buttons_in(rows: Variant) -> void:
+	for b in _buttons:
+		b.queue_free()
+	_buttons.clear()
+	if rows is Array:
+		for row in rows:
+			var b := _spawn_button(net.v_in(row, 1) - Vector3.UP * 0.7)
+			b.set_meta("id", int(row[0]))
+
+
+## Maç bitti: sonuç herkese aynı gider.
+func _net_end(scores: Array) -> void:
+	_net_final = scores
+	if mode == "mizrak":
+		phase = Phase.MATCH_OVER
+		var won: bool = scores[net.me] > scores[1 - net.me]
+		hud.show_banner("KAZANDIN!" if won else "KAYBETTİN", HUD.ACCENT)
+		_finish(won)
+	else:
+		var s: Array = _duo(scores[0], scores[1])
+		p_pts = s[0]
+		e_pts = s[1]
+		hud.set_score(int(p_pts), int(e_pts))
+		_end_points_match()
+
+
+func _net_gone() -> void:
+	phase = Phase.MATCH_OVER
+	player.move_input = Vector3.ZERO
+	if not net.linked.call():
+		net.broken = true
+		_net_final = [0, 0]
+		hud.show_banner("BAĞLANTI KOPTU", HUD.ACCENT)
+		_finish(false)
+		return
+	net.roster[net.seat(1)].bot = true
+	_net_final = _duo(1, 0)
+	hud.show_banner("RAKİP AYRILDI, KAZANDIN!", HUD.ACCENT)
+	_finish(true)
 
 
 func _reset_round() -> void:
 	for f in [player, enemy]:
 		if f:
 			f.queue_free()
-	player = Fighter.new().setup(player_look, Vector3(0, 0, 5), Vector3(0, 0, -1))
-	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5), Vector3(0, 0, 1))
+	var side := 1.0 if net == null or net.me == 0 else -1.0   # iki telefonda da herkes aynı uçta doğar
+	player = Fighter.new().setup(player_look, Vector3(0, 0, 5.0 * side), Vector3(0, 0, -side))
+	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5.0 * side), Vector3(0, 0, side))
 	add_child(player)
 	add_child(enemy)
 	player.tag(Tr.t("SEN"), Fighter.ME_COLOR)
@@ -101,6 +261,11 @@ func _reset_round() -> void:
 	player.threw.connect(_on_threw)
 	enemy.threw.connect(_on_threw)
 	_ai = {player: _new_ai(), enemy: _new_ai()}
+	if net:
+		enemy.set_puppet(not net.mine(1))
+		if is_boss() and _net_go:
+			_net_gen += 1
+			net.say("round", {"r": round_no, "w": _duo(p_wins, e_wins), "g": _net_gen})
 	phase = Phase.INTRO
 	phase_time = 0.0
 	round_left = ROUND_TIME
@@ -108,6 +273,8 @@ func _reset_round() -> void:
 	hud.set_hp(Fighter.MAX_HP, Fighter.MAX_HP)
 	hud.show_end(false)
 	hud.show_hint(MODE_INFO[mode].hint)
+	if round_no == 1:
+		hud.show_goal(MiniGames.GOALS[mode])
 	if mode == "mizrak":
 		hud.time_total = ROUND_TIME
 		hud.set_score(p_wins, e_wins)
@@ -127,7 +294,7 @@ func _reset_round() -> void:
 			for b in _buttons:
 				b.queue_free()
 			_buttons.clear()
-			for i in BUTTON_COUNT:
+			for i in BUTTON_COUNT if is_boss() else 0:
 				_spawn_button(_random_spot(32.0))
 	hud.set_timer(round_left)
 
@@ -158,6 +325,8 @@ func _on_jump() -> void:
 
 func _on_attack() -> void:
 	if phase == Phase.FIGHT:
+		if net and player.attack_time < 0.0 and player.reload <= 0.0:
+			net.say("atk")
 		player.request_attack()
 
 
@@ -172,6 +341,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	phase_time += delta
+	if net:
+		_net_frame(delta)
 	match phase:
 		Phase.INTRO:
 			player.move_input = Vector3.ZERO
@@ -195,7 +366,9 @@ func _physics_process(delta: float) -> void:
 				_run_ai(player, delta, 0.9)
 			else:
 				player.move_input = _player_move()
-			if not freeze_enemy:
+			if enemy.puppet:
+				pass   # başka telefon oynatıyor
+			elif not freeze_enemy:
 				_run_ai(enemy, delta, Profile.bot(0.6, 1.0, 1.35))
 			else:
 				enemy.move_input = Vector3.ZERO
@@ -205,15 +378,19 @@ func _physics_process(delta: float) -> void:
 				_tick_buttons(delta)
 			round_left -= delta
 			hud.set_timer(round_left)
-			if round_left <= 0.0:
+			if round_left <= 0.0 and is_boss():
+				if net and mode == "mizrak":
+					net.say("timeup")
 				_time_up()
 		Phase.ROUND_OVER:
 			player.move_input = Vector3.ZERO
 			enemy.move_input = Vector3.ZERO
-			if phase_time > 2.6:
+			if phase_time > 2.6 and is_boss():
 				if p_wins >= WINS_NEEDED or e_wins >= WINS_NEEDED:
 					phase = Phase.MATCH_OVER
 					var won := p_wins >= WINS_NEEDED
+					if net:
+						_net_final = _duo(p_wins, e_wins)
 					hud.show_banner("KAZANDIN!" if won else "KAYBETTİN", HUD.ACCENT)
 					_finish(won)
 				else:
@@ -290,6 +467,8 @@ func _run_ai(me: Fighter, delta: float, aggression: float) -> void:
 
 ## Mızrak elden çıktı: hedefe yardımlı nişan (hareketi öngörür, düşüşü dengeler).
 func _on_threw(f: Fighter, origin: Vector3) -> void:
+	if f.puppet:
+		return   # atış "throw" haberiyle gelir
 	var speed := SpearShot.SPEED
 	var dir := (f.face_dir + Vector3.UP * 0.18).normalized()
 	var target := f.enemy
@@ -302,14 +481,21 @@ func _on_threw(f: Fighter, origin: Vector3) -> void:
 			for k in 2:
 				var d2 := Vector3(aim.x - origin.x, 0, aim.z - origin.z).length()
 				var tt := d2 / (speed * 0.95)
-				aim = target.center() + target.torso.linear_velocity * Vector3(1, 0, 1) * tt * 0.85
+				aim = target.center() + target.velocity() * Vector3(1, 0, 1) * tt * 0.85
 			# Yardımlı nişan kusursuz değil: oyuncu botlardan biraz daha isabetli
 			var spread := Profile.bot(1.5, 0.8, 0.5) if (f != player or autopilot) else 0.5
 			aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.3), _rng.randf_range(-1, 1)) * spread
 			dir = SpearShot.solve(origin, aim, speed)
+	_fling(f, origin, dir * speed)
+	if net and f == player:
+		net.say("throw", {"o": net.v_out(origin), "v": net.v_out(dir * speed)})
+
+
+func _fling(f: Fighter, origin: Vector3, vel: Vector3) -> void:
 	Sfx.play("throw", -10.0)
-	var shot := SpearShot.new().setup(f, origin, dir * speed, [player, enemy])
-	shot.hit.connect(_on_spear_hit)
+	var shot := SpearShot.new().setup(f, origin, vel, [player, enemy])
+	if is_boss():
+		shot.hit.connect(_on_spear_hit)   # isabeti tek telefon sayar
 	add_child(shot)
 
 
@@ -320,6 +506,8 @@ func _on_spear_hit(attacker: Fighter, victim: Fighter, point: Vector3, dir: Vect
 func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir: Vector3) -> void:
 	if phase != Phase.FIGHT or not victim.alive:
 		return
+	if net and is_boss():
+		net.say("hit", {"v": net.seat(0 if victim == player else 1), "h": head, "p": net.v_out(point), "d": net.v_out(dir)})
 	dir.y = 0
 	victim.take_hit(dir.normalized(), head)
 	Sfx.play("hit")
@@ -343,7 +531,8 @@ func _on_hit(attacker: Fighter, victim: Fighter, head: bool, point: Vector3, dir
 		hud.pop_text("PATLADI!", HUD.ACCENT)
 		if attacker == enemy:
 			attacker.show_emote("haha")
-		get_tree().create_timer(2.5).timeout.connect(func(): _respawn(victim))
+		if is_boss():
+			get_tree().create_timer(2.5).timeout.connect(func(): _respawn(victim))
 		return
 	_win_round(attacker == player)
 	hud.pop_text("PATLADI!", HUD.ACCENT)
@@ -390,6 +579,8 @@ func _on_buy() -> void:
 # ---------------------------------------------------------------- Puanlı modlar
 
 func _add_points(f: Fighter, n: float) -> void:
+	if not is_boss():
+		return   # puan baş telefondan gelir
 	if f == player:
 		p_pts += n
 	else:
@@ -408,6 +599,8 @@ func _end_points_match() -> void:
 	enemy.move_input = Vector3.ZERO
 	var won := p_pts > e_pts
 	var draw := int(p_pts) == int(e_pts)
+	if net and is_boss():
+		_net_final = _duo(int(p_pts), int(e_pts))
 	hud.show_banner("BERABERE" if draw else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
 	if won and not draw:
 		player.show_emote("havali")
@@ -427,11 +620,21 @@ func _respawn(old: Fighter) -> void:
 			break
 		pos = _random_spot(26.0)
 	pos.y = 0.0
+	if net:
+		_net_gen += 1
+		net.say("spawn", {"v": net.seat(0 if old == player else 1), "p": net.v_out(pos), "g": _net_gen})
+	_respawn_at(old, pos)
+
+
+func _respawn_at(old: Fighter, pos: Vector3) -> void:
+	var other := old.enemy
 	var f := Fighter.new().setup(old.look, pos, (other.center() - pos) * Vector3(1, 0, 1))
 	add_child(f)
 	f.enemy = other
 	other.enemy = f
 	f.threw.connect(_on_threw)
+	if net:
+		f.set_puppet(old == enemy and not net.mine(1))
 	_ai[f] = _new_ai()
 	_ai.erase(old)
 	if old == player:
@@ -472,7 +675,7 @@ func _build_zone() -> void:
 	ring.inner_radius = ZONE_RADIUS - 0.25
 	ring.outer_radius = ZONE_RADIUS + 0.1
 	ring.rings = 48
-	Plush.add_mesh(_zone, ring, Plush.wool(Color(1.0, 0.8, 0.25), 8.0, 0.6), Vector3(0, 0.12, 0))
+	Plush.add_mesh(_zone, ring, Plush.wool(Color(1.0, 0.8, 0.25), 8.0, 0.6), Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1, 0.4, 1))   # yassı: içinden geçerken ayak gömülmesin
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(1.0, 0.85, 0.3, 0.25)
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -493,6 +696,24 @@ func _build_zone() -> void:
 	crown.pixel_size = 0.09
 	crown.position = Vector3(0, 4.6, 0)
 	_zone.add_child(crown)
+	# Kupa tek başına anlaşılmıyordu: ne yapılacağını ve kimin puan aldığını yazar
+	_zone_label = Fighter.make_tag("", Color.WHITE)
+	_zone_label.pixel_size = 0.014
+	_zone_label.position = Vector3(0, 3.2, 0)
+	_zone.add_child(_zone_label)
+	_zone_state(false, false)
+
+
+func _zone_state(p_in: bool, e_in: bool) -> void:
+	var s: Array = ["BURADA DUR, PUAN AL!", Color("ffe066")]
+	if p_in and e_in:
+		s = ["RAKİBİ DIŞARI İT!", Color("ffb347")]
+	elif p_in:
+		s = ["PUAN ALIYORSUN!", Color("7be37a")]
+	elif e_in:
+		s = ["RAKİP PUAN ALIYOR!", Color("ff7a6b")]
+	_zone_label.text = Tr.t(s[0])
+	_zone_label.modulate = s[1]
 
 
 func _place_zone(i: int) -> void:
@@ -505,17 +726,19 @@ func _tick_zone(delta: float) -> void:
 	_zone_timer -= delta
 	var crown := _zone.get_node("Crown") as Sprite3D
 	crown.position.y = 4.6 + sin(Time.get_ticks_msec() * 0.004) * 0.3
-	if _zone_timer <= 0.0:
+	if _zone_timer <= 0.0 and is_boss():
 		var n := _zone_idx
 		while n == _zone_idx:
 			n = _rng.randi() % ZONE_SPOTS.size()
 		_place_zone(n)
+		if net:
+			net.say("zone", {"i": n})
 		hud.toast("Minder taşındı!")
 	var p_in := _in_area(player, _zone.position, ZONE_RADIUS)
 	var e_in := _in_area(enemy, _zone.position, ZONE_RADIUS)
 	if p_in != e_in:
 		_add_points(player if p_in else enemy, delta)
-	hud.show_hint("Minder senin!" if p_in and not e_in else ("Minder kapışmada!" if p_in and e_in else ""))
+	_zone_state(p_in, e_in)
 
 
 # --- Düğme Avı
@@ -532,7 +755,18 @@ func _spawn_button(at: Vector3) -> Node3D:
 		Plush.add_mesh(b, Plush.cylinder(0.05, 0.14), dark, Vector3(h.x, h.y, 0), Vector3(PI / 2, 0, 0))
 	b.rotation.y = _rng.randf() * TAU
 	_buttons.append(b)
+	if is_boss():
+		_btn_id += 1
+		b.set_meta("id", _btn_id)
+		if net and _net_go:
+			net.say("btn", {"id": _btn_id, "p": net.v_out(b.position)})
 	return b
+
+
+func _take_button(b: Node3D) -> void:
+	_buttons.erase(b)
+	_burst(b.position, Color(1.0, 0.8, 0.25), 10)
+	b.queue_free()
 
 
 func _tick_buttons(delta: float) -> void:
@@ -540,14 +774,14 @@ func _tick_buttons(delta: float) -> void:
 	for b in _buttons.duplicate():
 		b.rotation.y += delta * 2.5
 		b.position.y += sin(t * 3.0 + b.position.x) * delta * 0.3
-		for f in [player, enemy]:
+		for f in [player, enemy] if is_boss() else []:
 			if _in_area(f, b.position - Vector3.UP * 0.7, 1.4):
-				_buttons.erase(b)
-				_burst(b.position, Color(1.0, 0.8, 0.25), 10)
-				b.queue_free()
+				if net:
+					net.say("take", {"id": b.get_meta("id")})
+				_take_button(b)
 				_add_points(f, 1)
 				break
-	while _buttons.size() < BUTTON_COUNT:
+	while _buttons.size() < BUTTON_COUNT and is_boss():
 		_spawn_button(_random_spot(32.0))
 
 
@@ -555,7 +789,7 @@ func _tick_buttons(delta: float) -> void:
 func _drop_buttons(victim: Fighter) -> void:
 	var have := int(p_pts if victim == player else e_pts)
 	var n := have / 2
-	if n <= 0:
+	if n <= 0 or not is_boss():
 		return
 	_add_points(victim, -n)
 	var c := victim.center()
@@ -691,6 +925,8 @@ func _wool_pop(victim: Fighter) -> void:
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
 	tw.chain().tween_callback(ring.queue_free)
 	_shake(0.9)
+	if net:
+		return   # ağır çekim iki telefonun saatini ayırır
 	Engine.time_scale = 0.3
 	get_tree().create_timer(0.6, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 

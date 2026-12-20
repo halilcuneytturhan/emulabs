@@ -303,6 +303,15 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 			add_mesh(parent, box(Vector3(0.32, 0.16, 0.46)), flat(c2, 0.6), pos + Vector3(0, -0.07, 0))
 
 
+## Düğümün altındaki parçaların en alçak noktası (düğümün kendi ekseninde): taban yüksekliği.
+static func low_y(n: Node3D) -> float:
+	var y := INF
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh:
+			y = minf(y, (c.transform * c.mesh.get_aabb()).position.y)
+	return y
+
+
 ## Parlak metal malzeme (altın, çelik).
 static func shiny(c: Color) -> StandardMaterial3D:
 	var m := flat(c.lightened(0.08), 0.28)
@@ -400,8 +409,10 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 	var c1: Color = it.c1
 	var c2: Color = it.c2
 	var n := Node3D.new()
-	n.position = Vector3(0, -0.02, 0)
-	n.rotation.x = 0.32
+	# Ağız 0.12'de: halka önde onun altına iner, arkada ensede yükselir
+	n.position = Vector3(0, -0.04, -0.02)
+	n.rotation.x = -0.24
+	n.scale = Vector3(1.06, 1, 1.08)
 	root.add_child(n)
 	match Shop.kind(it):
 		"gerdanlik":
@@ -415,7 +426,7 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 			for i in 22:
 				var a := TAU * i / 22.0
 				add_mesh(n, sphere(0.06), g, Vector3(sin(a) * 0.62, 0, cos(a) * 0.62), Vector3.ZERO, Vector3(1.4, 0.8, 0.9))
-			add_mesh(n, cylinder(0.12, 0.04), g, Vector3(0, -0.16, -0.7), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.12, 0.04), g, Vector3(0, -0.11, -0.69), Vector3(PI / 2 - 0.3, 0, 0))
 		"inci":
 			var pm := flat(c1, 0.15)
 			pm.metallic = 0.2
@@ -429,11 +440,11 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 			t.inner_radius = 0.6
 			t.outer_radius = 0.635
 			add_mesh(n, t, g2)
-			add_mesh(n, cylinder(0.16, 0.05), g2, Vector3(0, -0.2, -0.72), Vector3(PI / 2 - 0.3, 0, 0))
-			add_mesh(n, cylinder(0.1, 0.055), flat(c2, 0.4), Vector3(0, -0.2, -0.725), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.16, 0.05), g2, Vector3(0, -0.14, -0.7), Vector3(PI / 2 - 0.3, 0, 0))
+			add_mesh(n, cylinder(0.1, 0.055), flat(c2, 0.4), Vector3(0, -0.14, -0.705), Vector3(PI / 2 - 0.3, 0, 0))
 			for k in 4:
 				var a2 := TAU * k / 4.0 + PI / 4
-				add_mesh(n, cylinder(0.018, 0.06), g2, Vector3(cos(a2) * 0.04, -0.2 + sin(a2) * 0.04, -0.75), Vector3(PI / 2 - 0.3, 0, 0))
+				add_mesh(n, cylinder(0.018, 0.06), g2, Vector3(cos(a2) * 0.04, -0.14 + sin(a2) * 0.04, -0.73), Vector3(PI / 2 - 0.3, 0, 0))
 
 
 ## Kol saati: bileğe takılır. parent = kol düğümü, pos = bilek (kol yerel).

@@ -133,12 +133,13 @@ func _start() -> void:
 	var looks := other_looks(4)
 	# Oyuncu iç şeritten başlar (kenar şeritlere kayan bloklar daha çok çarpar)
 	var lanes := [-1.5, 1.5, -3.0, 3.0]
-	for i in 4:
-		var p := Vector3(lanes[i], 0, 3.0)
+	for i in crowd(4):
+		var lane: float = lanes[seat(i)]
+		var p := Vector3(lane, 0, 3.0)
 		var f := spawn_fighter(looks[i], p, Vector3(0, 0, -1))
 		fighters.append(f)
 		_checkpoint[looks[i].name] = 0.0
-		_ai[looks[i].name] = {"lane": lanes[i], "skill": [0.88, 0.92, 0.85, 0.8][i], "jumped": 0.0}
+		_ai[looks[i].name] = {"lane": lane, "skill": [0.88, 0.92, 0.85, 0.8][i], "jumped": 0.0}
 	hud.set_action("")
 	_update_hud()
 
@@ -170,7 +171,7 @@ func _rank(f: Fighter) -> int:
 func _update_hud() -> void:
 	var p := fighters[0]
 	var prog := clampf(-p.center().z / -FINISH_Z, 0.0, 1.0)
-	hud.set_stats("SIRA", "%d/4" % _rank(p), "YOL", "%%%d" % int(prog * 100))
+	hud.set_stats("SIRA", "%d/%d" % [_rank(p), fighters.size()], "YOL", "%%%d" % int(prog * 100))
 
 
 func _tick(delta: float) -> void:
@@ -184,33 +185,96 @@ func _tick(delta: float) -> void:
 		return
 	for i in fighters.size():
 		var f := fighters[i]
-		if not is_instance_valid(f) or _finished.has(f.look.name):
+		if not is_instance_valid(f):
 			continue
-		if i == 0 and not autopilot:
+		if _finished.has(f.look.name):
+			f.move_input = Vector3.ZERO
+			continue
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
-		_hazards(f)
+		if not f.puppet:
+			_hazards(f)
 		# Kontrol noktası
 		for z in _cps:
 			if f.center().z < z - 1.0 and z < _checkpoint[f.look.name] and f.grounded:
 				_checkpoint[f.look.name] = z
 				if i == 0:
 					hud.toast("Kontrol noktası!")
+		if not is_boss():
+			continue
 		if f.center().y < KILL_Y:
 			_respawn(i)
 			continue
 		if f.center().z < FINISH_Z and f.center().y > -1.0:
-			_finished.append(f.look.name)
-			burst(f.center() + Vector3.UP, f.look.color, 40, 8.0)
-			Sfx.play("coin", -6.0)
+			_arrive(f)
 			if i == 0:
 				var r := _finished.size()
 				_my_rank = r
 				end_game(r == 1, "1. OLDUN!" if r == 1 else Tr.t("%d. OLDUN") % r)
-				return
+				if phase == Phase.OVER:
+					return
+				continue
 			hud.toast(Tr.t("%s bitirdi!") % f.look.name)
+	if not _finished.is_empty():
+		_since_first += delta
 	_update_hud()
+
+
+var _since_first := 0.0   ## ilk bitirenden beri geçen süre
+
+
+func _arrive(f: Fighter) -> void:
+	_finished.append(f.look.name)
+	burst(f.center() + Vector3.UP, f.look.color, 40, 8.0)
+	Sfx.play("coin", -6.0)
+	if net and f == fighters[0]:
+		hud.toast("Bitirdin! Diğerleri bekleniyor")
+
+
+func _net_world() -> Variant:
+	return [_t, _finished.map(func(n): return seat(_slot_of(n)))]
+
+
+func _slot_of(n: String) -> int:
+	for i in fighters.size():
+		if fighters[i].look.name == n:
+			return i
+	return 0
+
+
+func _net_apply(w: Variant) -> void:
+	var d := float(w[0]) - _t
+	_t += d if absf(d) > 1.0 else d * 0.2
+	for s in w[1]:
+		var f := fighters[clampi(net.local(int(s)), 0, fighters.size() - 1)]
+		if not _finished.has(f.look.name):
+			_arrive(f)
+			if f != fighters[0]:
+				hud.toast(Tr.t("%s bitirdi!") % f.look.name)
+
+
+func _net_respawned(i: int) -> void:
+	if i == 0:
+		hud.toast("Düştün! Kontrol noktasından devam")
+
+
+## Herkes bitirince ya da ilk bitirenden 20 sn sonra.
+func _net_over() -> bool:
+	return _finished.size() >= fighters.size() or _since_first > 20.0
+
+
+func _net_scores() -> Array:
+	return fighters.map(func(f):
+		var at := _finished.find(f.look.name)
+		return 100.0 - at if at >= 0 else clampf(-f.center().z / -FINISH_Z, 0.01, 1.0))
+
+
+func _net_rank(rank: int) -> void:
+	_my_rank = rank if _finished.has(fighters[0].look.name) else 0
 
 
 func _respawn(i: int) -> void:

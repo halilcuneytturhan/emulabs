@@ -41,6 +41,11 @@ static func available() -> bool:
 	return inst != null and inst._sk != null
 
 
+## Kartta yazan fiyat: App Store'dan gelen; gelmediyse "...", satış olmayan cihazda "App Store".
+static func price(id: String) -> String:
+	return inst.prices.get(id, "...") if available() else "App Store"
+
+
 func connect_store(store: Object) -> void:
 	_sk = store
 	# Cevaplar arka plan iş parçacığından gelir: ertelenmiş bağlantı şart

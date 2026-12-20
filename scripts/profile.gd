@@ -158,6 +158,11 @@ static func spend_heart(now := Time.get_unix_time_from_system()) -> bool:
 	return true
 
 
+## Süren oyun için can harcandı mı (yarıda çıkınca geri gelmez)?
+static func heart_at_stake() -> bool:
+	return _heart_due
+
+
 ## Oyun bitti: madalya geldiyse can geri verilir. Oyuncuya gösterilecek kısa yazıyı döndürür.
 static func settle_heart(keep: bool) -> String:
 	if not _heart_due:

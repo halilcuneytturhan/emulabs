@@ -26,7 +26,7 @@ func _frames(n: int) -> void:
 func _rows(node: Node, where: String) -> void:
 	for h in node.find_children("*", "HBoxContainer", true, false):
 		var icons: Array = h.get_children().filter(func(c): return c is Icons.View or c is Rank.Badge)
-		for ic in icons:
+		for ic in icons.filter(func(x): return x.visible):
 			for l in h.get_children():
 				if (l is Label or l is VBoxContainer) and l.visible:
 					var d := absf(ic.get_global_rect().get_center().y - l.get_global_rect().get_center().y)
@@ -69,6 +69,9 @@ func _run() -> void:
 			await _gems(m, tag)
 			await _hud(tag)
 			await _pause(tag)
+			await _leave(tag)
+			_showcase(m, tag)
+			await _inventory(m, tag)
 			m._open_shop("hat")
 			await _frames(4)
 			_rows(m, "mağaza " + tag)
@@ -82,6 +85,12 @@ func _run() -> void:
 					var gap: float = card.get_global_rect().end.y - price.get_global_rect().end.y
 					check(gap >= 12.0, "%s %s: fiyat kartın altına değiyor (%.0f px)" % [tag, t, gap])
 					check(v.get_child(0).get_global_rect().position.y >= card.get_global_rect().position.y + 6.0, "%s %s: yazı kartın üstüne taşıyor" % [tag, t])
+			shop._set_tab("hat")
+			await _frames(3)
+			# En az 2 sıra x 3 ürün kutunun içinde tam görünür
+			var view: Rect2 = shop._grid.get_parent().get_parent().get_parent().get_global_rect()
+			for k in 6:
+				check(view.grow(0.5).encloses(shop._grid.get_child(k).get_global_rect()), "%s: mağazada %d. ürün tam görünmüyor" % [tag, k + 1])
 			_preview(shop, tag)
 			var sd: Control = m._ui.get_child(m._ui.get_child_count() - 1)
 			await _plus(m, tag)
@@ -105,7 +114,7 @@ func _run() -> void:
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
-	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_hearts"]:
+	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts"]:
 		Profile.hearts = 0 if fn == "_open_hearts" else Profile.HEARTS_MAX
 		Profile.hearts_at = Time.get_unix_time_from_system()
 		m.call(fn)
@@ -336,6 +345,92 @@ func _hud(tag: String) -> void:
 				check(root.get_visible_rect().encloses(r) and not r.grow(4).intersects(board), "%s: %d kişilik tabela sığmıyor %s %s" % [tag, crew.size() + 1, r, board])
 				check(c._name.get_minimum_size().x <= 64.0, "%s: ad kutuya sığmıyor %s" % [tag, c._name.text])
 		h.free()
+
+
+## Çarpı önce sorar: OYUNDA KAL devam ettirir, AYRIL çıkarır; maç bittiyse sormaz.
+func _leave(tag: String) -> void:
+	var h = load("res://scripts/hud.gd").new()
+	root.add_child(h)
+	h.setup(Plush.LOOKS[0], Plush.LOOKS[1], "x")
+	var out := []
+	h.menu_pressed.connect(func(): out.append(1))
+	for stake in [false, true]:
+		Profile._heart_due = stake
+		h._ask_leave()
+		await _frames(3)
+		check(paused and out.is_empty(), tag + ": çarpı sormadan çıktı")
+		var card: Control = h._pause_layer.get_child(0)
+		check(root.get_visible_rect().encloses(card.get_global_rect()), tag + ": ayrılma penceresi taşıyor")
+		if not stake:
+			_press(h._pause_layer, "OYUNDA KAL")
+			check(not paused and out.is_empty(), tag + ": OYUNDA KAL oyuna döndürmedi")
+			await _frames(2)
+	_press(h._pause_layer, "AYRIL")
+	check(not paused and out.size() == 1, tag + ": AYRIL maçtan çıkarmadı")
+	Profile._heart_due = false
+	h.show_end(true)
+	h._ask_leave()
+	check(not paused and out.size() == 2, tag + ": biten maçta çarpı çıkarmadı")
+	# Nasıl kazanılır kartı: tabelanın altında, ekran ortasındaki sayımın üstünde
+	var ids: Array = MiniGames.LIST.map(func(g): return g.id)
+	check(MiniGames.GOALS.keys().size() == ids.size() and ids.all(func(i): return MiniGames.GOALS.has(i)), "nasıl kazanılır yazısı eksik")
+	h.set_info("HEDEF 30")
+	for id in ids:
+		h.show_goal(MiniGames.GOALS[id])
+		await _frames(2)
+		var r: Rect2 = h._goal.get_global_rect()
+		check(h._goal.visible and r.end.y < root.get_visible_rect().size.y * 0.42, "%s %s: kazanma yazısı sayımı örtüyor %s" % [tag, id, r])
+		h.show_banner("3")
+		await _frames(1)
+		check(h._banner.get_global_rect().get_center().y - 45.0 > r.end.y, "%s %s: sayım kazanma yazısının üstünde" % [tag, id])
+		check(not r.intersects(h._info_pill.get_global_rect()) and not r.intersects(h._p_hp.get_parent().get_parent().get_global_rect()), "%s %s: kazanma yazısı üst tabelaya biniyor" % [tag, id])
+	h.free()
+
+
+## Ana sayfa vitrini sol sütunla kart arasında kalır, isim kartına binmez.
+func _showcase(m, tag: String) -> void:
+	var vs := root.get_visible_rect().size
+	var a: Vector2 = m._cam.unproject_position(Vector3(-2.0, -1.85, 0))
+	var b: Vector2 = m._cam.unproject_position(Vector3(2.0, -1.85, 0))
+	check(a.x >= 30.0 + m.LEFT_W - 4.0 and b.x <= vs.x - 30.0 - m.CARD_W + 4.0, "%s: vitrin taşıyor %s %s" % [tag, a, b])
+	var low: float = m._cam.unproject_position(Vector3(0, -2.2, 1.9)).y
+	check(low <= m._plate.get_global_rect().position.y + 2.0, "%s: minder isim kartına biniyor" % tag)
+	check(m._cam.unproject_position(Vector3(0, 2.0, 0)).y >= 0.0, tag + ": kulaklar ekran dışında")
+	for c in m._pick.get_children():
+		check(c.get_global_rect().end.x <= vs.x - 30.0 - m.CARD_W, tag + ": ok düğmesi kartın altında")
+
+
+func _inventory(m, tag: String) -> void:
+	var old := [Profile.owned, Profile.outfit, Profile.emote_pack, Profile.look_index]
+	Profile.owned = ["fotr", "inci"]
+	Profile.outfit = {}
+	Profile.emote_pack = false
+	m._open_inventory()
+	await _frames(4)
+	var inv = m.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.has_method("_set_tab"))[0]
+	var ids := func(): return inv._grid.get_children().filter(func(c): return not c.is_queued_for_deletion()).map(func(c): return c.get_meta("id"))
+	check(ids.call().has("fotr") and ids.call().has("inci") and not ids.call().has("kasket"), tag + ": envanterde yanlış ürünler %s" % [ids.call()])
+	inv._select("inci")
+	inv._on_action()
+	check(Profile.outfit.get("necklace", "") == "inci", tag + ": envanterden giyilmedi")
+	inv._on_action()
+	check(Profile.outfit.get("necklace", "") == "", tag + ": envanterden çıkarılmadı")
+	for t in ["all", "look", "hat", "glasses", "necklace", "watch", "shoes", "emote"]:
+		inv._set_tab(t)
+		await _frames(2)
+	inv._set_tab("shoes")
+	check(inv._sel_id == "", tag + ": boş sekmede seçim kaldı")
+	inv._on_action()
+	await _frames(3)
+	var left: Array = m._ui.get_children().filter(func(c): return c is ColorRect)
+	check(left.size() == 1 and left[0].find_children("*", "Label", true, false).any(func(l): return l.text == "Mağaza"), tag + ": boş envanterden mağaza açılmadı")
+	for d in left:
+		d.free()
+	Profile.owned = old[0]
+	Profile.outfit = old[1]
+	Profile.emote_pack = old[2]
+	Profile.look_index = old[3]
+	Profile.save()
 
 
 ## Duraklatma perdesi çentikli telefonda da bütün ekranı kaplar; ses/müzik kayıtlı ayarı gösterir.

@@ -159,26 +159,26 @@ func _make_kart(look: Dictionary) -> Node3D:
 
 
 func _start() -> void:
-	var looks := [player_look, rival_look]
-	var used := [player_look.name, rival_look.name]
-	for l in Plush.unlocked_looks():
-		if not used.has(l.name):
-			used.append(l.name)
-			looks.append(l)
-	for i in 3:
+	var looks := other_looks(3)
+	for i in crowd(3):
+		var sp := seat(i)
 		# Oyuncu ortadan başlar: bir rakip önde, biri arkada (pole avantajı yok)
-		var s0: float = _total - [8.5, 4.0, 13.0][i]
+		var s0: float = _total - [8.5, 4.0, 13.0, 17.5][sp]
 		# Önde başlayan dış çizgide; iç (kısa) çizgi en arkadakinde
-		var lane: float = [0.0, 2.0, -1.5][i]
+		var lane: float = [0.0, 2.0, -1.5, 1.0][sp]
 		var n := _make_kart(looks[i])
 		var pos := _point(s0) + _outward(s0) * lane
 		var heading := (_point(s0 + 1.0) - _point(s0)).normalized()
 		karts.append({"node": n, "look": looks[i], "pos": pos, "dir": heading, "speed": 0.0,
 			"last_s": s0, "progress": -(_total - s0), "turbo": 0.0, "turbo_cd": 0.0,
-			"lane": lane, "skill": [1.0, 1.0, 0.96][i] + (Profile.bot(-0.08, 0.0, 0.03) if i > 0 else 0.0), "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
+			"lane": lane, "skill": [1.0, 1.0, 0.96, 0.98][i] + Profile.bot(-0.08, 0.0, 0.03) if not _human(i) else 1.0, "finished": false, "bot_turbo": _rng.randf_range(3, 8)})
 		_place(karts[i])
 		if i == 0:
 			var tg := Fighter.make_tag(Tr.t("SEN"), Fighter.ME_COLOR)
+			tg.position = Vector3(0, 3.6, 0)
+			n.add_child(tg)
+		elif net:
+			var tg := Fighter.make_tag(looks[i].name, Color.WHITE)
 			tg.position = Vector3(0, 3.6, 0)
 			n.add_child(tg)
 	hud.set_action("TURBO", "bolt")
@@ -212,6 +212,72 @@ func _emote(e: String) -> void:
 	pass
 
 
+# Ortak maç: herkes kendi arabasını sürer, konumunu yollar; bitiş sırasını baş telefon tutar
+var _order: Array = []      ## bitirenler (yerel sıra)
+var _since_first := 0.0
+
+
+func _net_own() -> Variant:
+	var rows := []
+	for i in karts.size():
+		if _mine(i):
+			var k := karts[i]
+			rows.append([seat(i)] + net.v_out(k.pos) + [snappedf(atan2(k.dir.x, k.dir.z), 0.001), snappedf(k.speed, 0.1),
+				1 if k.turbo > 0.0 else 0, snappedf(k.progress, 0.1), 1 if k.finished else 0])
+	return rows
+
+
+func _net_own_in(_r: int, u: Variant) -> void:
+	for row in u:
+		var i := net.local(int(row[0]))
+		if i < 0 or i >= karts.size() or _mine(i):
+			continue
+		var k := karts[i]
+		k.npos = net.v_in(row, 1)
+		k.ndir = Vector3(sin(float(row[4])), 0, cos(float(row[4])))
+		k.age = 0.0
+		k.speed = float(row[5])
+		if int(row[6]) == 1 and k.turbo <= 0.0:
+			burst(k.pos + Vector3.UP, Color(1, 0.85, 0.3), 16, 4.0)
+		k.turbo = 0.3 if int(row[6]) == 1 else 0.0
+		k.progress = float(row[7])
+		if int(row[8]) == 1 and not k.finished:
+			k.finished = true
+			_on_finish(k)
+
+
+## Başka telefondaki araba: son haberden ileriyi tahmin eder.
+func _follow(k: Dictionary, delta: float) -> void:
+	if not k.has("npos"):
+		return
+	k.age += delta
+	var want: Vector3 = k.npos + k.ndir * k.speed * minf(k.age, 0.3)
+	k.pos = want if k.pos.distance_to(want) > 8.0 else k.pos.lerp(want, 1.0 - exp(-delta * 14.0))
+	k.dir = k.dir.lerp(k.ndir, minf(1.0, delta * 10.0)).normalized()
+	k.last_s = _project(k.pos).x
+
+
+func _net_world() -> Variant:
+	return _order.map(func(i): return seat(i))
+
+
+func _net_apply(w: Variant) -> void:
+	_order = w.map(func(s): return net.local(int(s)))
+
+
+func _net_over() -> bool:
+	return _order.size() >= karts.size() or _since_first > 20.0
+
+
+func _net_scores() -> Array:
+	return range(karts.size()).map(func(i):
+		return 100.0 - _order.find(i) if _order.has(i) else clampf(karts[i].progress / (LAPS * _total), 0.01, 1.0))
+
+
+func _net_rank(rank: int) -> void:
+	_my_rank = rank if _order.has(0) else 0
+
+
 func _camera_target() -> Vector3:
 	return karts[0].pos + Vector3.UP * 1.0 if not karts.is_empty() else Vector3.ZERO
 
@@ -228,8 +294,15 @@ func _tick(delta: float) -> void:
 	if karts.is_empty():
 		return
 	_bump_karts()
+	if not _order.is_empty():
+		_since_first += delta
 	for i in karts.size():
 		var k: Dictionary = karts[i]
+		if not _mine(i):
+			_follow(k, delta)
+			_place(k)
+			_wobble(k, i, 0.0, delta)
+			continue
 		var steer := 0.0
 		var gas: bool = phase == Phase.PLAY and not k.finished
 		if i == 0 and not autopilot:
@@ -269,15 +342,19 @@ func _tick(delta: float) -> void:
 		k.progress += ds
 		k.last_s = pr.x
 		_place(k)
-		var body: Node3D = k.node.get_node("Body")
-		body.rotation.z = lerpf(body.rotation.z, steer * 0.15 * clampf(k.speed / 10.0, 0, 1), delta * 6.0)
-		body.position.y = absf(sin(Time.get_ticks_msec() * 0.02 + i)) * 0.06 * clampf(k.speed / 10.0, 0, 1)
-		(body.get_node("Puff") as CPUParticles3D).emitting = k.speed > 3.0
+		_wobble(k, i, steer, delta)
 		if not k.finished and k.progress >= LAPS * _total:
 			k.finished = true
 			_on_finish(k)
 	if phase == Phase.PLAY:
 		_update_hud()
+
+
+func _wobble(k: Dictionary, i: int, steer: float, delta: float) -> void:
+	var body: Node3D = k.node.get_node("Body")
+	body.rotation.z = lerpf(body.rotation.z, steer * 0.15 * clampf(k.speed / 10.0, 0, 1), delta * 6.0)
+	body.position.y = absf(sin(Time.get_ticks_msec() * 0.02 + i)) * 0.06 * clampf(k.speed / 10.0, 0, 1)
+	(body.get_node("Puff") as CPUParticles3D).emitting = k.speed > 3.0
 
 
 ## Arabalar birbirinin içinden geçmez: değenler iki yana itilir.
@@ -290,8 +367,11 @@ func _bump_karts() -> void:
 			if gap <= 0.0:
 				continue
 			var n := d.normalized() if d.length() > 0.01 else _outward(karts[i].last_s)
-			karts[i].pos -= n * gap * 0.5
-			karts[j].pos += n * gap * 0.5
+			var both := _mine(i) == _mine(j)   # başkasının arabası yerinden oynamaz, bizimki kayar
+			if _mine(i):
+				karts[i].pos -= n * gap * (0.5 if both else 1.0)
+			if _mine(j):
+				karts[j].pos += n * gap * (0.5 if both else 1.0)
 
 
 func _bot_steer(k: Dictionary) -> float:
@@ -304,6 +384,8 @@ func _bot_steer(k: Dictionary) -> float:
 
 
 func _rank(k: Dictionary) -> int:
+	if _order.has(karts.find(k)):
+		return _order.find(karts.find(k)) + 1
 	var r := 1
 	for o in karts:
 		if o != k and o.progress > k.progress:
@@ -319,6 +401,10 @@ func _update_hud() -> void:
 
 func _on_finish(k: Dictionary) -> void:
 	burst(k.pos + Vector3.UP * 2.0, k.look.color, 30)
+	if net and is_boss() and not _order.has(karts.find(k)):
+		_order.append(karts.find(k))
+	if net and k == karts[0]:
+		hud.toast("Bitirdin! Diğerleri bekleniyor")
 	if k == karts[0]:
 		var r := _rank(k)
 		_my_rank = r

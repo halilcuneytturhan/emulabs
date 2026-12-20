@@ -247,6 +247,7 @@ func _test_lod() -> void:
 
 func _init() -> void:
 	_test_lod()
+	_test_necklace()
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	for g in MiniGames.LIST:
 		var id: String = g.id
@@ -394,3 +395,15 @@ func _test_earn() -> void:
 	Profile.earned_today = old[2]
 	Profile.earned_day = old[3]
 	Profile.save()
+
+
+## Kolyenin önü ağzın (y 0.12) altında ve gövdenin dışında durur.
+func _test_necklace() -> void:
+	for it in Shop.of_slot("necklace"):
+		var n := Node3D.new()
+		Plush.necklace(n, it)
+		var hold: Node3D = n.get_child(0)
+		var front: Vector3 = hold.transform * Vector3(0, 0, -0.62)
+		check(front.y < 0.02 and front.y > -0.3, "kolye ağızda ya da karında: %s %s" % [it.name, front])
+		check(front.z < -0.6, "kolye gövdenin içinde: " + it.name)
+		n.free()

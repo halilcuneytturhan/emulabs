@@ -68,7 +68,7 @@ static func open(parent: Control) -> void:
 			st.border_color = UI.ORANGE if on else Color("e2d6c0")
 			for k in ["normal", "hover", "pressed", "focus", "disabled"]:
 				c[1].add_theme_stylebox_override(k, st)
-			c[2].text = Iap.inst.prices.get(c[0], "...")
+			c[2].text = Iap.price(c[0])
 		buy.disabled = Profile.plus or Iap.inst.busy or not Iap.inst.prices.has(sel[0])
 		(buy.get_meta("title") as Label).text = "ÜYELİĞİN ETKİN" if Profile.plus else ("BEKLE..." if Iap.inst.busy else "ABONE OL")
 	for c in cards:

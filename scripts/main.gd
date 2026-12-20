@@ -189,6 +189,7 @@ func _show_lobby(kind: String, code := "") -> void:
 
 
 func _on_room_start(room: Dictionary) -> void:
+	Profile.settle_heart(false)   # yarıda bırakılan bot oyununun canı online maça taşınmasın
 	_room = room
 	_party_mode = "online" if room.get("mode", "") == "online" else "friends"
 	_party = []

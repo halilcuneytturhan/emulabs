@@ -38,6 +38,7 @@ func _init() -> void:
 	await _walls()
 	await _reach()
 	await _shots()
+	await _feet()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -262,3 +263,78 @@ func _shots() -> void:
 			check(hits[0] == (0 if wall else 1), "%s: duvar=%s isabet=%d" % [style, wall, hits[0]])
 			w.queue_free()
 			await _frames(2)
+
+
+## Bacağın ayakkabı dahil en alçak noktası.
+func _sole(leg: Node3D) -> float:
+	var y := INF
+	for m in leg.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh is BoxMesh:
+			for i in 8:
+				y = minf(y, (m.global_transform * m.mesh.get_aabb().get_endpoint(i)).y)
+	return y
+
+
+## Karakter inince yaylanır ama ayağı zemine (ya da üstüne bastığı süse) girmez.
+func _feet() -> void:
+	var w := Node3D.new()
+	root.add_child(w)
+	var ground := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(80, 1, 20)
+	cs.shape = bs
+	ground.add_child(cs)
+	ground.position.y = -0.5
+	w.add_child(ground)
+	var all := []
+	var shoes := [""] + Shop.of_slot("shoes").map(func(x): return x.id)
+	for i in shoes.size():
+		var look: Dictionary = Plush.LOOKS[i % Plush.LOOKS.size()].duplicate()
+		look["outfit"] = {"shoes": shoes[i]}
+		var at := Vector3(-30 + i * 5.0, 0, 0)
+		var pad := Plush.add_mesh(w, Plush.cylinder(1.6, 0.2), Plush.wool(Color.WHITE), at + Vector3(0, 0.1, 0))
+		Fighter.step_on(pad)
+		var f := Fighter.new().setup(look, at, Vector3.BACK)
+		f.armed = false
+		w.add_child(f)
+		all.append(f)
+	var deep := -INF
+	var dip := INF
+	var top := 0.0
+	await _frames(3)   # zemin fizik alanına ilk karede giriyor
+	for n in 300:
+		await _frames(1)
+		for f: Fighter in all:
+			if n == 60 or n == 150:
+				f.jump_requested = true
+			f.move_input = Vector3(0, 0, 1) if n > 200 else Vector3.ZERO
+			var flat := Vector2(f.center().x - f.spawn.x, f.center().z).length()
+			for leg in f.limbs.filter(func(b): return b.get_meta("is_leg")):
+				var on_pad := flat < 0.8
+				deep = maxf(deep, (0.2 if on_pad else 0.0) - _sole(leg))
+			if n > 60:
+				dip = minf(dip, f.center().y)
+				top = maxf(top, f.center().y)
+	check(deep <= 0.02, "ayak zemine giriyor: %.2f" % deep)
+	check(top > Fighter.STAND_HEIGHT + 0.6, "zıplama kısaldı: %.2f" % top)
+	check(dip < Fighter.STAND_HEIGHT - 0.12, "inişte yaylanma kayboldu: %.2f" % dip)
+	check(dip > 0.9, "gövde inişte yere vuruyor: %.2f" % dip)
+	w.queue_free()
+	# Fiziksiz gösterim karakteri ve kürsüdeki dans
+	var d = load("res://scripts/winner.gd").new()
+	for champ in [true, false]:
+		var p: Dictionary = d._make_plush(Plush.LOOKS[0], Vector3(0, 2, 0), false)
+		var worst := -INF
+		for n in 400:
+			if champ:
+				d._dance(p, n * 0.02)
+			else:
+				d._clap(p, n * 0.02)
+			for leg: Node3D in p.legs:
+				for m in leg.get_children():
+					if m.mesh is BoxMesh:
+						for i in 8:
+							worst = maxf(worst, 2.08 - (p.root.transform * (leg.transform * (m.transform * m.mesh.get_aabb().get_endpoint(i)))).y)
+		check(worst <= 0.0, "kürsüde ayak gömülüyor: %.2f" % worst)
+	d.free()

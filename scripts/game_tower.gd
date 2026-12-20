@@ -26,6 +26,7 @@ func _init() -> void:
 	title = "Yumak Kulesi"
 	hint = "Spiral merdivenden tırman, şişlerden ZIPLA! Kakao yükseliyor, tacı kap."
 	time_limit = 100.0
+	_drops = true
 
 
 func _build_world() -> void:
@@ -134,8 +135,8 @@ func _build_world() -> void:
 
 func _start() -> void:
 	var looks := other_looks(4)
-	for i in 4:
-		var a := i * TAU / 4.0 + 0.6
+	for i in crowd(4):
+		var a := seat(i) * TAU / 4.0 + 0.6
 		var p := Vector3(sin(a) * (RING_R + 3.6), 0, cos(a) * (RING_R + 3.6))
 		var f := spawn_fighter(looks[i], p, -p)
 		fighters.append(f)
@@ -200,21 +201,28 @@ func _tick(delta: float) -> void:
 		var f := fighters[i]
 		if _out.has(f):
 			continue
-		if i == 0 and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
-		_bar_check(f)
+		if not f.puppet:
+			_bar_check(f)
 		if i == 0:
 			_peak = maxi(_peak, _height_step(f))
 		var c := f.center()
+		if not is_boss():
+			continue
 		if c.y < cocoa_y + 0.3:
 			_out.append(f)
 			burst(c, Color(0.48, 0.28, 0.18), 30, 6.0)
 			hud.toast("Kakaoya düştün!" if i == 0 else Tr.t("%s kakaoya düştü!") % f.look.name)
 			if i == 0:
 				end_game(false, "KAKAOYA DÜŞTÜN!")
-				return
+				if phase == Phase.OVER:
+					return
+				continue
 			f.queue_free.call_deferred()
 			if fighters.size() - _out.size() == 1:
 				end_game(true, "SON AYAKTA KALAN!")
@@ -222,9 +230,35 @@ func _tick(delta: float) -> void:
 			continue
 		if c.distance_to(_plats[STEPS] + Vector3.UP * Fighter.STAND_HEIGHT) < 2.4:
 			burst(c + Vector3.UP, Color(1, 0.85, 0.3), 50, 8.0)
+			_crowned = i
 			end_game(i == 0, "TACI KAPTIN!" if i == 0 else Tr.t("%s TACI KAPTI") % Tr.up(f.look.name))
 			return
 	_update_hud()
+
+
+var _crowned := -1   ## tacı kapan (yerel sıra)
+
+
+func _net_world() -> Variant:
+	return [_t, cocoa_y]
+
+
+func _net_apply(w: Variant) -> void:
+	var d := float(w[0]) - _t
+	_t += d if absf(d) > 1.0 else d * 0.2
+	cocoa_y = float(w[1])
+
+
+func _net_over() -> bool:
+	return _crowned >= 0 or super()
+
+
+func _net_scores() -> Array:
+	var s := super()
+	for i in s.size():
+		if not _out.has(fighters[i]):
+			s[i] += _height_step(fighters[i]) + (1000.0 if i == _crowned else 0.0)
+	return s
 
 
 func _bar_check(f: Fighter) -> void:

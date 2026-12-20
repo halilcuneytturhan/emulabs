@@ -21,6 +21,8 @@ func _init() -> void:
 	title = "Sökülen Karolar"
 	hint = "Karolar 3 basışta düşer. Ayakta kal!"
 	time_limit = 90.0
+	_tie_wins = true
+	_drops = true
 
 
 func _build_world() -> void:
@@ -54,21 +56,17 @@ func _tile_pos(li: int, x: int, z: int) -> Vector3:
 
 
 func _start() -> void:
-	var looks := [player_look, rival_look]
-	var used := [player_look.name, rival_look.name]
-	for l in Plush.unlocked_looks():
-		if not used.has(l.name):
-			used.append(l.name)
-			looks.append(l)
+	var looks := other_looks(4)
 	var spots := [Vector3(-4, 6.3, 4), Vector3(4, 6.3, -4), Vector3(4, 6.3, 4), Vector3(-4, 6.3, -4)]
-	for i in 4:
-		var f := Fighter.new().setup(looks[i], spots[i], -spots[i] * Vector3(1, 0, 1))
+	for i in crowd(4):
+		var at: Vector3 = spots[seat(i)]
+		var f := Fighter.new().setup(looks[i], at, -at * Vector3(1, 0, 1))
 		f.armed = false
 		add_child(f)
 		if i == 0:
 			name_tag(f)
 		fighters.append(f)
-		_ai[f] = {"goal": spots[i], "think": 0.0}
+		_ai[f] = {"goal": at, "think": 0.0}
 	hud.set_action("")
 	_update_score()
 
@@ -113,10 +111,14 @@ func _tick(delta: float) -> void:
 	for f in fighters:
 		if _out.has(f):
 			continue
-		if f == fighters[0] and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
+		if not is_boss():
+			continue
 		_step_on(f, delta)
 		if f.center().y < KILL_Y:
 			_out.append(f)
@@ -159,7 +161,16 @@ func _tile_under(c: Vector3) -> Variant:
 	return null
 
 
+func _net_event(_r: int, ev: String, d: Dictionary) -> void:
+	if ev == "press" and d.get("k") is Array and d.k.size() == 3:
+		var k := Vector3i(int(d.k[0]), int(d.k[1]), int(d.k[2]))
+		if _tiles.has(k):
+			_press(k)
+
+
 func _press(k: Vector3i) -> void:
+	if net and is_boss():
+		net.say("press", {"k": [k.x, k.y, k.z]})
 	var b: StaticBody3D = _tiles[k]
 	var n: int = b.get_meta("steps") + 1
 	b.set_meta("steps", n)
