@@ -24,7 +24,7 @@ Devices on the same Wi-Fi may show the Local Network prompt. It is only used to 
 
 IN-APP PURCHASES
 - Gem packs (consumable): Shop > Gems tab. Gems buy cosmetic items for the plush characters, refill hearts and unlock an emote pack.
-- EmuLabs Plus (auto-renewable: weekly, monthly, yearly): PLUS button on the home screen. It removes ads between games and gives the rewards of ad buttons without watching an ad. Members also get 50 gems per day, 8 hearts instead of 5, a golden name and arrow, and a members-only crown (cosmetic; no gameplay advantage). Restore, Terms of Use and Privacy Policy are in the same window.
+- EmuLabs Plus (auto-renewable: weekly, monthly, yearly): PLUS button on the home screen. It removes ads between games. Optional rewarded ads for extra gems stay available to members; the free-heart button works for them without an ad. Members also get 50 gems per day, 8 hearts instead of 5, a golden name and arrow, and a members-only crown (cosmetic; no gameplay advantage). Restore, Terms of Use and Privacy Policy are in the same window.
 
 ADS AND TRACKING
 Ads are served by Google AdMob. The App Tracking Transparency prompt appears after launch. If tracking is declined, the whole game and all rewards still work, and ads are not personalized. Rewarded ads are always optional.

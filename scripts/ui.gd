@@ -377,8 +377,8 @@ static func modal(parent: Control, title: String, accent := SKY) -> VBoxContaine
 
 ## Reklam izletip günlük bedava elması veren düğme; kazanınca pencereyi (dim) kapatır.
 static func watch_button(parent: Control, dim: Control, earned: Callable) -> Button:
-	var t := Tr.t("+%d ELMAS" if Profile.plus else "REKLAM İZLE  ·  +%d") % Ads.FREE_GEMS
-	var b := button(t, GREEN, Color.WHITE, "", "gem" if Profile.plus else "play", 26)
+	var t := Tr.t("REKLAM İZLE  ·  +%d") % Ads.FREE_GEMS
+	var b := button(t, GREEN, Color.WHITE, "", "play", 26)
 	b.set_meta("watch", true)
 	b.pressed.connect(func():
 		b.disabled = true
@@ -462,9 +462,9 @@ static func gem_short(parent: Control, price: int, go_text: String, go_icon: Str
 	v.add_child(tip)
 	# Reklamla elmas: hazırsa düğmesi, değilse yalnız bilgisi (earned yoksa canlı maçtayız, reklam açılmaz)
 	if Ads.free_left() > 0:
-		if earned.is_valid() and Ads.reward_ready():
+		if earned.is_valid() and Ads.free_open():
 			v.add_child(watch_button(parent, dim, earned))
-		elif not Profile.plus:
+		else:
 			var ad := label(Tr.t("Ana sayfada reklam izleyerek de %d elmas kazanabilirsin.") % Ads.FREE_GEMS, 22, GREEN.darkened(0.3), false)
 			ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ad.custom_minimum_size = Vector2(590, 0)

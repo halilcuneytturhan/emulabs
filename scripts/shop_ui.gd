@@ -262,7 +262,7 @@ func _set_tab(t: String) -> void:
 	_grid.columns = 3
 	if t == "gems":
 		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız + hediyeler", "star", UI.ORANGE, "SENİN" if Profile.plus else "İNCELE"))
-		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
+		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
 		for id in Iap.GEMS:
 			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.price(id)))
 		_select("plus")
@@ -463,8 +463,8 @@ func _refresh_action() -> void:
 			col = UI.ORANGE
 		elif _sel_id == "free":
 			_info.text = Tr.t("Günde %d kez %d elmas.") % [Ads.FREE_PER_DAY, Ads.FREE_GEMS]
-			txt = "AL" if Profile.plus else "İZLE VE AL"
-			_action.disabled = Ads.free_left() <= 0 or not Ads.reward_ready()
+			txt = "İZLE VE AL"
+			_action.disabled = not Ads.free_open()
 			if Ads.free_left() > 0 and not Ads.reward_ready():
 				_info.text = "Şu an hazır reklam yok, biraz sonra tekrar dene."
 		else:

@@ -450,7 +450,7 @@ func _ui() -> void:
 ## Ödüllü reklam: birinci partinin elmasını ikiye katlar, diğerleri REWARD_OTHER alır. Bir kez.
 func _reward_button(root: Control, ins: Vector4) -> void:
 	var n := bonus if bonus > 0 else REWARD_OTHER
-	var b := UI.button(Tr.t("+%d ELMAS") % n, UI.ORANGE, Color.WHITE, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", 26)
+	var b := UI.button(Tr.t("+%d ELMAS") % n, UI.ORANGE, Color.WHITE, "Reklam izle", "gem", 26)
 	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	b.grow_vertical = Control.GROW_DIRECTION_BEGIN

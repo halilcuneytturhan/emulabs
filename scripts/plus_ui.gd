@@ -19,7 +19,7 @@ static func open(parent: Control) -> void:
 	perks.add_theme_constant_override("h_separation", 30)
 	perks.add_theme_constant_override("v_separation", 8)
 	v.add_child(perks)
-	for s in ["Oyun aralarında reklam çıkmaz.", "Ödüller reklam izlemeden gelir.",
+	for s in ["Oyun aralarında reklam çıkmaz.", "Can hediyesi reklam izlemeden gelir.",
 			Tr.t("Her gün %d elmas hediye.") % Profile.PLUS_DAILY, Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
 			"Adın altın yazılır, okun altın olur.", "Yalnız üyelere özel Plus Tacı."]:
 		var h := HBoxContainer.new()

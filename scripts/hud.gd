@@ -913,7 +913,7 @@ func show_end(visible_: bool) -> void:
 		_double.queue_free()
 
 
-## Madalya elmasını reklamla ikiye katlama (Plus üyesine reklamsız).
+## Madalya elmasını reklamla ikiye katlama.
 var _double: Button
 
 
@@ -921,7 +921,7 @@ func _offer_double() -> void:
 	var n := Medals.last_reward
 	if n <= 0 or not Ads.reward_ready():
 		return
-	var b := UI.button(Tr.t("2 KATI  ·  +%d") % n, UI.ORANGE, Color.WHITE, "Plus hediyen" if Profile.plus else "Reklam izle", "gem", 34)
+	var b := UI.button(Tr.t("2 KATI  ·  +%d") % n, UI.ORANGE, Color.WHITE, "Reklam izle", "gem", 34)
 	_double = b
 	_end_box.add_child(b)
 	b.pressed.connect(func():

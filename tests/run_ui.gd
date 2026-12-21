@@ -342,10 +342,11 @@ func _gems(m, tag: String) -> void:
 		await _frames(3)
 		check(not paused, tag + ": elmas penceresi kapanınca oyun devam etmedi")
 	check(got.size() == 1, tag + ": mağazaya gitme isteği gelmedi")
-	# Reklam hazırken (Plus'ta hep hazır) pencerede elmas düğmesi de çıkar ve sığar
+	# Reklam hazırken pencerede elmas düğmesi de çıkar ve sığar
 	var was := [Profile.plus, Profile.free_day, Profile.free_used]
 	Profile.plus = true
 	Profile.free_day = ""
+	Ads.fake = true
 	h.show_gem_short(200)
 	await create_timer(0.3).timeout
 	check(vs.encloses(h._gem_layer.get_child(0).get_child(0).get_global_rect()), tag + ": reklamlı elmas penceresi taşıyor")
@@ -354,6 +355,13 @@ func _gems(m, tag: String) -> void:
 	w[0].pressed.emit()
 	await _frames(3)
 	check(Profile.diamonds == 5 + Ads.FREE_GEMS and not paused, tag + ": reklam elması verilmedi ya da oyun devam etmedi")
+	# Plus üyesi de elması reklamla alır: reklam yokken düğme çıkmaz
+	var gb: Button = m._ui.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("gem_ad"))[0]
+	await create_timer(0.6).timeout
+	check(gb.visible and not gb.disabled, tag + ": reklam hazırken elmas düğmesi yok")
+	Ads.fake = false
+	await create_timer(0.6).timeout
+	check(not gb.visible, tag + ": Plus üyesine reklamsız elmas düğmesi çıktı")
 	Profile.plus = was[0]
 	Profile.free_day = was[1]
 	Profile.free_used = was[2]

@@ -1,8 +1,9 @@
 class_name Ads
 extends Node
 ## Google AdMob: ödüllü + geçiş reklamı. Yalnız iOS'ta ve ads_config.cfg varsa çalışır
-## (dosyayı Codemagic yazar, repoda yok). Plus üyesine reklam gösterilmez.
-##   Ads.boot(host)              açılıştan sonra bir kez: izin pencereleri (GDPR, ATT) + hazırlık
+## (dosyayı Codemagic yazar, repoda yok). Plus üyesine geçiş reklamı gösterilmez; elmas için o da ödüllü reklam izler.
+##   Ads.boot(host)              açılışta bir kez: izin durumu + reklam hazırlığı
+##   Ads.menu_up()               ana sayfa açıldı: izin pencereleri (GDPR, ATT) artık çıkabilir
 ##   Ads.between(then)           araya geçiş reklamı koyar, bitince then çağrılır
 ##   Ads.reward(then)            ödüllü reklam; then(kazandı: bool)
 ##   Ads.reward_ready()          ödül düğmesi gösterilsin mi
@@ -11,6 +12,8 @@ const GAP_SECS := 180.0          ## iki tam ekran reklam arası en az süre
 const SINGLES_PER_AD := 3        ## tek oyunlarda kaç oyunda bir
 const FREE_GEMS := 20            ## reklam izleyince verilen elmas (günde 8 = 160; en küçük paket 500)
 const FREE_PER_DAY := 8
+const STOCK := 2                 ## yedekte tutulan ödüllü reklam: biri izlenince öbürü hazır
+const SOON_SECS := 20.0          ## bu süre boyunca düğme "Hazırlanıyor..." diye görünür, reklam gelmezse gizlenir
 const SHOW_TIMEOUT := 4.0        ## reklam bu sürede açılmazsa oyun beklemez
 
 static var inst: Ads
@@ -20,7 +23,10 @@ static var _last_full := -INF
 var _reward_id := ""
 var _inter_id := ""
 var _ready_to_load := false
-var _rewarded: RewardedAd
+var _rewarded: Array[RewardedAd] = []
+var _soon_until := 0.0
+var _menu := false       ## ana sayfa açıldı mı (izin penceresi açılış ekranının üstüne çıkmasın)
+var _asking := false     ## izin durumu geldi, pencere ana sayfayı bekliyor
 var _inter: InterstitialAd
 var _loading := {}
 var _fails := {"reward": 0, "inter": 0}
@@ -38,8 +44,15 @@ static func boot(host: Node) -> void:
 	inst.process_mode = Node.PROCESS_MODE_ALWAYS
 	inst._reward_id = String(cfg.get_value("ads", "rewarded", ""))
 	inst._inter_id = String(cfg.get_value("ads", "interstitial", ""))
+	inst._soon_until = now() + SOON_SECS
 	host.add_child(inst)
 	inst._consent()
+
+
+static func menu_up() -> void:
+	if inst and not inst._menu:
+		inst._menu = true
+		inst._ask()
 
 
 # --- Kurallar (reklam eklentisi olmadan da test edilir) ---------------------
@@ -96,7 +109,12 @@ static func free_left() -> int:
 	return FREE_PER_DAY if Profile.free_day != _today() else maxi(0, FREE_PER_DAY - Profile.free_used)
 
 
-## Mağazadaki bedava elmas. Hakkı bittiyse false.
+## Bedava elmas şimdi alınabilir mi?
+static func free_open() -> bool:
+	return free_left() > 0 and reward_ready()
+
+
+## Reklam karşılığı elmas. Hakkı bittiyse false.
 static func take_free() -> bool:
 	if free_left() <= 0:
 		return false
@@ -138,13 +156,32 @@ static func take_hearts() -> int:
 
 # --- Gösterim ---------------------------------------------------------------
 
+static var fake := false   ## test: reklam hep hazır ve hemen izlenmiş sayılır
+
+
 static func reward_ready() -> bool:
-	return Profile.plus or (inst != null and inst._rewarded != null and not inst._busy)
+	return fake or (inst != null and not inst._rewarded.is_empty() and not inst._busy)
 
 
-## Plus üyesi ödülü reklamsız alır.
-static func reward(then: Callable) -> void:
+## Reklam yükleniyor, birazdan gelecek gibi mi? Gelmiyorsa düğme boşuna durmasın.
+static func reward_soon() -> bool:
+	return inst != null and not reward_ready() and not inst._busy and inst._fails.reward < 2 and now() < inst._soon_until
+
+
+## Can düğmesi: Plus üyesi canı reklamsız alır (elması almaz; kullanıcı kararı).
+static func hearts_ready() -> bool:
+	return Profile.plus or reward_ready()
+
+
+static func reward_hearts(then: Callable) -> void:
 	if Profile.plus:
+		then.call(true)
+	else:
+		reward(then)
+
+
+static func reward(then: Callable) -> void:
+	if fake:
 		then.call(true)
 	elif not reward_ready():
 		then.call(false)
@@ -169,15 +206,15 @@ func _show_inter(then: Callable) -> void:
 
 
 func _show_reward(then: Callable) -> void:
-	var ad := _rewarded
-	_rewarded = null
+	var ad: RewardedAd = _rewarded.pop_front()
 	var earned := [false]
 	var l := OnUserEarnedRewardListener.new()
 	l.on_user_earned_reward = func(_item): earned[0] = true
 	_present(ad, func(): ad.show(l), func(_shown: bool):
 		# Ödül haberi, reklamın kapanma haberinden bir an sonra gelebilir
-		await get_tree().create_timer(0.3).timeout
+		_soon_until = now() + SOON_SECS
 		_load_reward()
+		await get_tree().create_timer(0.3).timeout
 		then.call(earned[0]))
 
 
@@ -210,15 +247,28 @@ func _present(ad: Object, show: Callable, done: Callable) -> void:
 
 ## Google UMP: AB/UK izni ve iOS takip izni (ATT) AdMob panelindeki mesajlarla sorulur.
 func _consent() -> void:
-	var info := UserMessagingPlatform.consent_information
-	info.update(ConsentRequestParameters.new(), func():
-		if info.get_is_consent_form_available() and info.get_consent_status() == ConsentInformation.ConsentStatus.REQUIRED:
-			UserMessagingPlatform.load_consent_form(
-				func(form: ConsentForm): form.show(func(_e): _start()),
-				func(_e): _start())
-		else:
-			_start(),
+	_start()   # izin önceki açılıştan belliyse reklam açılış ekranında yüklenmeye başlar
+	UserMessagingPlatform.consent_information.update(ConsentRequestParameters.new(), func():
+		_asking = true
+		_ask(),
 		func(_e): _start())
+
+
+## Pencere gerekiyorsa ana sayfayı bekler; gerekmiyorsa hemen başlar.
+func _ask() -> void:
+	if not _asking:
+		return
+	var info := UserMessagingPlatform.consent_information
+	if info.get_is_consent_form_available() and info.get_consent_status() == ConsentInformation.ConsentStatus.REQUIRED:
+		if not _menu:
+			return
+		_asking = false
+		UserMessagingPlatform.load_consent_form(
+			func(form: ConsentForm): form.show(func(_e): _start()),
+			func(_e): _start())
+	else:
+		_asking = false
+		_start()
 
 
 ## Yalnız izin alınmışsa ya da gerekmiyorsa reklam istenir.
@@ -227,6 +277,7 @@ func _start() -> void:
 	if _ready_to_load or not st in [ConsentInformation.ConsentStatus.OBTAINED, ConsentInformation.ConsentStatus.NOT_REQUIRED]:
 		return
 	_ready_to_load = true
+	_soon_until = now() + SOON_SECS
 	var rc := RequestConfiguration.new()
 	rc.max_ad_content_rating = RequestConfiguration.MAX_AD_CONTENT_RATING_PG   # oyun 9+
 	MobileAds.set_request_configuration(rc)
@@ -249,13 +300,14 @@ static func open_privacy_options() -> void:
 
 
 func _load_reward() -> void:
-	if _rewarded or _loading.get("reward", false) or Profile.plus:
+	if _rewarded.size() >= STOCK or _loading.get("reward", false):
 		return
 	_loading["reward"] = true
 	var cb := RewardedAdLoadCallback.new()
 	cb.on_ad_loaded = func(ad: RewardedAd):
-		_rewarded = ad
+		_rewarded.append(ad)
 		_loaded("reward")
+		_load_reward()   # yedek
 	cb.on_ad_failed_to_load = func(_e): _retry("reward", _load_reward)
 	RewardedAdLoader.new().load(_reward_id, AdRequest.new(), cb)
 
@@ -277,10 +329,10 @@ func _loaded(kind: String) -> void:
 	_fails[kind] = 0
 
 
-## Yüklenemeyince 15, 30, 60 ... en çok 240 sn sonra yeniden dener.
+## Yüklenemeyince 5, 10, 20 ... en çok 240 sn sonra yeniden dener.
 func _retry(kind: String, again: Callable) -> void:
 	_fails[kind] += 1
-	await get_tree().create_timer(minf(15.0 * pow(2.0, _fails[kind] - 1), 240.0)).timeout
+	await get_tree().create_timer(minf(5.0 * pow(2.0, _fails[kind] - 1), 240.0)).timeout
 	_loading[kind] = false
 	again.call()
 

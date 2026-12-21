@@ -654,7 +654,7 @@ func _open_hearts() -> void:
 	v.add_child(note)
 	var show_it := func():
 		var left := Ads.hearts_left() > 0
-		watch.visible = left and Ads.reward_ready() and Ads.heart_gain() > 0
+		watch.visible = left and Ads.hearts_ready() and Ads.heart_gain() > 0
 		note.visible = not watch.visible and Ads.heart_gain() > 0
 		note.text = "Şu an hazır reklam yok, biraz sonra tekrar dene." if left else "Bugünkü can hakkın bitti, yarın yenilenir."
 	show_it.call()
@@ -666,7 +666,7 @@ func _open_hearts() -> void:
 	watch.pressed.connect(func():
 		watch.disabled = true
 		tm.stop()
-		Ads.reward(func(won: bool):
+		Ads.reward_hearts(func(won: bool):
 			var got := Ads.take_hearts() if won else 0
 			if not is_inside_tree():
 				return
@@ -756,9 +756,17 @@ func _offer_gems() -> void:
 ## Ana sayfadaki bedava elmas: mağazadakiyle aynı günlük hak.
 func _gem_ad(root: Control, y: float) -> void:
 	var gain := Tr.t("+%d elmas") % Ads.FREE_GEMS
-	var b := _left_button(root, y, "HEDİYEN" if Profile.plus else "REKLAM İZLE", gain, UI.GREEN, "gem" if Profile.plus else "play")
+	var b := _left_button(root, y, "REKLAM İZLE", gain, UI.GREEN, "play")
 	b.set_meta("gem_ad", true)
-	var show_it := func(): b.visible = Ads.reward_ready() and Ads.free_left() > 0
+	# Alt yazı UI.button içindeki ikinci etiket: kazanç ya da "Hazırlanıyor..."
+	var sub: Label = b.get_meta("title").get_parent().get_child(1)
+	var watching := [false]
+	var show_it := func():
+		if watching[0]:
+			return
+		b.visible = Ads.free_left() > 0 and (Ads.reward_ready() or Ads.reward_soon())
+		b.disabled = not Ads.free_open()
+		sub.text = gain if Ads.reward_ready() else "Hazırlanıyor..."
 	show_it.call()
 	var tm := Timer.new()   # reklam bu ekran açıkken de hazır olabilir
 	tm.wait_time = 0.5
@@ -767,11 +775,12 @@ func _gem_ad(root: Control, y: float) -> void:
 	tm.timeout.connect(show_it)
 	b.pressed.connect(func():
 		b.disabled = true
+		watching[0] = true
 		Ads.reward(func(won: bool):
 			var got := won and Ads.take_free()
 			if not is_instance_valid(b):
 				return
-			b.disabled = false
+			watching[0] = false
 			show_it.call()
 			if got:
 				Sfx.play("coin")

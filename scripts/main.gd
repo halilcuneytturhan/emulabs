@@ -72,6 +72,7 @@ func _ready() -> void:
 		Profile.diamonds = 265
 		Profile.emote_pack = false
 	if shot_dir == "" or shot_mode == "splash":
+		Ads.boot(self)   # açılış ekranı dönerken reklam hazırlansın
 		_show_splash()
 	else:
 		show_menu()
@@ -133,7 +134,7 @@ func show_menu() -> void:
 	var m := MENU.new()
 	m.play_requested.connect(_on_play)
 	_swap(m)
-	Ads.boot(self)   # bir kez çalışır; izin pencereleri açılış ekranından sonra çıkar
+	Ads.menu_up()   # izin pencereleri açılış ekranından sonra çıkar
 
 
 ## Oyundan mağazaya: emote paketi orada, elmasın nasıl kazanıldığı da yazıyor.

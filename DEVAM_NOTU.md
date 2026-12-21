@@ -15,6 +15,11 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - Can penceresinde iki yol var: 50 elmasa hepsi dolar (kaldı) ya da reklam +2 can verir (`Ads.HEARTS_PER_AD`, günde 5 reklam; 4/5 iken +1).
   Reklam hazır değilse can penceresinde bilgi yazısı çıkar. App Store Connect inceleme notuna en son, gönderimden önce bakılacak (kullanıcı kararı).
 - Tanıtım ekranındaki sayaç dolgusu barın yuvarlak ucundan taşmıyor (`game_intro._Track.fill_shape`).
+- **Plus üyesi reklam izlemeden elmas ALAMAZ (kullanıcı kararı 2026-12-21; eski "ödülleri reklamsız alır" kalktı):** ana sayfa, mağaza, parti sonu ve 2 katı düğmeleri herkese reklam ister.
+  Üyeye kalanlar: geçiş reklamı yok, her gün 50 elmas, can hediyesi reklamsız (`Ads.reward_hearts`), 8 can, altın ad/ok, Plus Tacı. `docs/` 1.3 oldu; canlı siteye HENÜZ konmadı.
+- Reklam düğmesi geç geliyordu: reklam artık açılış ekranında istenir (izin penceresi yine ana sayfada), yedekte 2 ödüllü reklam durur, ilk yeniden deneme 5 sn.
+  Yüklenirken düğme "Hazırlanıyor..." yazar (en çok 20 sn), reklam gelmezse gizlenir. AdMob kısmı yalnız iPhone'da denenebilir.
+- Mağaza görselleri hazır ve onaylı: masaüstü "EmuLabs App Store Görselleri 2" (yeniden çekilmeyecek).
 - Uygulama boyutu 90 MB, kullanıcı "kalsın" dedi.
 
 ### Telefon testi düzeltmeleri, 3. tur (2026-12-20; telefonda HENÜZ denenmedi)

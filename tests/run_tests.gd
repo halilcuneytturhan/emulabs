@@ -206,11 +206,12 @@ func _test_ads() -> void:
 	Profile.plus = true
 	check(not Ads.party_done(), "üyeye reklam")
 	var got := []
-	Ads.reward(func(w): got.append(w))
+	Ads.reward(func(w): got.append(w))         # elmas: üye de reklam izlemeli
+	Ads.reward_hearts(func(w): got.append(w))  # can: üyeye reklamsız
 	Profile.plus = false
 	Ads.reward(func(w): got.append(w))
 	Ads.between(func(): got.append("geçti"))
-	check(got == [true, false, "geçti"], "reklamsız cihazda akış durdu: %s" % [got])
+	check(got == [false, true, false, "geçti"], "reklamsız cihazda akış durdu: %s" % [got])
 	Profile.free_day = ""
 	var d := Profile.diamonds
 	for i in Ads.FREE_PER_DAY + 2:
