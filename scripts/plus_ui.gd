@@ -10,8 +10,8 @@ const PLANS := [
 ]
 
 
-static func open(parent: Control) -> void:
-	var v := UI.modal(parent, "EmuLabs Plus", UI.ORANGE)
+static func open(parent: Control, title := "EmuLabs Plus") -> void:
+	var v := UI.modal(parent, title, UI.ORANGE)
 	v.add_theme_constant_override("separation", 12)
 	var dim: Control = v.get_meta("dim")
 	var perks := GridContainer.new()
@@ -34,7 +34,7 @@ static func open(parent: Control) -> void:
 	var cards := []
 	for p in PLANS:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(250, 132)
+		b.custom_minimum_size = Vector2(250, 148)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c := VBoxContainer.new()
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -47,8 +47,12 @@ static func open(parent: Control) -> void:
 		for l in [UI.label(p[1], 22, UI.ORANGE.darkened(0.15), false), price, UI.label(p[2], 18, UI.NAVY.lerp(UI.KNIT, 0.35), false)]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			c.add_child(l)
+		var save := UI.label("", 17, UI.GREEN.darkened(0.25), false)
+		save.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		save.visible = false
+		c.add_child(save)
 		row.add_child(b)
-		cards.append([p[0], b, price])
+		cards.append([p[0], b, price, save])
 	var buy := UI.button("ABONE OL", UI.GREEN, Color.WHITE, "", "star", 30)
 	buy.custom_minimum_size = Vector2(0, 74)
 	v.add_child(buy)
@@ -76,6 +80,9 @@ static func open(parent: Control) -> void:
 			for k in ["normal", "hover", "pressed", "focus", "disabled"]:
 				c[1].add_theme_stylebox_override(k, st)
 			c[2].text = Iap.price(c[0])
+			c[3].visible = c[0] == Iap.PLUS[2] and Iap.yearly_saving() > 0
+			if c[3].visible:
+				c[3].text = Tr.t("Aylığa göre %%%d ucuz") % Iap.yearly_saving()
 		buy.disabled = Profile.member or Iap.inst.busy or not Iap.inst.prices.has(sel[0])
 		(buy.get_meta("title") as Label).text = "ÜYELİĞİN ETKİN" if Profile.member else ("BEKLE..." if Iap.inst.busy else "ABONE OL")
 	for c in cards:

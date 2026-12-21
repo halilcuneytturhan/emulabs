@@ -48,6 +48,10 @@ static var member := false        ## EmuLabs Plus abonesi mi (App Store'dan doğ
 static var sub_off := false       ## deneme build'inde abonelik yok sayılıyor (bkz. Iap.ignoring; yayında etkisiz)
 static var pass_until := 0.0      ## reklamla açılan 30 dakikalık Plus'ın bitişi (unix sn)
 static var pass_day := ""         ## 30 dakikalık Plus'ın alındığı son gün
+static var pass_over := false      ## 30 dakikalık Plus az önce bitti, ana sayfada devam teklifi çıkacak (kaydedilmez)
+static var upsell_day := ""       ## geçiş reklamından sonraki Plus teklifinin son günü
+static var review_at := 0.0       ## App Store puanının son sorulduğu an (unix sn)
+static var notify := false        ## canlar dolunca bildirim (oyuncu istedi ve izin verdi)
 static var trials := {}           ## reklamla 24 saat açılan parça -> bitiş (unix sn)
 static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
 static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
@@ -91,6 +95,9 @@ static func load_data() -> void:
 	sub_off = cfg.get_value("p", "sub_off", sub_off)
 	pass_until = float(cfg.get_value("p", "pass_until", pass_until))
 	pass_day = str(cfg.get_value("p", "pass_day", pass_day))
+	upsell_day = str(cfg.get_value("p", "upsell_day", upsell_day))
+	review_at = float(cfg.get_value("p", "review_at", review_at))
+	notify = cfg.get_value("p", "notify", notify)
 	trials = cfg.get_value("p", "trials", trials)
 	plus = member or pass_left() > 0.0
 	txns = cfg.get_value("p", "txns", txns)
@@ -135,6 +142,9 @@ static func save() -> bool:
 	cfg.set_value("p", "sub_off", sub_off)
 	cfg.set_value("p", "pass_until", pass_until)
 	cfg.set_value("p", "pass_day", pass_day)
+	cfg.set_value("p", "upsell_day", upsell_day)
+	cfg.set_value("p", "review_at", review_at)
+	cfg.set_value("p", "notify", notify)
 	cfg.set_value("p", "trials", trials)
 	cfg.set_value("p", "txns", txns)
 	cfg.set_value("p", "ad_parties", ad_parties)
@@ -202,8 +212,9 @@ static func tick_passes(now := Time.get_unix_time_from_system()) -> bool:
 		if trial_left(key, now) <= 0.0:
 			trials.erase(key)
 			changed = true
-	if plus and not member and pass_until > 0.0 and pass_left(now) <= 0.0:
+	if not member and pass_until > 0.0 and pass_left(now) <= 0.0:   # oyun kapalıyken bittiyse de
 		pass_until = 0.0
+		pass_over = true
 		set_plus(false)
 		changed = true
 	if changed:
@@ -246,6 +257,7 @@ static func wipe() -> void:
 	stick_float = false
 	bot_level = 1
 	ad_parties = 0
+	notify = false
 	hearts = mini(hearts, heart_cap())
 	save()
 
@@ -290,6 +302,12 @@ static func tick_hearts(now := Time.get_unix_time_from_system()) -> float:
 		hearts_at += gained * HEART_SECS
 		save()
 	return 0.0 if hearts >= heart_cap() else HEART_SECS - (now - hearts_at)
+
+
+## Bütün canların dolmasına kalan saniye (doluysa 0).
+static func hearts_full_in(now := Time.get_unix_time_from_system()) -> float:
+	var next := tick_hearts(now)
+	return next + HEART_SECS * maxi(0, heart_cap() - hearts - 1) if next > 0.0 else 0.0
 
 
 ## Oyun başlarken 1 can alır. Can yoksa false.

@@ -124,6 +124,22 @@ workflows:
             xcodebuild -create-xcframework -library "$W/ios-in-app-purchase.a" -output "$P/ios-in-app-purchase.$k.xcframework"
           done
           cp ios-in-app-purchase.gdip ../LICENSE "$P/"
+      - name: Paylaşma, puan ve bildirim eklentisi (native/)
+        script: |
+          # Olmazsa olmaz değil: derlenemezse oyun bu üçü olmadan çıkar, build durmaz.
+          G="$HOME/iap/godot_ios_plugin_iap/godot"
+          P="$CM_BUILD_DIR/ios/plugins/emu-native"; T=$(mktemp -d)
+          derle() {
+            xcrun -sdk iphoneos clang++ -c native/emu_native.mm -o "$T/emu.o" -arch arm64 -miphoneos-version-min=15.0 \
+              -std=gnu++17 -O2 -fobjc-arc -fmodules -fcxx-modules -DTHREADS_ENABLED=1 -I"$G" -I"$G/platform/ios" &&
+            xcrun libtool -static -o "$T/emu-native.a" "$T/emu.o" &&
+            mkdir -p "$P" &&
+            for k in release debug; do
+              xcodebuild -create-xcframework -library "$T/emu-native.a" -output "$P/emu-native.$k.xcframework" || return 1
+            done &&
+            cp native/emu_native.gdip "$P/"
+          }
+          if derle; then echo "EmuNative hazır"; else rm -rf "${P:?}"; echo "UYARI: EmuNative derlenemedi; davet WhatsApp'a gider, puan ve bildirim çıkmaz"; fi
       - name: Godot ve dışa aktarma şablonları
         script: |
           set -e

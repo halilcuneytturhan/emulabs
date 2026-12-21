@@ -14,7 +14,7 @@ const AUTO_START_WAIT := 20.0   ## online: rakip gelince bu kadar sonra kendili�
 const FULL_WAIT := 5.0          ## oda dolunca bu kadar
 const HOST_PATIENCE := 15.0     ## oda sahibinden bu kadar ses çıkmazsa yeni oda açılır
 const SEEK_EVERY := 6.0         ## online'da yalnız bekleyen, başka bekleyen var mı diye bakar
-const LONELY_AFTER := 25.0      ## bu kadar rakip çıkmazsa botlarla oynama düğmesi görünür
+const LONELY_AFTER := 12.0      ## bu kadar rakip çıkmazsa botlarla oynama düğmesi görünür
 
 var kind := "online"            ## online | create | join | host_again | guest_again
 var old_host := ""              ## guest_again: yeni odayı açacak kişi
@@ -413,6 +413,10 @@ func _show_code(code: String) -> void:
 		DisplayServer.clipboard_set(code)
 		UI.toast(_overlay, "Kod kopyalandı"))
 	_code_row.add_child(copy)
+	var inv := UI.button("DAVET ET", UI.GREEN, Color.WHITE, "", "", 24)
+	inv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inv.pressed.connect(func(): Native.invite(code))
+	_code_row.add_child(inv)
 
 
 func _show_players(players: Array) -> void:

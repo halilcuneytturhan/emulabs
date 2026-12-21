@@ -116,6 +116,102 @@ func _test_lang() -> void:
 	Tr.apply()
 
 
+## iPhone eklentisi taklidi: ne istendiğini kaydeder.
+class FakeNative extends Object:
+	signal notify_answer(granted: bool)
+	var log: Array = []
+
+	func share(t: String) -> void: log.append(["share", t])
+	func review() -> void: log.append(["review"])
+	func ask_notify() -> void: log.append(["ask"])
+	func notify_in(s: float, _t: String, _b: String) -> void: log.append(["notify", s])
+	func cancel_notify() -> void: log.append(["cancel"])
+
+
+## Davet, puan isteme ve "canların doldu" bildirimi.
+func _test_native() -> void:
+	var t := Time.get_unix_time_from_system()
+	Profile.review_at = 0.0
+	Profile.played = 50
+	Native.gold()
+	Native.paused()
+	check(not Native.available() and not Native.review_due(), "eklenti yokken puan soruluyor")
+	var f := FakeNative.new()
+	Native.fake = f
+	Native.invite("ABCDE")
+	check(f.log[0][0] == "share" and "ABCDE" in f.log[0][1], "davette oda kodu yok")
+	Profile.played = 1
+	check(not Native.review_due(t), "yeni oyuncuya puan soruldu")
+	Profile.played = 5
+	check(Native.review_due(t), "altın madalyadan sonra puan sorulmadı")
+	Native.review(t)
+	Native.gold()
+	check(f.log.back() == ["review"] and not Native.review_due(t + 86400.0) and Native.review_due(t + 61 * 86400.0), "puan sorma aralığı yanlış")
+	Native._gold = false
+	check(not Native.review_due(t + 61 * 86400.0), "altın madalya yokken puan soruldu")
+	# Bildirim: yalnız isteyene, bütün canların dolacağı ana
+	Profile.plus = false
+	Profile.hearts = 2
+	Profile.hearts_at = t
+	f.log.clear()
+	Profile.notify = false
+	Native.paused()
+	check(f.log.is_empty(), "istemeyene bildirim kuruldu")
+	Profile.notify = true
+	Native.paused()
+	check(f.log.size() == 1 and absf(f.log[0][1] - 2700.0) < 3.0, "bildirim zamanı yanlış: %s" % [f.log])
+	Profile.hearts = 5
+	f.log.clear()
+	Native.paused()
+	check(f.log.is_empty(), "can doluyken bildirim kuruldu")
+	Native.resumed()
+	check(f.log == [["cancel"]], "oyuna dönünce bildirim silinmedi")
+	Profile.notify = false
+	Native.fake = null
+	f.free()
+
+
+## İndirim yüzdeleri ve eksik elmasa uygun paket.
+func _test_offers() -> void:
+	var store := FakeStore.new()
+	var iap := Iap.new()
+	root.add_child(iap)
+	var was := Iap.inst
+	Iap.inst = iap
+	check(Iap.yearly_saving() == 0 and Iap.gem_bonus("emulabs_gems_7000") == 0 and Iap.pack_for(10) == "" and not Iap.can_offer_plus(), "fiyat yokken teklif çıkıyor")
+	iap.connect_store(store)
+	var list := []
+	for p in [["plus_weekly", "49.99"], ["plus_monthly", "129.99"], ["plus_yearly", "799.99"], ["gems_500", "39.99"], ["gems_1200", "79.99"], ["gems_3000", "179.99"], ["gems_7000", "349.99"]]:
+		list.append({"id": "emulabs_" + p[0], "displayPrice": "₺" + p[1], "price": p[1]})
+	iap._on_response("products", {"result": "success", "products": list})
+	check(Iap.yearly_saving() == 49, "yıllık indirim yanlış: %d" % Iap.yearly_saving())
+	check(Iap.GEMS.keys().map(Iap.gem_bonus) == [0, 20, 33, 60], "paket kazancı yanlış: %s" % [Iap.GEMS.keys().map(Iap.gem_bonus)])
+	check(Iap.pack_for(500) == "emulabs_gems_500" and Iap.pack_for(501) == "emulabs_gems_1200" and Iap.pack_for(9000) == "emulabs_gems_7000", "eksik elmasa yanlış paket")
+	Profile.member = false
+	check(Iap.can_offer_plus(), "üyelik teklif edilemiyor")
+	Profile.member = true
+	check(not Iap.can_offer_plus(), "üyeye üyelik teklif edildi")
+	Profile.member = false
+	Profile.plus = false
+	# "Reklamsız oyna": yalnız az önce reklam görene, günde bir
+	Profile.upsell_day = ""
+	Ads._last_inter = -INF
+	check(not Ads.upsell_due(), "reklam görmeyene teklif çıktı")
+	Ads._last_inter = Ads.now()
+	check(Ads.upsell_due(), "reklamdan sonra teklif çıkmadı")
+	Ads.upsell_shown()
+	check(not Ads.upsell_due(), "teklif aynı gün iki kez çıktı")
+	Ads._last_inter = -INF
+	# 30 dakika oyun kapalıyken bittiyse de açılışta anlaşılır
+	Profile.pass_over = false
+	Profile.pass_until = Time.get_unix_time_from_system() - 100.0
+	check(Profile.tick_passes() and Profile.pass_over and Profile.pass_until == 0.0, "kapalıyken biten Plus anlaşılmadı")
+	Profile.pass_over = false
+	Iap.inst = was
+	iap.free()
+	store.free()
+
+
 ## App Store taklidi: istekleri kaydeder, cevabı testin kendisi yollar.
 class FakeStore extends Object:
 	signal response(what: String, data: Dictionary)
@@ -408,6 +504,8 @@ func _init() -> void:
 	var real := FileAccess.get_file_as_bytes(Profile.PATH)
 	var had := FileAccess.file_exists(Profile.PATH)
 	_test_iap()
+	_test_offers()
+	_test_native()
 	_test_ads()
 	if had:
 		FileAccess.open(Profile.PATH, FileAccess.WRITE).store_buffer(real)

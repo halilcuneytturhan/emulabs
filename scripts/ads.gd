@@ -19,6 +19,7 @@ const SHOW_TIMEOUT := 4.0        ## reklam bu sürede açılmazsa oyun beklemez
 static var inst: Ads
 static var _singles := 0
 static var _last_full := -INF
+static var _last_inter := -INF   ## son geçiş reklamının kapandığı an
 
 var _reward_id := ""
 var _inter_id := ""
@@ -99,6 +100,16 @@ static func offer_due() -> bool:
 		return false
 	_since_offer = 0
 	return true
+
+
+## Az önce geçiş reklamı gördü: reklamsız Plus teklifi, günde en çok bir kez.
+static func upsell_due() -> bool:
+	return now() - _last_inter < 30.0 and Profile.upsell_day != _today() and not Profile.plus
+
+
+static func upsell_shown() -> void:
+	Profile.upsell_day = _today()
+	Profile.save()
 
 
 static func _today() -> String:
@@ -200,7 +211,9 @@ static func between(then: Callable) -> void:
 func _show_inter(then: Callable) -> void:
 	var ad := _inter
 	_inter = null
-	_present(ad, func(): ad.show(), func(_shown: bool):
+	_present(ad, func(): ad.show(), func(shown: bool):
+		if shown:
+			_last_inter = now()
 		_load_inter()
 		then.call())
 

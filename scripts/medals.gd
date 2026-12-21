@@ -24,6 +24,8 @@ static func grant(game_id: String, t: int) -> String:
 	if t < 0:
 		return "Madalya yok"
 	# Bu oyunda yeni rekor: tam ödül, sınırsız. Tekrar: küçük ödül, günlük sınıra sayılır.
+	if t == 0:
+		Native.gold()
 	var rec := Profile.record_medal(game_id, t)
 	var reward: int
 	if rec:

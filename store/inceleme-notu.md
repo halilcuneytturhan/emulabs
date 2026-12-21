@@ -29,6 +29,9 @@ IN-APP PURCHASES
 ADS AND TRACKING
 Ads are served by Google AdMob. The App Tracking Transparency prompt appears after launch. If tracking is declined, the whole game and all rewards still work, and ads are not personalized. Rewarded ads are always optional. A rewarded ad can also unlock some shop items for 24 hours, or the Plus benefits (without the daily gems) for 30 minutes, once a day. This is free, ends by itself and is not a subscription trial.
 
+NOTIFICATIONS
+Optional. The permission is requested only when the player taps "Tell me when my hearts are full" in the hearts window. The game then schedules one local notification; there are no push or marketing notifications.
+
 USER-GENERATED CONTENT
 The only user content is the player name and the clan name/tag. There is no chat, only a few preset emotes.
 - Names are filtered for offensive words on our server.

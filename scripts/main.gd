@@ -61,6 +61,7 @@ func _ready() -> void:
 			Profile.lang = a.substr(7)
 	Tr.apply()
 	Iap.boot(self)
+	Native.resumed()   # kapalıyken kurulmuş bildirim gereksiz
 	var notes := CanvasLayer.new()   # satın alma yazıları her ekranın üstünde
 	notes.layer = 100
 	add_child(notes)
@@ -102,6 +103,13 @@ func _make_previews() -> void:
 		await _wait(0.1)
 		await _capture(g.id)
 	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		Native.paused()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		Native.resumed()
 
 
 func _swap(n: Node) -> void:

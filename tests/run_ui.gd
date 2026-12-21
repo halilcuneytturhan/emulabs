@@ -34,6 +34,16 @@ func _rows(node: Node, where: String) -> void:
 					check(d <= 1.6, "%s: ikon-yazı hizası %.1f px kayık (%s)" % [where, d, ic.get("icon")])
 
 
+class FakeNative extends Object:
+	signal notify_answer(granted: bool)
+
+	func share(_t: String) -> void: pass
+	func review() -> void: pass
+	func ask_notify() -> void: notify_answer.emit(true)
+	func notify_in(_s: float, _t: String, _b: String) -> void: pass
+	func cancel_notify() -> void: pass
+
+
 class FakeStore extends Object:
 	signal response(what: String, data: Dictionary)
 
@@ -48,6 +58,10 @@ func _run() -> void:
 	Iap.inst.connect_store(FakeStore.new())
 	for id in Iap.PLUS + Iap.GEMS.keys():
 		Iap.inst.prices[id] = "₺1.299,99"
+	Iap.inst.amounts = {"emulabs_plus_monthly": 129.99, "emulabs_plus_yearly": 799.99, "emulabs_gems_500": 39.99,
+		"emulabs_gems_1200": 79.99, "emulabs_gems_3000": 179.99, "emulabs_gems_7000": 349.99}
+	Native.fake = FakeNative.new()   # can penceresindeki bildirim düğmesi de ölçülsün
+	Profile.notify = false
 	var sizes := [Vector2i(1560, 720), Vector2i(1280, 720), Vector2i(1280, 960)]
 	var only := OS.get_environment("UI_RES")
 	for res in sizes if only == "" else [sizes[int(only)]]:
@@ -371,6 +385,7 @@ func _winner(tag: String) -> void:
 
 ## Üyelik penceresi ekrana sığmalı, kart yazıları taşmamalı.
 func _plus(m, tag: String) -> void:
+	await _moments(m, tag)
 	PlusUI.open(m._ui)
 	await create_timer(0.3).timeout
 	var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
@@ -381,6 +396,43 @@ func _plus(m, tag: String) -> void:
 		for l in b.find_children("*", "Label", true, false):
 			check(b.get_global_rect().grow(1).encloses(l.get_global_rect()), "%s üyelik: yazı taşıyor: %s" % [tag, l.text])
 	dim.free()
+
+
+## Ana sayfadaki teklifler: açık pencerenin üstüne çıkmaz, bir kez çıkar, ekrana sığar.
+func _moments(m, tag: String) -> void:
+	var old := [Profile.member, Profile.plus, Profile.upsell_day]
+	var shop_dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
+	Profile.member = false
+	Profile.plus = false
+	Profile.pass_over = true
+	var n: int = m._ui.get_child_count()
+	m._moment()
+	check(m._ui.get_child_count() == n and Profile.pass_over, tag + ": teklif açık pencerenin üstüne çıktı")
+	m._ui.remove_child(shop_dim)
+	var others: Array = m._ui.get_children().filter(func(c): return c is ColorRect)
+	for o in others:
+		m._ui.remove_child(o)
+	for step in 2:
+		m._moment()
+		await create_timer(0.3).timeout
+		var d: Array = m._ui.get_children().filter(func(c): return c is ColorRect)
+		check(d.size() == 1, "%s: %d. teklif çıkmadı" % [tag, step])
+		if d.size() == 1:
+			var r: Rect2 = d[0].get_child(0).get_global_rect()
+			check(root.get_visible_rect().encloses(r), "%s: teklif penceresi taşıyor %s" % [tag, r])
+			d[0].free()
+		Profile.upsell_day = ""
+		Ads._last_inter = Ads.now()
+	Ads.upsell_shown()
+	m._moment()
+	check(not m._ui.get_children().any(func(c): return c is ColorRect), tag + ": teklif aynı gün yine çıktı")
+	Ads._last_inter = -INF
+	for o in others + [shop_dim]:
+		m._ui.add_child(o)
+	Profile.member = old[0]
+	Profile.plus = old[1]
+	Profile.upsell_day = old[2]
+	Profile.save()
 
 
 ## Bot seviyesi düğmeleri seçimi kaydeder.
@@ -441,6 +493,22 @@ func _gems(m, tag: String) -> void:
 	check(vs.encloses(h._gem_layer.get_child(0).get_child(0).get_global_rect()), tag + ": reklamlı elmas penceresi taşıyor")
 	var w: Array = h._gem_layer.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("watch"))
 	check(w.size() == 1, tag + ": elmas bitince reklam düğmesi yok")
+	var pk: Array = h._gem_layer.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("pack"))
+	check(pk.size() == 1 and pk[0].get_meta("pack") == "emulabs_gems_500", tag + ": eksik elmasa paket önerilmedi")
+	pk[0].pressed.emit()
+	check(pk[0].disabled and Iap.inst.busy, tag + ": paket satın alma başlamadı")
+	Iap.inst._on_response("purchase", {"result": "userCancelled"})
+	check(not pk[0].disabled and paused, tag + ": vazgeçince pencere kilitlendi")
+	pk[0].pressed.emit()
+	Profile.txns.clear()
+	Iap.inst._on_response("purchase", {"result": "success", "productID": "emulabs_gems_500", "transactionID": "ui"})
+	await _frames(3)
+	check(Profile.diamonds == 505 and not paused, tag + ": paket alınınca pencere kapanmadı")
+	Profile.txns.clear()
+	Profile.diamonds = 5
+	h.show_gem_short(200)
+	await _frames(3)
+	w = h._gem_layer.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("watch"))
 	w[0].pressed.emit()
 	await _frames(3)
 	check(Profile.diamonds == 5 + Ads.FREE_GEMS and not paused, tag + ": reklam elması verilmedi ya da oyun devam etmedi")

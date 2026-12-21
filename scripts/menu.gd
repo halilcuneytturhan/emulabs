@@ -92,6 +92,7 @@ func _ready() -> void:
 	_build_ui()
 	get_viewport().size_changed.connect(_place_showcase)
 	_offer_gems()
+	get_tree().create_timer(0.6).timeout.connect(_moment)
 	_show(index)
 	_plus_gift()
 
@@ -698,6 +699,18 @@ func _open_hearts() -> void:
 				_close_all()
 				_open_shop("gems"), "TAMAM", "", _refresh_gems))
 	v.add_child(fill)
+	if Native.available() and not Profile.notify:
+		var bell := UI.button("CANLARIM DOLUNCA HABER VER", Color("e8dfcf"), UI.NAVY, "", "", 22)
+		bell.pressed.connect(func():
+			bell.disabled = true
+			Native.ask_notify(func(ok: bool):
+				Profile.notify = ok
+				Profile.save()
+				if is_instance_valid(bell):
+					bell.visible = false
+				if is_inside_tree():
+					UI.toast(_ui, "Canların dolunca haber vereceğiz!" if ok else "Bildirim izni kapalı. iPhone Ayarlar'dan açabilirsin.")))
+		v.add_child(bell)
 
 
 func _heart_ad_text() -> String:
@@ -731,6 +744,22 @@ func _plus_gift() -> void:
 	if n > 0:
 		Sfx.play("coin")
 		UI.bought(_ui, Tr.t("+%d elmas kazandın!") % n, "Plus günlük hediyen")
+
+
+## Ana sayfaya dönünce en çok bir pencere: 30 dakikalık Plus bitti, az önce reklam çıktı ya da altın madalya sonrası puan.
+func _moment() -> void:
+	if _ui.get_children().any(func(c): return c is ColorRect):
+		return   # açık pencerenin üstüne çıkmaz
+	if Profile.pass_over:
+		Profile.pass_over = false
+		if Iap.can_offer_plus():
+			PlusUI.open(_ui, "Plus süren doldu, devam edelim mi?")
+			return
+	if Ads.upsell_due() and Iap.can_offer_plus():
+		Ads.upsell_shown()
+		PlusUI.open(_ui, "Reklamsız oynamak ister misin?")
+	elif Native.review_due():
+		Native.review()
 
 
 ## Arada bir ana sayfada çıkan teklif: "Reklam izle, %d elmas kazan".
@@ -1909,6 +1938,8 @@ func _process(delta: float) -> void:
 		if Profile.tick_passes():   # deneme ya da 30 dakikalık Plus bitti
 			Ads.refresh()
 			_show(Profile.look_index)
+		if Profile.pass_over:
+			_moment()
 		_refresh_hearts()
 	if _display:
 		_display.rotation.y += delta * 0.5

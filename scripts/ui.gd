@@ -469,6 +469,10 @@ static func gem_short(parent: Control, price: int, go_text: String, go_icon: Str
 			ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ad.custom_minimum_size = Vector2(590, 0)
 			v.add_child(ad)
+	# Eksiği kapatan en küçük paket (canlı maçta yok: ödeme penceresi maçı böler)
+	var pack := Iap.pack_for(price - have) if earned.is_valid() else ""
+	if pack != "":
+		v.add_child(_pack_button(dim, pack, earned))
 	if warn != "":
 		var w := label(warn, 20, soft, false)
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -486,6 +490,24 @@ static func gem_short(parent: Control, price: int, go_text: String, go_icon: Str
 	ok.pressed.connect(go)
 	btns.add_child(ok)
 	return dim
+
+
+## Elmas paketini pencereden çıkmadan aldırır; elmas gelince pencere kapanır.
+static func _pack_button(dim: Control, id: String, earned: Callable) -> Button:
+	var b := button(Tr.t("%d ELMAS AL  ·  %s") % [Iap.GEMS[id], Iap.price(id)], ORANGE, Color.WHITE, "", "gem", 26)
+	b.set_meta("pack", id)
+	var had := [Profile.diamonds]
+	var on_change := func():
+		b.disabled = Iap.inst.busy
+		if not Iap.inst.busy and Profile.diamonds >= had[0] + int(Iap.GEMS[id]):
+			earned.call()
+			dim.queue_free()
+	Iap.inst.changed.connect(on_change)
+	dim.tree_exiting.connect(func(): Iap.inst.changed.disconnect(on_change))
+	b.pressed.connect(func():
+		had[0] = Profile.diamonds
+		Iap.inst.buy(id))
+	return b
 
 
 ## Satın alma bitince ekranın ortasında açılan küçük kart: yeşil onay, başlık, ne alındığı.

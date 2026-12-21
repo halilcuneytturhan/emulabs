@@ -324,7 +324,7 @@ func _set_tab(t: String) -> void:
 		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız + hediyeler", "star", UI.ORANGE, "SENİN" if Profile.member else "İNCELE"))
 		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
 		for id in Iap.GEMS:
-			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.price(id)))
+			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.price(id), Iap.gem_bonus(id)))
 		_select("plus")
 		return
 	if t == "look":
@@ -433,7 +433,7 @@ func _item_card(it: Dictionary) -> Button:
 
 
 ## Elmas sekmesinin kartı: üyelik, bedava elmas ya da gerçek parayla paket.
-func _store_card(id: String, title: String, sub: String, icon: String, col: Color, foot: String) -> Button:
+func _store_card(id: String, title: String, sub: String, icon: String, col: Color, foot: String, bonus := 0) -> Button:
 	var r := _card_shell(sub, "", col, Color.WHITE, _sel_id == id)
 	var b: Button = r[0]
 	var v: VBoxContainer = r[1]
@@ -444,6 +444,21 @@ func _store_card(id: String, title: String, sub: String, icon: String, col: Colo
 	for l in [UI.label(title, 22, UI.NAVY, false), UI.label(foot, 20, col.darkened(0.2), false)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
+	if bonus > 0:
+		var p := PanelContainer.new()
+		var st := UI.box(UI.ORANGE, 14, 0)
+		st.set_content_margin_all(3)
+		st.content_margin_left = 10
+		st.content_margin_right = 10
+		p.add_theme_stylebox_override("panel", st)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		p.offset_right = -8
+		p.offset_top = 26
+		p.add_child(UI.label(Tr.t("+%%%d") % bonus, 18, Color.WHITE, false))
+		p.set_meta("bonus", bonus)
+		b.add_child(p)
 	b.set_meta("rarity", col)
 	b.set_meta("id", id)
 	b.pressed.connect(func(): _select(id))
@@ -605,6 +620,8 @@ func _refresh_action() -> void:
 			if Ads.free_left() > 0 and not Ads.reward_ready():
 				_info.text = "Şu an hazır reklam yok, biraz sonra tekrar dene."
 		else:
+			if Iap.gem_bonus(_sel_id) > 0:
+				_brand_l.text = Tr.t("Aynı paraya %%%d fazla elmas") % Iap.gem_bonus(_sel_id)
 			_info.text = "Elmaslar yalnız bu cihazda durur, uygulamayı silersen geri gelmez."
 			var ready := Iap.available() and Iap.inst.prices.has(_sel_id)
 			txt = "BEKLE..." if ready and Iap.inst.busy else Iap.price(_sel_id)

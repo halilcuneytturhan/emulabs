@@ -21,6 +21,7 @@ const MANAGE_URL := "https://apps.apple.com/account/subscriptions"
 static var inst: Iap
 
 var prices := {}                   ## ürün kimliği -> "₺49,99"
+var amounts := {}                  ## ürün kimliği -> 49.99 (indirim hesabı için)
 var busy := false
 var _sk: Object
 var _restoring := false
@@ -48,6 +49,43 @@ static func available() -> bool:
 ## Kartta yazan fiyat: App Store'dan gelen; gelmediyse "...", satış olmayan cihazda "App Store".
 static func price(id: String) -> String:
 	return inst.prices.get(id, "...") if available() else "App Store"
+
+
+## Yıllık üyelik, 12 kez aylık almaktan yüzde kaç ucuz? Fiyat bilinmiyorsa 0.
+static func yearly_saving() -> int:
+	return _pct(1.0 - _amount(PLUS[2]) / (12.0 * _amount(PLUS[1]))) if _amount(PLUS[1]) > 0.0 and _amount(PLUS[2]) > 0.0 else 0
+
+
+## Paket, en küçük pakete göre aynı paraya yüzde kaç fazla elmas verir?
+static func gem_bonus(id: String) -> int:
+	var small: String = GEMS.keys()[0]
+	if _amount(id) <= 0.0 or _amount(small) <= 0.0:
+		return 0
+	return _pct((GEMS[id] / _amount(id)) / (GEMS[small] / _amount(small)) - 1.0)
+
+
+static func _amount(id: String) -> float:
+	return inst.amounts.get(id, 0.0) if inst else 0.0
+
+
+static func _pct(x: float) -> int:
+	return maxi(0, roundi(x * 100.0))
+
+
+## Eksik elması kapatan en küçük paket; hiçbiri yetmezse en büyüğü. Satış yoksa boş.
+static func pack_for(need: int) -> String:
+	var best := ""
+	for id in GEMS:
+		if available() and inst.prices.has(id):
+			best = id
+			if GEMS[id] >= need:
+				break
+	return best
+
+
+## Üyelik şu an teklif edilebilir mi?
+static func can_offer_plus() -> bool:
+	return available() and not Profile.member and inst.prices.has(PLUS[1])
 
 
 ## Deneme build'i mi? Codemagic'te ADMOB_TEST=1 ise ads_config.cfg içinde Google'ın test kimliği vardır;
@@ -132,6 +170,7 @@ func _on_response(what: String, data: Dictionary) -> void:
 			if ok:
 				for p in data.get("products", []):
 					prices[String(p.id)] = String(p.displayPrice)
+					amounts[String(p.id)] = String(p.get("price", "0")).to_float()
 				changed.emit()
 		"purchase":
 			_on_purchase(String(data.get("result", "")), data)

@@ -7,7 +7,26 @@
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
 
+## SONRAYA KALANLAR (kullanıcı hepsini istedi, 2026-12-22; UNUTMA)
+- [ ] **Parayla alınan elmasın yedeği** (yayından sonraki ilk iş): elmas yalnız cihazda, oyun silinince gidiyor. Anonim hesap da silindiği için kimlik gerekir; aday: iPhone Anahtar Zinciri. Koşullar, gizlilik ve "Bütün verilerimi sil" de buna göre değişir.
+- [ ] **App Store adresi** belli olunca `Native.STORE_URL` doldurulacak (davet yazısına eklenir).
+- [ ] **Android sürümü:** Play Store hesabı, imza, Android reklam kimlikleri ve Google Play satın alma, Codemagic iş akışı.
+- [ ] **Avrupa Birliği'nde satış:** Apple'ın satıcı (DSA) formu; kullanıcı doldurur, iletişim bilgileri herkese görünür.
+- [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
+- [ ] **İnceleme notu** (`store/inceleme-notu.md`) gönderimden önce yeniden yapıştırılacak (bildirim bölümü eklendi).
+
 ## Durum (son güncelleme 2026-12-22)
+
+### Gelir ve büyüme turu (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- **İndirim rozetleri:** yıllık Plus'ta "Aylığa göre %49 ucuz", elmas paketlerinde +%20 / +%33 / +%60. Yüzdeler App Store'dan gelen fiyattan hesaplanır (`Iap.yearly_saving`, `gem_bonus`).
+- **"Elmas yetmiyor" penceresi** eksiği kapatan en küçük paketi satar (`UI._pack_button`); canlı maçta çıkmaz.
+- **Plus teklifi** (`menu._moment`): 30 dakikalık Plus bitince, bir de geçiş reklamından sonra ana sayfada günde en çok 1 kez. Açık pencerenin üstüne çıkmaz.
+- **Davet:** oda kodunun yanında "DAVET ET" (paylaşma penceresi; eklenti yoksa WhatsApp). App Store adresi belli olunca `Native.STORE_URL` doldurulacak.
+- **Puan isteme:** altın madalyadan sonra ana sayfada, en az 5 oyun oynayana, 60 günde bir. TestFlight'ta Apple puan penceresini göstermez.
+- **Bildirim:** can penceresinde "CANLARIM DOLUNCA HABER VER"; izin yalnız o düğmeyle sorulur, tek yerel bildirim. İnceleme notuna yazıldı (yeniden yapıştırılacak).
+- Son üçü için kendi iPhone eklentimiz: `native/emu_native.mm`, köprü `scripts/native.gd`. Codemagic derler; **gerçek build'de HENÜZ derlenmedi.** Derlenemezse günlükte "UYARI: EmuNative derlenemedi" yazar, build durmaz, düğmeler çıkmaz.
+- Online'da rakip gelmezse "BOTLARLA OYNA" 25 yerine 12 sn'de çıkar.
+- Sonraya kalanlar: aşağıdaki "SONRAYA KALANLAR" listesi.
 
 ### Mağaza ve Plus turu (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
 - **30 dakikalık Plus** (2026-12-22'de 1 saatten indirildi, `Profile.PASS_SECS`): ana sayfanın en üstünde "30 DAKİKA PLUS OL" (`menu._plus_pass`); 1 ödüllü reklam, günde 1 kez, açıkken geri sayar. `Profile.member` = gerçek abone,
