@@ -11,7 +11,7 @@ const HEARTS_PLUS := 8      ## Plus üyesinin can sınırı
 const PLUS_DAILY := 50      ## Plus üyesine her gün verilen elmas
 const HEART_SECS := 900.0   ## bir canın dolma süresi (15 dk)
 const HEARTS_PRICE := 50    ## bütün canları elmasla doldurma
-const PASS_SECS := 3600.0    ## reklamla açılan Plus süresi (günde 1 kez)
+const PASS_SECS := 1800.0    ## reklamla açılan Plus süresi (günde 1 kez)
 const TRIAL_SECS := 86400.0  ## reklamla denenen parçanın süresi
 const DAILY_EARN_CAP := 250 ## oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
 
@@ -43,10 +43,11 @@ static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
 static var earned_day := ""       ## earned_today'in ait olduğu gün (YYYY-MM-DD)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
-static var plus := false          ## Plus ayrıcalıkları açık mı (üyelik ya da reklamla 1 saat)
+static var plus := false          ## Plus ayrıcalıkları açık mı (üyelik ya da reklamla 30 dakika)
 static var member := false        ## EmuLabs Plus abonesi mi (App Store'dan doğrulanır, bkz. Iap)
-static var pass_until := 0.0      ## reklamla açılan 1 saatlik Plus'ın bitişi (unix sn)
-static var pass_day := ""         ## 1 saatlik Plus'ın alındığı son gün
+static var sub_off := false       ## deneme build'inde abonelik yok sayılıyor (bkz. Iap.ignoring; yayında etkisiz)
+static var pass_until := 0.0      ## reklamla açılan 30 dakikalık Plus'ın bitişi (unix sn)
+static var pass_day := ""         ## 30 dakikalık Plus'ın alındığı son gün
 static var trials := {}           ## reklamla 24 saat açılan parça -> bitiş (unix sn)
 static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
 static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
@@ -87,6 +88,7 @@ static func load_data() -> void:
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
 	member = cfg.get_value("p", "member", cfg.get_value("p", "plus", member))
+	sub_off = cfg.get_value("p", "sub_off", sub_off)
 	pass_until = float(cfg.get_value("p", "pass_until", pass_until))
 	pass_day = str(cfg.get_value("p", "pass_day", pass_day))
 	trials = cfg.get_value("p", "trials", trials)
@@ -130,6 +132,7 @@ static func save() -> bool:
 	cfg.set_value("p", "blocked", blocked)
 	cfg.set_value("p", "lang", lang)
 	cfg.set_value("p", "member", member)
+	cfg.set_value("p", "sub_off", sub_off)
 	cfg.set_value("p", "pass_until", pass_until)
 	cfg.set_value("p", "pass_day", pass_day)
 	cfg.set_value("p", "trials", trials)
@@ -158,7 +161,7 @@ static func set_member(on: bool) -> void:
 	set_plus(on or pass_left() > 0.0)
 
 
-## 1 saatlik Plus'tan kalan saniye.
+## 30 dakikalık Plus'tan kalan saniye.
 static func pass_left(now := Time.get_unix_time_from_system()) -> float:
 	var left := pass_until - now
 	return left if left > 0.0 and left <= PASS_SECS else 0.0   # saat geri alınırsa uzamaz
@@ -168,7 +171,7 @@ static func pass_free(day := Time.get_date_string_from_system()) -> bool:
 	return not plus and pass_day != day
 
 
-## Reklam izlendi: 1 saat Plus. Günlük 50 elmas buna dahil değildir (yalnız abonelere).
+## Reklam izlendi: 30 dakika Plus. Günlük 50 elmas buna dahil değildir (yalnız abonelere).
 static func start_pass(now := Time.get_unix_time_from_system(), day := Time.get_date_string_from_system()) -> bool:
 	if not pass_free(day):
 		return false

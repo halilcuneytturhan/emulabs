@@ -161,6 +161,38 @@ func _test_iap() -> void:
 	for bad in [week.merged({"error": "x"}), week.merged({"revocationDate": "x"}), {"productID": "emulabs_gems_500"}]:
 		iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [bad]})
 		check(not Profile.plus, "geçersiz işlem üyelik açtı")
+	# Deneme build'inde aboneliği yok sayma; yayın build'inde işaret kalmış olsa da etkisiz
+	var ent := {"result": "success", "transactions": [week]}
+	var ads_cfg := "user://test_ads.cfg"
+	for c in [["ca-app-pub-3940256099942544/1712485313", true], ["ca-app-pub-1111111111111111/2222222222", false]]:
+		var f := ConfigFile.new()
+		f.set_value("ads", "rewarded", c[0])
+		f.save(ads_cfg)
+		check(Iap.test_build(ads_cfg) == c[1], "deneme build'i yanlış tanındı: " + c[0])
+	DirAccess.remove_absolute(ads_cfg)
+	check(not Iap.test_build("user://yok.cfg"), "ayar dosyası yokken deneme build'i sayıldı")
+	var was_testing := Iap.testing
+	Iap.testing = true
+	iap._on_response("transactionCurrentEntitlements", ent)
+	iap.ignore_plus(true)
+	check(not Profile.member and not Profile.plus and Profile.heart_cap() == 5, "abonelik yok sayılmadı")
+	iap._on_response("transactionCurrentEntitlements", ent)
+	iap._on_response("purchase", {"result": "success", "productID": "emulabs_plus_weekly", "transactionID": "80"})
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(not Profile.member, "Apple cevabı ya da yenileme yok sayılan aboneliği açtı")
+	Iap.testing = false
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(Profile.member, "yayın build'inde abonelik yok sayıldı")
+	Iap.testing = true
+	iap.ignore_plus(false)
+	check(Profile.member and Profile.plus, "abonelik geri açılmadı")
+	iap.ignore_plus(true)
+	iap.buy("emulabs_plus_weekly")
+	iap._on_response("purchase", {"result": "success", "productID": "emulabs_plus_weekly", "transactionID": "81"})
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(Profile.member and not Profile.sub_off, "yeniden satın alınan üyelik açılmadı")
+	Iap.testing = was_testing
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
 	# Plus ayrıcalıkları: günlük elmas, 8 can, özel taç, altın ad; üyelik bitince gider
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [week]})
 	var d0 := Profile.diamonds
@@ -174,18 +206,18 @@ func _test_iap() -> void:
 	check(NetMatch.clean_outfit({"hat": "plustac"}) == {}, "üye olmayan Plus tacı takıyor")
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
 	check(not Profile.owns("plustac") and Profile.outfit == {} and Profile.claim_plus("2026-01-03") == 0 and Profile.heart_cap() == 5, "üyelik bitince ayrıcalık kaldı")
-	# Reklamla 1 saatlik Plus: günde 1, günlük elmas yok, süre bitince her şey kapanır
+	# Reklamla 30 dakikalık Plus: günde 1, günlük elmas yok, süre bitince her şey kapanır
 	var t0 := Time.get_unix_time_from_system()
 	Profile.pass_day = ""
-	check(Profile.start_pass(t0, "2026-01-05") and Profile.plus and not Profile.member and Profile.owns("plussaat"), "1 saatlik Plus açılmadı")
-	check(Profile.claim_plus("2026-01-05") == 0, "1 saatlik Plus günlük elmas verdi")
+	check(Profile.start_pass(t0, "2026-01-05") and Profile.plus and not Profile.member and Profile.owns("plussaat"), "30 dakikalık Plus açılmadı")
+	check(Profile.claim_plus("2026-01-05") == 0, "30 dakikalık Plus günlük elmas verdi")
 	Profile.toggle_equip("plussaat")
 	Profile.look_index = Plush.LOOKS.size() - 1
 	check(Profile.look_unlocked(Profile.look_index) and Plush.LOOKS[Profile.look_index].plus, "Plus karakteri açılmadı")
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
-	check(Profile.plus, "Apple cevabı 1 saatlik Plus'ı kapattı")
-	check(not Profile.tick_passes(t0 + 3599.0) and Profile.tick_passes(t0 + 3601.0), "1 saatlik Plus süresi yanlış")
-	check(not Profile.plus and Profile.outfit == {} and Profile.look_index == 0 and not Profile.start_pass(t0, "2026-01-05"), "1 saatlik Plus bitince ayrıcalık kaldı")
+	check(Profile.plus, "Apple cevabı 30 dakikalık Plus'ı kapattı")
+	check(not Profile.tick_passes(t0 + 1799.0) and Profile.tick_passes(t0 + 1801.0), "30 dakikalık Plus süresi yanlış")
+	check(not Profile.plus and Profile.outfit == {} and Profile.look_index == 0 and not Profile.start_pass(t0, "2026-01-05"), "30 dakikalık Plus bitince ayrıcalık kaldı")
 	# Reklamla 24 saat deneme
 	Profile.owned = []
 	Profile.trials = {}

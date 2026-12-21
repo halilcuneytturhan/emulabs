@@ -27,7 +27,7 @@ IN-APP PURCHASES
 - EmuLabs Plus (auto-renewable: weekly, monthly, yearly): PLUS button on the home screen. It removes ads between games. Optional rewarded ads for extra gems stay available to members; the free-heart button works for them without an ad. Members also get 50 gems per day, 8 hearts instead of 5, a golden name and arrow, and a members-only character, outfit items and emote (cosmetic; no gameplay advantage). Restore, Terms of Use and Privacy Policy are in the same window.
 
 ADS AND TRACKING
-Ads are served by Google AdMob. The App Tracking Transparency prompt appears after launch. If tracking is declined, the whole game and all rewards still work, and ads are not personalized. Rewarded ads are always optional. A rewarded ad can also unlock some shop items for 24 hours, or the Plus benefits (without the daily gems) for 1 hour, once a day. This is free, ends by itself and is not a subscription trial.
+Ads are served by Google AdMob. The App Tracking Transparency prompt appears after launch. If tracking is declined, the whole game and all rewards still work, and ads are not personalized. Rewarded ads are always optional. A rewarded ad can also unlock some shop items for 24 hours, or the Plus benefits (without the daily gems) for 30 minutes, once a day. This is free, ends by itself and is not a subscription trial.
 
 USER-GENERATED CONTENT
 The only user content is the player name and the clan name/tag. There is no chat, only a few preset emotes.

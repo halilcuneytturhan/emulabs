@@ -24,6 +24,8 @@ var prices := {}                   ## ürün kimliği -> "₺49,99"
 var busy := false
 var _sk: Object
 var _restoring := false
+var _has_plus := false             ## Apple'ın son cevabı: abonelik var mı
+var _buying_plus := false          ## ödeme penceresi bir üyelik için açık
 var _plus_paid := false            ## üyelik az önce bu ekrandan alındı
 
 
@@ -46,6 +48,29 @@ static func available() -> bool:
 ## Kartta yazan fiyat: App Store'dan gelen; gelmediyse "...", satış olmayan cihazda "App Store".
 static func price(id: String) -> String:
 	return inst.prices.get(id, "...") if available() else "App Store"
+
+
+## Deneme build'i mi? Codemagic'te ADMOB_TEST=1 ise ads_config.cfg içinde Google'ın test kimliği vardır;
+## yayın build'i bu kimlikle derlenmez, yani App Store sürümünde hep false.
+static func test_build(path := "res://ads_config.cfg") -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(path) == OK and String(cfg.get_value("ads", "rewarded", "")).begins_with("ca-app-pub-3940256099942544/")
+
+
+static var testing := test_build()
+
+
+## Deneme build'inde abonelik yok sayılıyor mu? (TestFlight aboneliği iptal edilemiyor; ücretsiz hali denemek için)
+static func ignoring() -> bool:
+	return testing and Profile.sub_off
+
+
+func ignore_plus(on: bool) -> void:
+	Profile.sub_off = on
+	Profile.set_member(_has_plus and not ignoring())   # kaydeder
+	Ads.refresh()
+	changed.emit()
+	refresh()
 
 
 func connect_store(store: Object) -> void:
@@ -76,6 +101,7 @@ func buy(id: String) -> void:
 	if _sk == null or busy or not prices.has(id):
 		return
 	busy = true
+	_buying_plus = id in PLUS
 	changed.emit()
 	if _sk.request("purchase", {"productID": id}) != 0:
 		_fail("Satın alma yapılamadı. Biraz sonra tekrar dene.")
@@ -92,6 +118,7 @@ func restore() -> void:
 
 func _fail(text: String) -> void:
 	busy = false
+	_buying_plus = false
 	_restoring = false
 	if text != "":
 		notice.emit(text)
@@ -149,13 +176,16 @@ func _deliver(id: String, txn: String, count: int) -> void:
 			bought.emit(Tr.t("+%d elmas hesabına eklendi!") % (int(GEMS[id]) * count))
 		elif id in PLUS:
 			_plus_paid = true
+			if _buying_plus:   # bilerek satın aldı; arkadan gelen yenileme yok saymayı bozmaz
+				Profile.sub_off = false
 			_sk.request("transactionCurrentEntitlements", {})
 	_sk.request("finishTransaction", {"transactionID": txn})
 
 
 ## Geçerli üyelikler (süresi dolanlar listede gelmez; "error" = Apple doğrulamadı).
 func _on_entitlements(list: Array) -> void:
-	var on := list.any(func(t): return String(t.get("productID", "")) in PLUS and not t.has("error") and not t.has("revocationDate"))
+	_has_plus = list.any(func(t): return String(t.get("productID", "")) in PLUS and not t.has("error") and not t.has("revocationDate"))
+	var on := _has_plus and not ignoring()
 	var was := Profile.member
 	if on != was:
 		Profile.set_member(on)

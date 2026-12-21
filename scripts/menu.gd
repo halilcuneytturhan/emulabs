@@ -8,7 +8,7 @@ const SHOW_SCALE := 1.18   ## vitrindeki karakter boyu
 const CARD_W := 560.0      ## sağdaki parti kartı
 const LEFT_H := 78.0       ## sol sütundaki her kutunun boyu
 const LEFT_GAP := 14.0
-const PASS_H := 66.0       ## üst ortadaki 1 saatlik Plus düğmesi
+const PASS_H := 66.0       ## üst ortadaki 30 dakikalık Plus düğmesi
 const LEFT_W := 236.0      ## sol sütun: can, envanter, Plus
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
@@ -103,7 +103,7 @@ func _place_showcase() -> void:
 	var ins := UI.safe_insets(get_viewport())
 	var x0 := ins.x + 30.0 + LEFT_W + 4.0
 	var x1 := vs.x - ins.z - 30.0 - CARD_W - 4.0
-	# 1 saatlik Plus düğmesi varken kulaklar onun altında kalır
+	# 30 dakikalık Plus düğmesi varken kulaklar onun altında kalır
 	var head := ins.y + 4.0 + (PASS_H + 20.0 if is_instance_valid(_pass_b) and _pass_b.visible else 0.0)
 	_place_pass()
 	_plate.custom_minimum_size.x = minf(270.0, x1 - x0 - 180.0)   # oklar kartın altına girmesin
@@ -762,9 +762,9 @@ func _offer_gems() -> void:
 	row.add_child(ok)
 
 
-## En üstte, ortada: reklam izle, 1 saat Plus ol (günde 1). Açıkken kalan süreyi gösterir.
+## En üstte, ortada: reklam izle, 30 dakika Plus ol (günde 1). Açıkken kalan süreyi gösterir.
 func _plus_pass(root: Control) -> void:
-	var b := UI.button("1 SAATLİĞİNE PLUS OL", UI.ORANGE, Color.WHITE, "Reklam izle", "star", 26)
+	var b := UI.button("30 DAKİKA PLUS OL", UI.ORANGE, Color.WHITE, "Reklam izle", "star", 26)
 	_pass_b = b
 	b.set_meta("pass", true)
 	root.add_child(b)
@@ -774,7 +774,7 @@ func _plus_pass(root: Control) -> void:
 	var show_it := func():
 		var left := Profile.pass_left()
 		var active := left > 0.0 and not Profile.member
-		tl.text = "PLUS AÇIK" if active else "1 SAATLİĞİNE PLUS OL"
+		tl.text = "PLUS AÇIK" if active else "30 DAKİKA PLUS OL"
 		sub.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if active else ("Reklam izle" if Ads.reward_ready() else "Hazırlanıyor...")
 		var was := b.visible
 		b.visible = active or (Profile.pass_free() and (Ads.reward_ready() or Ads.reward_soon()))
@@ -804,14 +804,14 @@ func _place_pass() -> void:
 	var x1 := wide - _top.get_combined_minimum_size().x - 12.0
 	var w := minf(340.0, x1 - x0)
 	var tl: Label = _pass_b.get_meta("title")
-	tl.label_settings.font_size = UI.fit_size(Tr.t("1 SAATLİĞİNE PLUS OL"), 24, w - 86.0)
+	tl.label_settings.font_size = UI.fit_size(Tr.t("30 DAKİKA PLUS OL"), 24, w - 86.0)
 	_pass_b.custom_minimum_size = Vector2(w, PASS_H)
 	_pass_b.size = _pass_b.custom_minimum_size
 	_pass_b.position = Vector2((x0 + x1 - w) / 2.0, 0)
 
 
 func _open_pass() -> void:
-	var v := UI.modal(_ui, "1 saatliğine Plus ol", UI.ORANGE)
+	var v := UI.modal(_ui, "30 dakika Plus ol", UI.ORANGE)
 	var dim: Control = v.get_meta("dim")
 	for s in ["Oyun aralarında reklam çıkmaz.", Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
 			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakter ve parçalar."]:
@@ -824,7 +824,7 @@ func _open_pass() -> void:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.custom_minimum_size = Vector2(600, 0)
 	v.add_child(n)
-	var ok := UI.button("REKLAM İZLE  ·  1 SAAT PLUS", UI.ORANGE, Color.WHITE, "", "play", 28)
+	var ok := UI.button("REKLAM İZLE  ·  30 DAKİKA PLUS", UI.ORANGE, Color.WHITE, "", "play", 28)
 	ok.pressed.connect(func():
 		ok.disabled = true
 		Ads.reward(func(won: bool):
@@ -836,7 +836,7 @@ func _open_pass() -> void:
 			Sfx.play("coin")
 			_show(index)
 			_refresh_hearts()
-			UI.toast(_ui, "1 saat boyunca Plus üyesisin!")))
+			UI.toast(_ui, "30 dakika boyunca Plus üyesisin!")))
 	v.add_child(ok)
 
 
@@ -1629,6 +1629,13 @@ func _open_settings() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(hint)
+	if Iap.testing:   # yalnız ADMOB_TEST=1 build'i: abonesi olan telefonda ücretsiz hali denemek için
+		hint.visible = false   # ikisi birden pencereye sığmıyor
+		var off := UI.button("Deneme: aboneliği geri aç" if Iap.ignoring() else "Deneme: aboneliği yok say", UI.ORANGE, Color.WHITE, "", "", 20)
+		off.pressed.connect(func():
+			Iap.inst.ignore_plus(not Profile.sub_off)
+			_rebuild_settings())
+		jv.add_child(off)
 	v.add_child(_toggle_row("note", "Müzik", Profile.music, func(on: bool):
 		Profile.music = on
 		Profile.save()
@@ -1755,9 +1762,13 @@ func _set_lang(code: String) -> void:
 	Profile.lang = code
 	Profile.save()
 	Tr.apply()
+	_rebuild_settings()
+
+
+func _rebuild_settings() -> void:
 	_ui.get_parent().queue_free()
 	_build_ui()
-	_show(index)
+	_show(Profile.look_index)   # Plus kapanınca karakter değişmiş olabilir
 	_open_settings()
 
 
@@ -1895,7 +1906,7 @@ func _show(i: int) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if int(_t) != int(_t - delta):
-		if Profile.tick_passes():   # deneme ya da 1 saatlik Plus bitti
+		if Profile.tick_passes():   # deneme ya da 30 dakikalık Plus bitti
 			Ads.refresh()
 			_show(Profile.look_index)
 		_refresh_hearts()

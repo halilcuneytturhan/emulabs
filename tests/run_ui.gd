@@ -43,6 +43,7 @@ class FakeStore extends Object:
 
 func _run() -> void:
 	await process_frame
+	Iap.testing = true   # Ayarlar'daki deneme düğmesi de ölçülsün
 	Iap.boot(root)
 	Iap.inst.connect_store(FakeStore.new())
 	for id in Iap.PLUS + Iap.GEMS.keys():
@@ -186,7 +187,7 @@ func _modals(m, tag: String) -> void:
 		dim.free()
 
 
-## Plus bölümü, reklamla deneme, elmas düğmesi, "1 saatliğine Plus".
+## Plus bölümü, reklamla deneme, elmas düğmesi, "30 dakika Plus".
 func _shop_extras(m, shop, tag: String) -> void:
 	var vs := root.get_visible_rect()
 	var old := [Profile.owned, Profile.outfit, Profile.trials, Profile.look_index, Profile.pass_day]
@@ -223,7 +224,7 @@ func _shop_extras(m, shop, tag: String) -> void:
 	Profile.pass_day = ""
 	await create_timer(0.6).timeout
 	var pb: Button = m._pass_b
-	check(pb.visible, tag + ": 1 saatlik Plus düğmesi yok")
+	check(pb.visible, tag + ": 30 dakikalık Plus düğmesi yok")
 	check(not pb.get_global_rect().intersects(m._top.get_global_rect()) and pb.get_global_rect().position.x >= 30.0 + 226.0, "%s: Plus düğmesi komşusuna biniyor %s %s" % [tag, pb.get_global_rect(), m._top.get_global_rect()])
 	for l in pb.find_children("*", "Label", true, false):
 		check(pb.get_global_rect().encloses(l.get_global_rect()), "%s: Plus düğmesinden yazı taşıyor: %s %s %s" % [tag, l.text, pb.get_global_rect(), l.get_global_rect()])

@@ -7,20 +7,21 @@
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
 
-## Durum (son güncelleme 2026-12-21)
+## Durum (son güncelleme 2026-12-22)
 
 ### Mağaza ve Plus turu (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
-- **1 saatlik Plus:** ana sayfanın en üstünde "1 SAATLİĞİNE PLUS OL" (`menu._plus_pass`); 1 ödüllü reklam, günde 1 kez, açıkken geri sayar. `Profile.member` = gerçek abone,
-  `Profile.plus` = ayrıcalık açık (abone ya da 1 saat), `pass_until`. Her günkü 50 elmas yalnız aboneye. Reklamın uzunluğunu Google seçer, biz ayarlayamayız.
+- **30 dakikalık Plus** (2026-12-22'de 1 saatten indirildi, `Profile.PASS_SECS`): ana sayfanın en üstünde "30 DAKİKA PLUS OL" (`menu._plus_pass`); 1 ödüllü reklam, günde 1 kez, açıkken geri sayar. `Profile.member` = gerçek abone,
+  `Profile.plus` = ayrıcalık açık (abone ya da 30 dakika), `pass_until`. Her günkü 50 elmas yalnız aboneye. Reklamın uzunluğunu Google seçer, biz ayarlayamayız.
 - **Reklamla 24 saat deneme:** `Shop.TRY` (10 parça, 2 karakter), `Profile.trials`; süre bitince üstünden çıkar (`Profile.tick_passes`). Denerken "KALICI AL" düğmesi çıkar.
 - **Plus'a özel bölüm** her kategorinin en altında (`shop_ui._plus_box`): karakter Yıldız, Plus Tacı, Plus Güneş, Plus Madalyonu, Plus Saati, Plus Koşu, Plus emote'u.
 - **"Bütün verilerimi sil":** sunucu + cihaz (satın alınan elmaslar dahil, iki dokunuşla). Sunucu silinemezse cihaza dokunulmaz. Abonelik Apple'da, silinmez; `txns` kalır ki elmas iki kez verilmesin.
 - Elmas hakkı bitince ana sayfadaki düğme kaybolmaz, soluk durur, "Yarın yenilenir" yazar. Mağazada elmas sayısına dokununca elmas sekmesi açılır; sekme kenarları yumuşak; AL düğmesinde mavi elmas.
-- `docs/` 1.4 oldu, canlı siteye 2026-12-21 kondu. `store/` metinleri değişti: App Store Connect'teki açıklama (3 dil) ve inceleme notu gönderimden önce yeniden yapıştırılacak.
-- Kullanıcının kendi TestFlight aboneliği açık (kendi Apple hesabı; Ayarlar'da iptal yeri çıkmıyor), bu yüzden telefonunda 8 can ve Plus görünür, "1 SAATLİĞİNE PLUS OL" gizli.
+- `docs/` 1.4 oldu, canlı siteye 2026-12-21 kondu. Kullanım koşulları (3 dil) 30 dakika için 1.5 oldu, canlı siteye 2026-12-22 kondu; gizlilik 1.4'te. `store/` metinleri değişti: App Store Connect'teki açıklama (3 dil) ve inceleme notu gönderimden önce yeniden yapıştırılacak.
+- Kullanıcının kendi TestFlight aboneliği açık (kendi Apple hesabı; Ayarlar'da iptal yeri çıkmıyor), bu yüzden telefonunda 8 can ve Plus görünür, "30 DAKİKA PLUS OL" gizli.
   Abonelik bizim sunucuda değil, Apple'da; "Bütün verilerimi sil" onu silemez (Apple kuralı, kullanıcıya anlatıldı). Deneme build'ine "aboneliği yok say" düğmesi
-  yazıldı ama kullanıcı istemedi, geri alındı (2026-12-22): TestFlight aboneliği kendiliğinden bitince 1 saatlik Plus denenecek.
-- `4fdb8ec` main'de; kullanıcı bundan `ADMOB_TEST=1` ile tek build alıp deneyecek, sonra `ADMOB_TEST` silinip son build.
+  önce istenmedi, sonra kullanıcı isteğiyle eklendi (2026-12-22, telefonda HENÜZ denenmedi): Ayarlar, sağ sütunun altı, "Deneme: aboneliği yok say" / "aboneliği geri aç".
+  Yalnız `ADMOB_TEST=1` build'inde görünür (`Iap.testing`, ads_config.cfg'deki Google test kimliğinden anlaşılır); yayın build'inde kayıtlı işaret (`Profile.sub_off`) etkisizdir.
+- Kullanıcı main'den (düğmeyi içeren commit push edildikten sonra) `ADMOB_TEST=1` ile tek build alıp deneyecek, sonra `ADMOB_TEST` silinip son build.
 - Yerleşim testi ekran boyuna göre bölünür: `UI_RES=0|1|2` (üçü yan yana koşar).
 
 ### Telefon testi düzeltmeleri, 4. tur (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
