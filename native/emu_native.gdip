@@ -8,7 +8,7 @@ use_swift_runtime=false
 [dependencies]
 linked=[]
 embedded=[]
-system=["Foundation.framework","UIKit.framework","StoreKit.framework","UserNotifications.framework"]
+system=["Foundation.framework","UIKit.framework","StoreKit.framework","UserNotifications.framework","GameKit.framework"]
 capabilities=[]
 files=[]
 linker_flags=["-ObjC"]

@@ -1,9 +1,9 @@
 name: godot-tests
 on:
   push:
-    paths: ["scripts/**", "tests/**", "*.godot", ".github/workflows/godot-tests.yml"]
+    paths: ["scripts/**", "tests/**", "native/**", "*.godot", ".github/workflows/godot-tests.yml"]
   pull_request:
-    paths: ["scripts/**", "tests/**"]
+    paths: ["scripts/**", "tests/**", "native/**"]
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -19,3 +19,20 @@ jobs:
           chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
       - name: Birim testleri
         run: tests/run.sh
+  # iPhone eklentisi derleniyor mu? Codemagic'e gitmeden burada görünsün.
+  native:
+    runs-on: macos-15
+    env:
+      GODOT_VERSION: "4.7.2-stable"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot başlıkları
+        run: |
+          set -e
+          curl -fsSL -o g.tar.xz "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/godot-$GODOT_VERSION.tar.xz"
+          tar -xf g.tar.xz && mv "godot-$GODOT_VERSION" godot
+          python3 -m venv venv && venv/bin/pip -q install scons
+          cd godot && ../venv/bin/scons -j4 platform=ios target=template_release \
+            core/disabled_classes.gen.h core/extension/gdextension_interface.gen.h
+      - name: Eklentiyi derle
+        run: bash native/derle.sh "$PWD/godot" "$PWD/emu-native.a"

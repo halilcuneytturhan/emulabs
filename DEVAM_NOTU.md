@@ -15,9 +15,19 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun ve görev + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
 - [ ] **İnceleme notu** (`store/inceleme-notu.md`) gönderimden önce yeniden yapıştırılacak (bildirim bölümü eklendi).
 
-- [ ] **Rakiplerde olup bizde olmayanlar** (web araştırması 2026-12-22; kullanıcı henüz karar vermedi): Game Center ve haftalık sıralama, sezon bileti, aynı telefonda 2-4 kişi (önce ip, boling, pasta), arkadaş listesi.
+- [ ] **Rakiplerde olup bizde olmayanlar** (web araştırması 2026-12-22; kullanıcı henüz karar vermedi): ~~Game Center ve haftalık sıralama~~ (yapıldı), Game Center başarımları (her birine görsel ister), sezon bileti, aynı telefonda 2-4 kişi (önce ip, boling, pasta), arkadaş listesi.
 
 ## Durum (son güncelleme 2026-12-22)
+
+### Haftalık sıralama ve Game Center (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- [ ] **KULLANICI: `backend/schema.sql` Supabase'de yeniden çalıştırılacak** (haftalık sütunlar ve `weekly_leaderboard`). Yapılana kadar BU HAFTA sekmesi "yakında açılıyor" der.
+- [ ] **KULLANICI: Game Center kurulumu:** `store/game-center.md`. Yapılmazsa build yine çıkar.
+- **Liderlik penceresi** (`menu._open_leaderboard`): BU HAFTA / TÜM ZAMANLAR sekmeleri, ilk 20 kaydırılır, kendi sıran ve sıfırlanmaya kalan süre. Hafta pazartesi 00:00 UTC (Türkiye 03:00). Haftalık puan = o hafta kazanılan kupa, kaybedilen düşülmez. Ödülü yok.
+- **Kupa hilesi sınırı değişti:** 60 sn'de bir artış; geçen her 3 dakika için +30, en çok 300 (eskiden her çağrıda yalnız +30, botlarla oynayanın kupası geç yansıyordu).
+- **Game Center:** `native/emu_native.mm` `gc_*`, köprü `Native.gc_*`. Açılışta sessiz giriş; giriş penceresi yalnız Liderlik'teki GAME CENTER düğmesiyle. Parti bitince en yüksek kupa ve haftanın kupası gider. Yetki (entitlement) yalnız imzalama profilinde varsa açılır, yoksa build durmaz.
+- Eklenti artık GitHub'da da derlenir (`godot-tests` içinde `native` işi, `native/derle.sh`): Codemagic'ten önce oraya bak.
+- Gizlilik sayfaları 1.5, inceleme notuna Game Center eklendi (yeniden yapıştırılacak).
+- Sunucu SQL'i yerelde PGlite (npm `@electric-sql/pglite`) ile sınandı: eski şema üstüne kurulum, sınırlar, hafta dönüşü, izinler.
 
 ### Günlük görevler ve lig ödülleri (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - **Günlük 3 görev** (`scripts/quests.gd`): ana sayfada parti kartının üst satırında "GÖREVLER · 0/3"; ödül bekliyorsa yeşil "ÖDÜLÜN HAZIR". Görevler tarihe göre seçilir (`Quests.DAYS`, 6 günlük döngü), hepsi botlarla yapılabilir. Oyun sonunda "Görev tamam!" yazar.

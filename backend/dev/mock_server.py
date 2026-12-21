@@ -17,7 +17,7 @@ SETOF = {"leaderboard"}
 ROW = {"upsert_player"}
 VOID = {"leave_clan", "leave_room"}
 ARRAYS = {"p_games"}
-ALLOWED = {"upsert_player", "leaderboard", "create_clan", "join_clan", "my_clan", "leave_clan",
+ALLOWED = {"upsert_player", "leaderboard", "weekly_leaderboard", "create_clan", "join_clan", "my_clan", "leave_clan",
            "create_room", "join_room", "quick_match", "room_state", "leave_room",
            "start_room", "submit_result", "report_player", "delete_my_data"}
 

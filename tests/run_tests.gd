@@ -126,6 +126,10 @@ class FakeNative extends Object:
 	func ask_notify() -> void: log.append(["ask"])
 	func notify_in(s: float, _t: String, _b: String) -> void: log.append(["notify", s])
 	func cancel_notify() -> void: log.append(["cancel"])
+	var gc := false
+	func gc_start() -> void: log.append(["gc_start"])
+	func gc_score(b: String, v: int) -> void: log.append(["gc", b, v])
+	func gc_open() -> bool: return gc
 
 
 ## Davet, puan isteme ve "canların doldu" bildirimi.
@@ -167,7 +171,27 @@ func _test_native() -> void:
 	Native.resumed()
 	check(f.log == [["cancel"]], "oyuna dönünce bildirim silinmedi")
 	Profile.notify = false
+	# Game Center: parti bitince en yüksek kupa ve haftanın kupası gider
+	var mon := 1766966400.0   # 2025-12-29 pazartesi 00:00 UTC
+	check(Profile.week_of(mon) == Profile.week_of(mon - 1.0) + 1 and Profile.week_of(mon + 604799.0) == Profile.week_of(mon), "hafta pazartesi değişmiyor")
+	var now := Time.get_unix_time_from_system()
+	Profile.trophies = 100
+	Profile.best_trophies = 120
+	Profile.week_no = Profile.week_of(now) - 1
+	Profile.week_cups = 500
+	f.log.clear()
+	Native.gc_start()
+	check(f.log == [["gc_start"], ["gc", Native.GC_ALL, 120]], "geçen haftanın kupası yollandı: %s" % [f.log])
+	f.log.clear()
+	Profile.add_party_place(1)
+	check(Profile.week_cups == 30 and f.log == [["gc", Native.GC_ALL, 130], ["gc", Native.GC_WEEK, 30]], "Game Center skoru yanlış: %s" % [f.log])
+	Profile.add_party_place(3)
+	check(Profile.week_cups == 30 and Profile.trophies == 122, "kaybedilen kupa haftadan düştü")
+	check(not Native.gc_open(), "girişsiz Game Center açıldı")
+	f.gc = true
+	check(Native.gc_open(), "Game Center açılmadı")
 	Native.fake = null
+	check(not Native.gc_open(), "eklenti yokken Game Center")
 	f.free()
 
 

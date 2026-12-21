@@ -29,7 +29,7 @@ veritabanındaki RLS kuralları ve fonksiyonlardadır: tablolara doğrudan yazı
 | ARKADAŞLARLA | `create_room` 5 harfli kod üretir, `join_room` ile katılınır. Sahibi BAŞLAT der. |
 | Parti | Sunucu 3 oyunu seçer (`start_room`); odadakiler canlı kanaldan (Realtime Broadcast, `scripts/net.gd`) **aynı maçı birlikte** oynar; liste oyunu ve bot sayısını taşır (`futbol_bb`, boş yer `tek`). Sonuç `submit_result` ile gönderilir, sıralama galibiyet sayısı, eşitlikte toplam süre ile belirlenir. |
 | Klan | `create_clan`, `join_clan` (6 harfli kod), `my_clan`, `leave_clan`. Üyeler ve klan kupası sunucudan gelir. |
-| Liderlik | `leaderboard`: en çok kupası olan 20 oyuncu. |
+| Liderlik | `weekly_leaderboard`: bu hafta (pazartesi 00:00 UTC'den beri) en çok kupa kazanan 20 oyuncu ve kendi sıran. `leaderboard`: tüm zamanlar, ilk 20. |
 
 ### Önemli sınır
 Online partide oyuncular **aynı anda aynı oyunları oynar ve sonuçları karşılaştırılır**; maç içinde
@@ -57,5 +57,5 @@ Sonra `user://online.cfg` içine `url = "http://127.0.0.1:8765"` ve herhangi bir
 - **Ad filtresi:** oyuncu, klan adı ve klan etiketi sunucuda `_clean_name` ile süzülür. Uygunsuz oyuncu adı "Emuci" olur, uygunsuz klan adıyla klan kurulamaz.
 - **Şikayet / engelle:** liderlikte, klan listesinde ve odada her adın yanında bayrak düğmesi var. Şikayetler `reports` tablosuna düşer. 3 farklı oyuncu şikayet edince ad otomatik gizlenir (`players.hidden`). Panelden **24 saat içinde** bak (Table Editor → `reports`). Gizlemeyi geri almak için `hidden = false` yap.
 - **Veri silme:** Ayarlar → "Online verilerimi sil" `delete_my_data` çağırır. Anonim kullanıcı dahil her şey silinir.
-- **Kupa hilesi:** `upsert_player` artışı en fazla +30 ve 60 sn'de bir kabul eder.
+- **Kupa hilesi:** `upsert_player` artışı 60 sn'de bir kabul eder; geçen her 3 dakika için +30, en çok 300.
 - Gizlilik ve koşul sayfaları: `docs/privacy.html`, `docs/terms.html`. Bunlar `halilcuneytturhan.github.io/emulabs/` altına konmalıdır, çünkü oyun bu adrese bağlanıyor.

@@ -17,6 +17,10 @@ create table if not exists public.players (
 -- Moderasyon: gizlenen oyuncu liderlikte/klanda görünmez, adı "Emuci" olur.
 alter table public.players add column if not exists hidden boolean not null default false;
 alter table public.players add column if not exists trophy_at timestamptz not null default now();
+-- Haftalık sıralama: o hafta (pazartesi 00:00 UTC) kazanılan kupa.
+alter table public.players add column if not exists week_start date;
+alter table public.players add column if not exists week_gain int not null default 0;
+create index if not exists players_week on public.players(week_start, week_gain desc);
 
 -- Oyuncu şikayetleri (Apple 1.2 / Google UGC kuralı). Supabase panelinden incelenir.
 create table if not exists public.reports (
@@ -146,13 +150,17 @@ end $$;
 
 -- ============================================================ Oyuncu
 
+create or replace function public._week() returns date
+language sql stable as $$ select date_trunc('week', now() at time zone 'utc')::date $$;
+
 create or replace function public.upsert_player(p_name text, p_look int, p_trophies int)
 returns public.players
 language plpgsql security definer set search_path = public as $$
-declare me uuid := public._me(); r public.players; prev public.players; t int;
+declare me uuid := public._me(); r public.players; prev public.players; t int; gain int;
 begin
   -- Kupa hilesine karşı: istemcinin söylediği kupa doğrudan yazılmaz. İlk kayıtta en
-  -- fazla 300; sonra her çağrıda en fazla +30 (parti birinciliği) ve 60 sn'de bir artış.
+  -- fazla 300; sonra 60 sn'de bir artış, son artıştan beri geçen her 3 dakika (en kısa parti)
+  -- için +30, en az 30 en çok 300. Böylece botlarla üst üste oynanan partiler de sayılır.
   select * into prev from public.players where id = me;
   t := greatest(0, least(coalesce(p_trophies, 0), 100000));
   if prev.id is null then
@@ -161,16 +169,19 @@ begin
     if now() - prev.trophy_at < interval '60 seconds' then
       t := prev.trophies;
     else
-      t := least(t, prev.trophies + 30);
+      t := least(t, prev.trophies + 30 * least(10, greatest(1, floor(extract(epoch from now() - prev.trophy_at) / 180)))::int);
     end if;
   end if;
-  insert into public.players(id, name, look, trophies, trophy_at)
+  gain := case when prev.id is null then least(t, 30) else greatest(0, t - prev.trophies) end;
+  insert into public.players(id, name, look, trophies, trophy_at, week_start, week_gain)
   values (me, coalesce(public._clean_name(p_name, 20), 'Emuci'),
-          greatest(0, least(coalesce(p_look, 0), 63)), t, now())
+          greatest(0, least(coalesce(p_look, 0), 63)), t, now(), public._week(), gain)
   on conflict (id) do update
     set name = case when players.hidden then 'Emuci' else excluded.name end,
         look = excluded.look, trophies = excluded.trophies, updated_at = now(),
-        trophy_at = case when excluded.trophies > players.trophies then now() else players.trophy_at end
+        trophy_at = case when excluded.trophies > players.trophies then now() else players.trophy_at end,
+        week_gain = gain + case when players.week_start = public._week() then players.week_gain else 0 end,
+        week_start = public._week()
   returning * into r;
   return r;
 end $$;
@@ -182,6 +193,21 @@ language sql security definer set search_path = public as $$
   select id, name, look, trophies from public.players
   where not hidden
   order by trophies desc, updated_at desc limit 20;
+$$;
+
+-- Bu haftanın ilk 20'si, oyuncunun kendi sırası ve sıfırlanmaya kalan saniye.
+create or replace function public.weekly_leaderboard() returns jsonb
+language sql stable security definer set search_path = public as $$
+  with w as (
+    select id, name, look, week_gain as trophies,
+           row_number() over (order by week_gain desc, trophy_at) as rank
+    from public.players
+    where not hidden and week_start = public._week() and week_gain > 0
+  )
+  select jsonb_build_object(
+    'rows', coalesce((select jsonb_agg(to_jsonb(w) order by w.rank) from w where w.rank <= 20), '[]'::jsonb),
+    'me', (select jsonb_build_object('rank', w.rank, 'trophies', w.trophies) from w where w.id = auth.uid()),
+    'secs', extract(epoch from (public._week() + 7)::timestamp - (now() at time zone 'utc'))::int);
 $$;
 
 -- ============================================================ Klan
@@ -463,12 +489,12 @@ end $$;
 
 -- Yardımcı fonksiyonlar dışarıdan çağrılamaz (aksi halde oda kontrolleri atlanabilir).
 revoke all on function
-  public._code(int), public._me(), public._clean_name(text, int),
+  public._week(), public._code(int), public._me(), public._clean_name(text, int),
   public._clan_json(uuid), public._room_json(uuid), public._enter_room(uuid, text, int)
   from public, anon, authenticated;
 
 revoke all on function
-  public.upsert_player(text, int, int), public.leaderboard(),
+  public.upsert_player(text, int, int), public.leaderboard(), public.weekly_leaderboard(),
   public.create_clan(text, text, text, text), public.join_clan(text),
   public.my_clan(), public.leave_clan(),
   public.create_room(text, int, text), public.join_room(text, text, int),
@@ -478,7 +504,7 @@ revoke all on function
   from public, anon;
 
 grant execute on function
-  public.upsert_player(text, int, int), public.leaderboard(),
+  public.upsert_player(text, int, int), public.leaderboard(), public.weekly_leaderboard(),
   public.create_clan(text, text, text, text), public.join_clan(text),
   public.my_clan(), public.leave_clan(),
   public.create_room(text, int, text), public.join_room(text, text, int),

@@ -32,6 +32,9 @@ Ads are served by Google AdMob. The App Tracking Transparency prompt appears aft
 NOTIFICATIONS
 Optional. The permission is requested only when the player taps "Tell me when my hearts are full" in the hearts window. The game then schedules one local notification; there are no push or marketing notifications.
 
+GAME CENTER
+Optional. If the player is signed in to Game Center, two leaderboards (total trophies and weekly trophies) receive scores. Open them from the trophy button on the home screen > GAME CENTER. The sign-in window appears only when that button is tapped. The game also has its own weekly ranking in the same window.
+
 USER-GENERATED CONTENT
 The only user content is the player name and the clan name/tag. There is no chat, only a few preset emotes.
 - Names are filtered for offensive words on our server.
@@ -44,7 +47,7 @@ Settings > Delete all my data (tap twice to confirm) removes the account and all
 EXTERNAL SERVICES
 - Supabase: anonymous ID, player name, trophies, clans and online rooms.
 - Google AdMob: ads and consent messages.
-- Apple StoreKit: purchases. No analytics SDK is used.
+- Apple StoreKit: purchases. Apple Game Center: optional leaderboards. No analytics SDK is used.
 
 REGIONAL DIFFERENCES
 The game works the same in every region. Only the Google ad consent message (EEA and UK) differs.

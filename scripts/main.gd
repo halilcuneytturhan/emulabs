@@ -62,6 +62,7 @@ func _ready() -> void:
 	Tr.apply()
 	Iap.boot(self)
 	Native.resumed()   # kapalıyken kurulmuş bildirim gereksiz
+	Native.gc_start()
 	var notes := CanvasLayer.new()   # satın alma yazıları her ekranın üstünde
 	notes.layer = 100
 	add_child(notes)

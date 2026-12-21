@@ -42,6 +42,9 @@ class FakeNative extends Object:
 	func ask_notify() -> void: notify_answer.emit(true)
 	func notify_in(_s: float, _t: String, _b: String) -> void: pass
 	func cancel_notify() -> void: pass
+	func gc_start() -> void: pass
+	func gc_score(_b: String, _v: int) -> void: pass
+	func gc_open() -> bool: return false
 
 
 class FakeStore extends Object:
@@ -85,6 +88,7 @@ func _run() -> void:
 					check(absf(left - right) <= 2.0 and left >= 6.0, "%s: kupa kartı ortalı değil %.0f/%.0f" % [tag, left, right])
 			await _modals(m, tag)
 			await _gems(m, tag)
+			await _board(m, tag)
 			await _hud(tag)
 			await _pause(tag)
 			await _leave(tag)
@@ -764,6 +768,7 @@ class FakeOnline extends Online:
 	var fail := ""
 	var host := "ben"
 	var solo := false      ## odada tek başına
+	var board := ""        ## liderlik cevabı
 
 	func sync_profile() -> void:
 		pass
@@ -771,6 +776,13 @@ class FakeOnline extends Online:
 	func call_rpc(fn: String, args := {}) -> Dictionary:
 		log.append(fn)
 		await get_tree().process_frame
+		if fn.ends_with("leaderboard"):
+			var rows := range(20).map(func(i): return {"id": "p%d" % i, "name": "WWWWWWWWWWWWWW", "trophies": 99999 - i})
+			if board == "hata" or (board == "eski" and fn == "weekly_leaderboard"):
+				return {"ok": false, "code": 404 if board == "eski" else 0, "data": null, "error": "bağlantı kurulamadı"}
+			if fn == "leaderboard":
+				return {"ok": true, "data": rows, "error": ""}
+			return {"ok": true, "data": {"rows": rows if board == "dolu" else [], "me": {"rank": 1234, "trophies": 99999} if board == "dolu" else null, "secs": 500000}, "error": ""}
 		if fail != "":
 			return {"ok": false, "data": null, "error": fail}
 		var d := {"id": "oda1", "code": "WMWMW", "host": host, "mode": args.get("p_mode", "online"), "status": "waiting", "games": [],
@@ -786,6 +798,41 @@ class FakeOnline extends Online:
 			d.status = "playing"
 			d.games = args.p_games
 		return {"ok": true, "data": d, "error": ""}
+
+
+## Liderlik: iki sekme, uzun adlar, boş hafta, eski sunucu.
+func _board(m, tag: String) -> void:
+	var fake := FakeOnline.new()
+	fake.url = "x"
+	fake.anon_key = "x"
+	fake._uid = "p3"
+	root.add_child(fake)
+	var was := Online.inst
+	Online.inst = fake
+	for k in ["dolu", "bos", "eski", "hata"]:
+		fake.board = k
+		m._open_leaderboard()
+		await create_timer(0.3).timeout
+		var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
+		var vs := root.get_visible_rect()
+		for tab in 2:
+			if tab == 1:
+				var all: Button = dim.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("title") and b.get_meta("title").text == "TÜM ZAMANLAR")[0]
+				all.pressed.emit()
+				await _frames(5)
+			var where := "%s liderlik %s %d" % [tag, k, tab]
+			var panel: Rect2 = dim.get_child(0).get_global_rect()
+			check(vs.encloses(panel), where + ": ekrana sığmıyor %s" % panel)
+			for l in dim.find_children("*", "Label", true, false):
+				var lr: Rect2 = l.get_global_rect()
+				check(lr.position.x >= panel.position.x and lr.end.x <= panel.end.x, where + ": yazı taşıyor: " + l.text)
+			var rows: Array = dim.find_children("*", "ScrollContainer", true, false)
+			check(rows.size() == (1 if k == "dolu" or (tab == 1 and k != "hata") else 0), where + ": liste yanlış")
+			if not rows.is_empty():
+				check(rows[0].get_child(0).get_child_count() == 20, where + ": 20 satır yok")
+		dim.free()
+	Online.inst = was
+	fake.free()
 
 
 func _lobby_fits(l, k: String, tag: String, vs: Vector2) -> void:

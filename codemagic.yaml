@@ -124,22 +124,20 @@ workflows:
             xcodebuild -create-xcframework -library "$W/ios-in-app-purchase.a" -output "$P/ios-in-app-purchase.$k.xcframework"
           done
           cp ios-in-app-purchase.gdip ../LICENSE "$P/"
-      - name: Paylaşma, puan ve bildirim eklentisi (native/)
+      - name: Paylaşma, puan, bildirim ve Game Center eklentisi (native/)
         script: |
-          # Olmazsa olmaz değil: derlenemezse oyun bu üçü olmadan çıkar, build durmaz.
+          # Olmazsa olmaz değil: derlenemezse oyun bunlar olmadan çıkar, build durmaz.
           G="$HOME/iap/godot_ios_plugin_iap/godot"
           P="$CM_BUILD_DIR/ios/plugins/emu-native"; T=$(mktemp -d)
           derle() {
-            xcrun -sdk iphoneos clang++ -c native/emu_native.mm -o "$T/emu.o" -arch arm64 -miphoneos-version-min=15.0 \
-              -std=gnu++17 -O2 -fobjc-arc -fmodules -fcxx-modules -DTHREADS_ENABLED=1 -I"$G" -I"$G/platform/ios" &&
-            xcrun libtool -static -o "$T/emu-native.a" "$T/emu.o" &&
+            bash native/derle.sh "$G" "$T/emu-native.a" &&
             mkdir -p "$P" &&
             for k in release debug; do
               xcodebuild -create-xcframework -library "$T/emu-native.a" -output "$P/emu-native.$k.xcframework" || return 1
             done &&
             cp native/emu_native.gdip "$P/"
           }
-          if derle; then echo "EmuNative hazır"; else rm -rf "${P:?}"; echo "UYARI: EmuNative derlenemedi; davet WhatsApp'a gider, puan ve bildirim çıkmaz"; fi
+          if derle; then echo "EmuNative hazır"; else rm -rf "${P:?}"; echo "UYARI: EmuNative derlenemedi; davet WhatsApp'a gider, puan, bildirim ve Game Center çıkmaz"; fi
       - name: Godot ve dışa aktarma şablonları
         script: |
           set -e
@@ -157,7 +155,7 @@ workflows:
       - name: Takım kimliği ve sürüm
         script: |
           set -e
-          TEAM=""
+          TEAM=""; GC=false
           # Xcode 16+ profilleri yeni klasöre koyar; ikisine de bak.
           for p in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision \
                    "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision; do
@@ -165,14 +163,18 @@ workflows:
             plist=$(security cms -D -i "$p")
             app=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" /dev/stdin <<< "$plist")
             case "$app" in *".$BUNDLE_ID")
-              TEAM=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /dev/stdin <<< "$plist") ;;
+              TEAM=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /dev/stdin <<< "$plist")
+                GC=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.game-center" /dev/stdin <<< "$plist" 2>/dev/null || echo false) ;;
             esac
           done
           [ -n "$TEAM" ] || { echo "$BUNDLE_ID için imzalama profili yok (Fetch profiles)" >&2; exit 1; }
-          echo "Takım: $TEAM, build: $BUILD_NUMBER"
+          # Profilde yokken istenirse imzalama durur; o yüzden yalnız profilde varsa açılır.
+          [ "$GC" = true ] || { GC=false; echo "UYARI: profilde Game Center yok, bu build'de Game Center çalışmaz (store/game-center.md, 1. adım)"; }
+          echo "Takım: $TEAM, build: $BUILD_NUMBER, Game Center: $GC"
           sed -i '' \
             -e "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$TEAM\"|" \
             -e "s|^application/version=.*|application/version=\"$BUILD_NUMBER\"|" \
+            -e "s|^entitlements/game_center=.*|entitlements/game_center=$GC|" \
             -e "s|^application/export_project_only=.*|application/export_project_only=true|" \
             export_presets.cfg
       - name: Godot → Xcode projesi

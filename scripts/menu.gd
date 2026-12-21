@@ -523,42 +523,103 @@ func _start_mode(mid: String) -> void:
 		_open_friends()
 
 
-## LİDERLİK: en çok kupası olan 20 oyuncu (online).
+## LİDERLİK: bu hafta en çok kupa kazananlar ve tüm zamanlar (online); iPhone'da Game Center düğmesi.
 func _open_leaderboard() -> void:
 	var v := UI.modal(_ui, "Liderlik", UI.GOLD)
-	if not Online.enabled():
+	if Online.enabled():
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 12)
+		v.add_child(tabs)
+		var body := VBoxContainer.new()
+		body.custom_minimum_size = Vector2(640, 0)
+		body.add_theme_constant_override("separation", 10)
+		v.add_child(body)
+		var turn := [0]   # hızlı sekme değişince eski cevap çizilmesin
+		var bs := []
+		for t in [["BU HAFTA", true], ["TÜM ZAMANLAR", false]]:
+			var b := UI.button(t[0], UI.GOLD, Color.WHITE, "", "", 24)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size.y = 60
+			tabs.add_child(b)
+			bs.append(b)
+			b.pressed.connect(func():
+				for x in bs:
+					x.modulate = Color.WHITE if x == b else Color(1, 1, 1, 0.5)
+				turn[0] += 1
+				_fill_board(body, t[1], turn))
+		bs[1].modulate = Color(1, 1, 1, 0.5)
+		_fill_board(body, true, turn)
+	else:
 		v.add_child(UI.label("Online kurulunca dünya sıralaması burada görünür.", 26, UI.NAVY, false))
-		return
+	if Native.available():
+		var gc := UI.button("GAME CENTER", UI.NAVY, Color.WHITE, "", "trophy", 24)
+		gc.custom_minimum_size.y = 60
+		gc.pressed.connect(func():
+			if not Native.gc_open():
+				UI.toast(_ui, "iPhone Ayarlar'da Game Center'a giriş yap, sonra tekrar dene."))
+		v.add_child(gc)
+
+
+func _fill_board(body: VBoxContainer, week: bool, turn: Array) -> void:
+	var mine: int = turn[0]
+	for c in body.get_children():
+		c.queue_free()
+	var high := clampf(get_viewport().get_visible_rect().size.y - 400.0, 200.0, 400.0)
 	var st := UI.label("Yükleniyor...", 26, UI.NAVY, false)
-	v.add_child(st)
+	st.custom_minimum_size = Vector2(0, high)   # liste gelince pencere zıplamasın
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	body.add_child(st)
 	await Online.inst.sync_profile()
-	var r: Dictionary = await Online.inst.call_rpc("leaderboard")
-	if not is_instance_valid(v):
+	var r: Dictionary = await Online.inst.call_rpc("weekly_leaderboard" if week else "leaderboard")
+	if not is_instance_valid(body) or turn[0] != mine:
 		return
-	st.queue_free()
-	if not r.ok or not (r.data is Array):
-		v.add_child(UI.label(Tr.t("Yüklenemedi: %s") % Tr.t(r.error), 24, UI.RED, false))
+	if week and int(r.get("code", 0)) == 404:   # sunucuya yeni şema daha yüklenmemiş
+		st.text = "Haftalık sıralama yakında açılıyor."
 		return
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
-	var n := 0
-	for p in r.data:
-		n += 1
-		if n > 10:
-			break
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 14)
-		h.custom_minimum_size = Vector2(520, 0)
-		h.add_child(UI.label("%d." % n, 28, UI.GOLD.darkened(0.3), false))
-		var pid := str(p.get("id", ""))
-		var nm := UI.label(Online.display_name(pid, str(p.name)), 28, UI.NAVY, false)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(nm)
-		h.add_child(UI.label(Tr.t("%d kupa") % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
-		h.add_child(Online.player_menu_button(_ui, pid, str(p.name),
-			func(): nm.text = Online.display_name(pid, str(p.name))))
-		list.add_child(h)
-	v.add_child(list)
+	var rows = r.data.get("rows") if week and r.data is Dictionary else r.data
+	if not r.ok or not (rows is Array):
+		st.text = Tr.t("Yüklenemedi: %s") % Tr.t(r.error)
+		return
+	if rows.is_empty():
+		st.text = "Bu hafta henüz kupa kazanan yok.\nİlk sen ol!"
+	else:
+		st.queue_free()
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.custom_minimum_size = Vector2(640, high)
+		body.add_child(sc)
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 6)
+		sc.add_child(list)
+		for i in rows.size():
+			list.add_child(_board_row(i + 1, rows[i]))
+	if week:
+		var me = r.data.get("me")
+		var left := maxi(0, int(r.data.get("secs", 0)))
+		var when := Tr.t("%d gün") % ceili(left / 86400.0) if left > 86400 else Tr.t("%d saat") % ceili(left / 3600.0)
+		var text := Tr.t("Sıran: %d  ·  %d kupa") % [int(me.rank), int(me.trophies)] if me is Dictionary else Tr.t("Parti kazan, listeye gir")
+		var foot := UI.label(text + "  ·  " + Tr.t("Sıfırlanmasına %s") % when, 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+		foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(foot)
+
+
+func _board_row(n: int, p: Dictionary) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	h.custom_minimum_size = Vector2(0, 50)
+	var no := UI.label("%d." % n, 28, UI.GOLD.darkened(0.3), false)
+	no.custom_minimum_size = Vector2(50, 0)
+	h.add_child(no)
+	var pid := str(p.get("id", ""))
+	var nm := UI.label(Online.display_name(pid, str(p.name)), 28, UI.PINK if pid == Online.uid() else UI.NAVY, false)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nm)
+	h.add_child(UI.label(Tr.t("%d kupa") % int(p.trophies), 24, UI.NAVY.lerp(UI.KNIT, 0.2), false))
+	h.add_child(Online.player_menu_button(_ui, pid, str(p.name),
+		func(): nm.text = Online.display_name(pid, str(p.name))))
+	return h
 
 
 ## ARKADAŞLARLA: solda oda kur, sağda 5 harfli kodla katıl.

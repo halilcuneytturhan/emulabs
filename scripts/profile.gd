@@ -47,6 +47,8 @@ static var quest_n := {}          ## görev -> bugün kaç kez yapıldı
 static var quest_seen: Array = []  ## bugün oynanan oyunlar
 static var quest_got: Array = []   ## bugün ödülü alınan görevler
 static var best_trophies := 0      ## en yüksek kupa: lig ödülü, sonra kupa düşse de alınabilir
+static var week_no := 0            ## week_cups'ın haftası
+static var week_cups := 0          ## bu hafta kazanılan kupa (Game Center haftalık tablosu)
 static var league_got: Array = []  ## ödülü alınan ligler (Rank.TIERS sırası)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
 static var plus := false          ## Plus ayrıcalıkları açık mı (üyelik ya da reklamla 30 dakika)
@@ -95,6 +97,8 @@ static func load_data() -> void:
 	quest_got = cfg.get_value("p", "quest_got", quest_got)
 	best_trophies = maxi(trophies, int(cfg.get_value("p", "best_trophies", 0)))
 	league_got = cfg.get_value("p", "league_got", league_got)
+	week_no = int(cfg.get_value("p", "week_no", week_no))
+	week_cups = int(cfg.get_value("p", "week_cups", week_cups))
 	stick_sens = cfg.get_value("p", "stick_sens", stick_sens)
 	stick_size = cfg.get_value("p", "stick_size", stick_size)
 	stick_dead = cfg.get_value("p", "stick_dead", stick_dead)
@@ -147,6 +151,8 @@ static func save() -> bool:
 	cfg.set_value("p", "quest_got", quest_got)
 	cfg.set_value("p", "best_trophies", best_trophies)
 	cfg.set_value("p", "league_got", league_got)
+	cfg.set_value("p", "week_no", week_no)
+	cfg.set_value("p", "week_cups", week_cups)
 	cfg.set_value("p", "stick_sens", stick_sens)
 	cfg.set_value("p", "stick_size", stick_size)
 	cfg.set_value("p", "stick_dead", stick_dead)
@@ -265,6 +271,7 @@ static func wipe() -> void:
 	trophies = 0
 	best_trophies = 0
 	league_got = []
+	week_cups = 0
 	clan = {}
 	medals = {}
 	blocked = []
@@ -473,13 +480,23 @@ static func buy_look(i: int) -> bool:
 
 
 ## Parti sonucu: sıraya göre kupa. Değişimi döndürür.
-static func add_party_place(place: int) -> int:
+static func add_party_place(place: int, now := Time.get_unix_time_from_system()) -> int:
 	var g: int = Rank.GAIN[clampi(place - 1, 0, 2)]
 	var before := trophies
 	trophies = maxi(0, trophies + g)
 	best_trophies = maxi(best_trophies, trophies)
+	if week_no != week_of(now):
+		week_no = week_of(now)
+		week_cups = 0
+	week_cups += maxi(0, trophies - before)
 	save()
+	Native.gc_scores()
 	return trophies - before
+
+
+## Hafta numarası; pazartesi 00:00 UTC'de değişir (sunucudaki _week ile aynı an).
+static func week_of(unix: float) -> int:
+	return int((unix + 3.0 * 86400.0) / 604800.0)
 
 
 ## Lig ödülü alınabilir mi? Her lig bir kez.

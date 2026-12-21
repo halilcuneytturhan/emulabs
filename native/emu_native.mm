@@ -1,6 +1,7 @@
-// EmuLabs iPhone eklentisi: paylaşma penceresi, App Store puanı, "canların doldu" bildirimi.
+// EmuLabs iPhone eklentisi: paylaşma penceresi, App Store puanı, "canların doldu" bildirimi, Game Center.
 // scripts/native.gd kullanır. Codemagic, Godot başlıklarıyla derler (codemagic.yaml).
 #import <Foundation/Foundation.h>
+#import <GameKit/GameKit.h>
 #import <StoreKit/StoreKit.h>
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
@@ -39,6 +40,50 @@ static UIViewController *top_controller() {
 	return c;
 }
 
+// ---- Game Center (hepsi ana iş parçacığında)
+static UIViewController *gc_login = nil; // Apple'ın giriş penceresi; yalnız düğmeye basınca gösterilir
+static BOOL gc_want = NO; // giriş bitince tabloları aç
+static NSMutableDictionary<NSString *, NSNumber *> *gc_wait = nil; // girişten önce gelen skorlar
+
+@interface EmuGameCenter : NSObject <GKGameCenterControllerDelegate>
+@end
+
+@implementation EmuGameCenter
+- (void)gameCenterViewControllerDidFinish:(GKGameCenterViewController *)c {
+	[c dismissViewControllerAnimated:YES completion:nil];
+}
+@end
+
+static EmuGameCenter *gc_delegate = nil;
+
+static void gc_send(NSString *board, NSInteger value) {
+	[GKLeaderboard submitScore:value
+					   context:0
+						player:GKLocalPlayer.localPlayer
+				leaderboardIDs:@[ board ]
+			 completionHandler:^(NSError *error) {
+				 if (error) {
+					 NSLog(@"EmuNative Game Center: %@", error.localizedDescription);
+				 }
+			 }];
+}
+
+static void gc_show() {
+	UIViewController *top = top_controller();
+	if (!top) {
+		return;
+	}
+	if (!gc_delegate) {
+		gc_delegate = [[EmuGameCenter alloc] init];
+	}
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+	GKGameCenterViewController *c = [[GKGameCenterViewController alloc] initWithState:GKGameCenterViewControllerStateLeaderboards];
+#pragma clang diagnostic pop
+	c.gameCenterDelegate = gc_delegate;
+	[top presentViewController:c animated:YES completion:nil];
+}
+
 class EmuNative : public Object {
 	GDCLASS(EmuNative, Object);
 
@@ -48,6 +93,9 @@ class EmuNative : public Object {
 		ClassDB::bind_method(D_METHOD("ask_notify"), &EmuNative::ask_notify);
 		ClassDB::bind_method(D_METHOD("notify_in", "secs", "title", "body"), &EmuNative::notify_in);
 		ClassDB::bind_method(D_METHOD("cancel_notify"), &EmuNative::cancel_notify);
+		ClassDB::bind_method(D_METHOD("gc_start"), &EmuNative::gc_start);
+		ClassDB::bind_method(D_METHOD("gc_score", "board", "value"), &EmuNative::gc_score);
+		ClassDB::bind_method(D_METHOD("gc_open"), &EmuNative::gc_open);
 		ADD_SIGNAL(MethodInfo("notify_answer", PropertyInfo(Variant::BOOL, "granted")));
 	}
 
@@ -103,6 +151,59 @@ public:
 		UNUserNotificationCenter *n = UNUserNotificationCenter.currentNotificationCenter;
 		[n removePendingNotificationRequestsWithIdentifiers:@[ kHearts ]];
 		[n removeDeliveredNotificationsWithIdentifiers:@[ kHearts ]];
+	}
+
+	void gc_start() {
+		GKLocalPlayer.localPlayer.authenticateHandler = ^(UIViewController *vc, NSError *error) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				gc_login = vc;
+				if (GKLocalPlayer.localPlayer.isAuthenticated) {
+					for (NSString *board in gc_wait) {
+						gc_send(board, gc_wait[board].integerValue);
+					}
+					gc_wait = nil;
+					if (gc_want) {
+						gc_show();
+					}
+				}
+				if (!vc) {
+					gc_want = NO;
+				}
+			});
+		};
+	}
+
+	void gc_score(String p_board, int p_value) {
+		NSString *board = to_ns(p_board);
+		NSInteger value = p_value;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (GKLocalPlayer.localPlayer.isAuthenticated) {
+				gc_send(board, value);
+				return;
+			}
+			if (!gc_wait) {
+				gc_wait = [NSMutableDictionary dictionary];
+			}
+			gc_wait[board] = @(value);
+		});
+	}
+
+	// Tablolar ya da giriş penceresi açılacaksa true; oyuncu girişi kapatmışsa false.
+	bool gc_open() {
+		if (GKLocalPlayer.localPlayer.isAuthenticated) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				gc_show();
+			});
+			return true;
+		}
+		if (!gc_login) {
+			return false;
+		}
+		dispatch_async(dispatch_get_main_queue(), ^{
+			gc_want = YES;
+			[top_controller() presentViewController:gc_login animated:YES completion:nil];
+		});
+		return true;
 	}
 };
 
