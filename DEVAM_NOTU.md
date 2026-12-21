@@ -30,7 +30,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - Sunucu SQL'i yerelde PGlite (npm `@electric-sql/pglite`) ile sınandı: eski şema üstüne kurulum, sınırlar, hafta dönüşü, izinler.
 
 ### Uygulama ikonu (2026-12-22; yeni build ister, telefonda HENÜZ görülmedi)
-- `assets/icon_1024.png` değişti: turkuaz örgü zeminde ortada taçlı Pembiş (kolunda Altın Kronograf), solda Ateş, sağda Gece; altta krem şeritte yeşil kalpli çizgisiyle EMU LABS. Kullanıcı bu düzeni seçti (düz örgü stil; ışıklı 3B taslakları seçmedi). Eski ikon git geçmişinde.
+- `assets/icon_1024.png` değişti: turkuaz örgü zeminde ortada Pembiş (Plus Tacı, Plus Güneş, Plus Madalyonu, Altın Kronograf), solda Ateş (Kırmızı Kep, Gümüş Zincir), sağda Gece (Ekose Kasket, Pembe İnci); altta krem şeritte yeşil kalpli çizgisiyle EMU LABS. Kullanıcı bu düzeni seçti (düz örgü stil; ışıklı 3B taslakları seçmedi). Eski ikon git geçmişinde.
 
 ### Günlük görevler ve lig ödülleri (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - **Günlük 3 görev** (`scripts/quests.gd`): ana sayfada parti kartının üst satırında "GÖREVLER · 0/3"; ödül bekliyorsa yeşil "ÖDÜLÜN HAZIR". Görevler tarihe göre seçilir (`Quests.DAYS`, 6 günlük döngü), hepsi botlarla yapılabilir. Oyun sonunda "Görev tamam!" yazar.
