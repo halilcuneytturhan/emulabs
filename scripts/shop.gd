@@ -66,6 +66,8 @@ const ITEMS := [
 	{"id": "plusmadalyon", "kind": "madalyon", "plus": true, "slot": "necklace", "brand": "ilmek", "name": "Plus Madalyonu", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
 	{"id": "plussaat", "kind": "kare", "plus": true, "slot": "watch", "brand": "ilmek", "name": "Plus Saati", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
 	{"id": "pluskosu", "kind": "altinspor", "plus": true, "slot": "shoes", "brand": "ilmek", "name": "Plus Koşu", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
+	{"id": "ligmadalyon", "kind": "madalyon", "league": 3, "slot": "necklace", "brand": "tac", "name": "Elmas Madalyon", "price": 0, "c1": Color("d5f6fd"), "c2": Color("2a9fc0")},
+	{"id": "ligtac", "kind": "tac", "league": 4, "slot": "hat", "brand": "tac", "name": "Efsane Tacı", "price": 0, "c1": Color("c58bff"), "c2": Color("2b2a4c")},
 ]
 
 ## Reklam izleyerek 24 saat denenebilenler ("look:" karakter adıdır).
@@ -87,6 +89,7 @@ static func rarity(price: int) -> Dictionary:
 
 
 ## Plus üyesine özel parçanın etiketi (elmasla satılmaz).
+const LEAGUE_TAG := {"name": "LİG ÖDÜLÜ", "color": Color("8b4fd6")}   ## satılmaz, Kupa Yolu verir
 const PLUS_TAG := {"name": "PLUS'A ÖZEL", "color": Color("ee7e32")}
 
 

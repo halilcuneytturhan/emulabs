@@ -9,6 +9,7 @@ const CARD_W := 560.0      ## sağdaki parti kartı
 const LEFT_H := 78.0       ## sol sütundaki her kutunun boyu
 const LEFT_GAP := 14.0
 const PASS_H := 66.0       ## üst ortadaki 30 dakikalık Plus düğmesi
+const QUEST_W := 200.0     ## parti kartının üst satırındaki görev düğmesi
 const LEFT_W := 236.0      ## sol sütun: can, envanter, Plus
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
@@ -26,6 +27,8 @@ var _heart_label: Label
 var _top: HBoxContainer
 var _pass_b: Button
 var _heart_time: Label
+var _quest_b: Button
+var _rank_dot: Control
 var _heart_wait: Control
 var _t := 0.0
 
@@ -230,6 +233,16 @@ func _build_ui() -> void:
 	var rn := UI.label(Rank.tier(Profile.trophies).name, 15, (Rank.tier(Profile.trophies).color as Color).darkened(0.3), false)
 	rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rtxt.add_child(rn)
+	_rank_dot = Panel.new()   # alınmamış lig ödülü var
+	var dot_s := UI.box(UI.RED, 11, 0)
+	dot_s.set_border_width_all(3)
+	dot_s.border_color = Color.WHITE
+	_rank_dot.add_theme_stylebox_override("panel", dot_s)
+	_rank_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rank_dot.position = Vector2(174, -4)
+	_rank_dot.size = Vector2(24, 24)
+	rank_btn.add_child(_rank_dot)
+	_refresh_league()
 	top.add_child(rank_btn)
 	var clan_b := UI.icon_button("shield", UI.SKY, Color.WHITE, 70)
 	clan_b.pressed.connect(_open_clan)
@@ -313,10 +326,18 @@ func _build_ui() -> void:
 		ds.bg_color = c
 		ds.set_corner_radius_all(8)
 		dot.add_theme_stylebox_override("panel", ds)
-		dot.custom_minimum_size = Vector2(28, 12)
+		dot.custom_minimum_size = Vector2(20, 12)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tag.add_child(dot)
 	tag.add_child(UI.label("  PARTİ MODU", 24, UI.SKY, false))
+	var tag_sp := Control.new()
+	tag_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tag.add_child(tag_sp)
+	_quest_b = UI.button("GÖREVLER", UI.ORANGE, Color.WHITE, "", "check", 20)
+	_quest_b.custom_minimum_size = Vector2(QUEST_W, 52)
+	_quest_b.pressed.connect(_open_quests)
+	tag.add_child(_quest_b)
+	_refresh_quests()
 	col.add_child(tag)
 	col.add_child(UI.label("3 Rastgele Mini Oyun", 44, UI.NAVY, false))
 	var sub := UI.label(Tr.t("%d oyundan 3'ü seçilir. En çok kazanan şampiyon!") % MiniGames.LIST.size(), 22, UI.NAVY.lerp(UI.KNIT, 0.4), false)
@@ -1223,6 +1244,95 @@ func _open_profile() -> void:
 
 
 ## KUPA YOLU: şu anki lig, sonraki lige kalan kupa ve bütün ligler.
+## Günlük üç görev: ilerleme ve ödül düğmesi.
+func _open_quests() -> void:
+	var v := UI.modal(_ui, "Günlük Görevler", UI.ORANGE)
+	var dim: Control = v.get_meta("dim")
+	var list := Quests.today()
+	for i in list.size():
+		var q: Dictionary = list[i]
+		var p := PanelContainer.new()
+		var ps := UI.box(Color("f6efe2"), 22, 0)
+		ps.set_content_margin_all(14)
+		ps.content_margin_left = 22
+		p.add_theme_stylebox_override("panel", ps)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 20)
+		p.add_child(row)
+		var c := VBoxContainer.new()
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.custom_minimum_size = Vector2(460, 0)
+		row.add_child(c)
+		c.add_child(UI.label(q.text, UI.fit_size(q.text, 26, 460.0), UI.NAVY, false))
+		var br := HBoxContainer.new()
+		br.add_theme_constant_override("separation", 12)
+		c.add_child(br)
+		var bar := _bar(float(q.n) / float(q.goal), UI.GREEN if q.n >= q.goal else UI.ORANGE)
+		bar.custom_minimum_size = Vector2(380, 16)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		br.add_child(bar)
+		br.add_child(UI.label("%d/%d" % [q.n, q.goal], 20, UI.NAVY.lerp(UI.KNIT, 0.35), false))
+		row.add_child(_prize("+%d" % int(q.reward), q.ready, q.got, func():
+			var n := Quests.claim(i)
+			if n > 0:
+				Sfx.play("coin")
+				_refresh_gems()
+				_refresh_quests()
+				dim.queue_free()
+				_open_quests()
+				UI.toast(_ui, Tr.t("+%d elmas kazandın!") % n)))
+		v.add_child(p)
+	var note := UI.label("Görevler her gün yenilenir. Botlarla da yapabilirsin.", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+
+func _bar(value: float, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.value = value
+	for q in [["background", Color("e2d6c0")], ["fill", color]]:
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = q[1]
+		bs.set_corner_radius_all(10)
+		bar.add_theme_stylebox_override(q[0], bs)
+	return bar
+
+
+## Ödül düğmesi: hazırsa yeşil ÖDÜLÜ AL, alındıysa soluk ALINDI, yoksa ödülün ne olduğu.
+func _prize(what: String, ready: bool, got: bool, claim: Callable, w := 180.0, icon := "gem") -> Button:
+	var text := "ALINDI" if got else ("ÖDÜLÜ AL" if ready else what)
+	var ic := "check" if got else icon
+	var b := UI.button(text, UI.GREEN if ready else Color("e8dfcf"), Color.WHITE if ready else UI.NAVY, "", ic, UI.fit_size(Tr.t(text), 22, w - 68.0))
+	b.custom_minimum_size = Vector2(w, 60)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if ready:
+		b.pressed.connect(claim)
+	else:
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+func _refresh_quests() -> void:
+	var list := Quests.today()
+	var ready := list.any(func(q): return q.ready)
+	var text := "ÖDÜLÜN HAZIR" if ready else Tr.t("GÖREVLER  ·  %d/3") % list.filter(func(q): return q.got).size()
+	var tl: Label = _quest_b.get_meta("title")
+	tl.text = text
+	tl.label_settings.font_size = UI.fit_size(Tr.t(text), 20, QUEST_W - 65.0)
+	var col := UI.GREEN if ready else UI.ORANGE   # ödül bekliyorsa yeşil
+	tl.label_settings.outline_color = col.darkened(0.35)
+	_quest_b.add_theme_stylebox_override("normal", UI.box(col))
+	_quest_b.add_theme_stylebox_override("hover", UI.box(col.lightened(0.06)))
+
+
+func _refresh_league() -> void:
+	_rank_dot.visible = range(Rank.TIERS.size()).any(Profile.league_ready)
+
+
 func _open_rank() -> void:
 	var v := UI.modal(_ui, "Kupa Yolu", UI.GOLD)
 	var cup := Profile.trophies
@@ -1239,17 +1349,8 @@ func _open_rank() -> void:
 	var tcol: Color = Rank.TIERS[ti].color
 	info.add_child(UI.label(Rank.TIERS[ti].name, 36, tcol.darkened(0.3), false))
 	info.add_child(UI.label(Tr.t("%d kupa") % cup, 26, UI.NAVY, false))
-	var bar := ProgressBar.new()
+	var bar := _bar(Rank.progress(cup), tcol)
 	bar.custom_minimum_size = Vector2(420, 20)
-	bar.show_percentage = false
-	bar.max_value = 1.0
-	bar.step = 0.001
-	bar.value = Rank.progress(cup)
-	for q in [["background", Color("e2d6c0")], ["fill", tcol]]:
-		var bs := StyleBoxFlat.new()
-		bs.bg_color = q[1]
-		bs.set_corner_radius_all(10)
-		bar.add_theme_stylebox_override(q[0], bs)
 	info.add_child(bar)
 	var left := "En yüksek ligdesin!"
 	if ti < Rank.TIERS.size() - 1:
@@ -1279,6 +1380,20 @@ func _open_rank() -> void:
 		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(ml)
 		cv.custom_minimum_size = Vector2(150, 0)
+		if i > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(0, 8)
+			cv.add_child(gap)
+			var item: Dictionary = Shop.item(t.get("item", ""))
+			cv.add_child(_prize("+%d" % int(t.gems) if t.has("gems") else str(item.name), Profile.league_ready(i), Profile.league_got.has(i), func():
+				if Profile.claim_league(i):
+					Sfx.play("coin")
+					_refresh_gems()
+					_refresh_league()
+					(v.get_meta("dim") as Control).queue_free()
+					_open_rank()
+					UI.bought(_ui, Tr.t("+%d elmas kazandın!") % int(t.gems) if t.has("gems") else str(item.name), "Lig ödülün"),
+				150.0, "gem" if t.has("gems") else ("trophy" if item.slot == "hat" else "star")))
 		rh.add_child(cv)
 	rp.add_child(rh)
 	v.add_child(rp)

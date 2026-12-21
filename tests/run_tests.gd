@@ -507,6 +507,8 @@ func _init() -> void:
 	_test_offers()
 	_test_native()
 	_test_ads()
+	_test_quests()
+	_test_league()
 	if had:
 		FileAccess.open(Profile.PATH, FileAccess.WRITE).store_buffer(real)
 	else:
@@ -585,6 +587,76 @@ func _test_earn() -> void:
 	Profile.earned_today = old[2]
 	Profile.earned_day = old[3]
 	Profile.save()
+
+
+## Günlük görevler: her gün üç farklı görev, bir kez ödül, dünün ödülü kaybolmaz.
+func _test_quests() -> void:
+	var seen := {}
+	for d in 40:
+		var day := Time.get_date_string_from_unix_time(1767225600 + d * 86400)
+		var ids := Quests.ids(day)
+		check(ids.size() == 3 and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "aynı güne tekrar eden görev: " + day)
+		for id in ids:
+			seen[id] = true
+			check(Quests.ALL.has(id), "bilinmeyen görev: %s" % id)
+		check(not MiniGames.info(Quests.game_of(day)).is_empty(), "görevin oyunu yok: " + day)
+	check(seen.size() == Quests.ALL.size(), "hiç gelmeyen görev var")
+	var sum := 0
+	for r in Quests.REWARD:
+		sum += r
+	check(sum + Profile.DAILY_EARN_CAP == 250, "günlük elmas toplamı 250 değil")
+	# play + medal + gold günü
+	var day := ""
+	for d in 6:
+		day = Time.get_date_string_from_unix_time(1767225600 + d * 86400)
+		if Quests.ids(day) == ["play", "medal", "gold"]:
+			break
+	Profile.quest_day = ""
+	Profile.diamonds = 0
+	check(Quests.claim(0, day) == 0, "yapılmayan görev ödül verdi")
+	check(not Quests.on_game("ip", false, -1, day), "tek oyunla görev bitti")
+	check(Quests.on_game("ip", true, 0, day), "altın görevi bitmedi")
+	check(Quests.on_game("ip", true, 1, day), "3 oyun görevi bitmedi")
+	check(not Quests.on_game("ip", true, 0, day), "biten görev yeniden bitti dedi")
+	check(Quests.claim(0, day) == 15 and Quests.claim(0, day) == 0 and Profile.diamonds == 15, "ödül bir kez verilmedi")
+	Profile._loaded = false
+	Profile.quest_got = []
+	Profile.load_data()
+	check(Quests.claim(0, day) == 0, "alınan ödül kaydedilmedi")
+	Profile.wipe()
+	check(Quests.claim(0, day) == 0, "veri silince görev ödülü yeniden alındı")
+	Profile.diamonds = 0
+	var next := Quests.today("2027-03-01")
+	check(Profile.diamonds == 45 and next.all(func(q): return q.n == 0 and not q.ready and not q.got), "gün değişince ödül kayboldu ya da sayaç kaldı")
+	Quests.today("2027-03-01")
+	check(Profile.diamonds == 45, "dünün ödülü iki kez verildi")
+
+
+## Lig ödülü: her lig bir kez, kupa düşse de hak kalır, ödül parçası satılmaz.
+func _test_league() -> void:
+	Profile.wipe()
+	Profile.diamonds = 100000
+	for i in range(1, Rank.TIERS.size()):
+		var t: Dictionary = Rank.TIERS[i]
+		check(t.has("gems") != t.has("item"), "lig ödülü eksik: " + t.name)
+		check(not Profile.claim_league(i), "ulaşılmayan lig ödül verdi")
+		if t.has("item"):
+			check(int(Shop.item(t.item).league) == i and not Profile.buy_item(t.item), "lig parçası satın alındı")
+	check(not Profile.claim_league(0), "ilk lig ödül verdi")
+	Profile.trophies = 899
+	Profile.add_party_place(1)
+	Profile.trophies = 0
+	Profile.diamonds = 0
+	for i in range(1, Rank.TIERS.size()):
+		check(Profile.claim_league(i) and not Profile.claim_league(i), "lig ödülü bir kez verilmedi: %d" % i)
+	check(Profile.diamonds == 150 and Profile.owns("ligtac") and Profile.owns("ligmadalyon"), "lig ödülleri eksik")
+	check(NetMatch.clean_outfit({"hat": "ligtac"}) == {"hat": "ligtac"}, "lig parçası odada görünmüyor")
+	Profile._loaded = false
+	Profile.league_got = []
+	Profile.load_data()
+	check(not Profile.league_ready(4), "alınan lig ödülü kaydedilmedi")
+	Profile.wipe()
+	check(not Profile.league_ready(1), "veri silince lig hakkı kaldı")
 
 
 ## Kolyenin önü ağzın (y 0.12) altında ve gövdenin dışında durur.

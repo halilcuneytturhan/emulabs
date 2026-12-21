@@ -1,14 +1,14 @@
 class_name Rank
 extends RefCounted
 ## RÜTBE SİSTEMİ: partilerden kupa kazanılır, kupaya göre lig.
-## 1. olan +30, 2. olan +12, 3. olan -8 kupa.
+## 1. olan +30, 2. olan +12, 3. olan -8 kupa. gems / item: lige ilk çıkışta bir kez alınan ödül.
 
 const TIERS := [
 	{"name": "Yün Çırağı", "min": 0, "color": Color("c98a5a"), "icon": "star"},
-	{"name": "Örgü Kalfası", "min": 100, "color": Color("a9b4c6"), "icon": "star"},
-	{"name": "İlmek Ustası", "min": 250, "color": Color("f7b733"), "icon": "trophy"},
-	{"name": "Yumak Elması", "min": 500, "color": Color("5fd0e6"), "icon": "gem"},
-	{"name": "Efsane Makara", "min": 900, "color": Color("b06cf0"), "icon": "tower"},
+	{"name": "Örgü Kalfası", "min": 100, "color": Color("a9b4c6"), "icon": "star", "gems": 50},
+	{"name": "İlmek Ustası", "min": 250, "color": Color("f7b733"), "icon": "trophy", "gems": 100},
+	{"name": "Yumak Elması", "min": 500, "color": Color("5fd0e6"), "icon": "gem", "item": "ligmadalyon"},
+	{"name": "Efsane Makara", "min": 900, "color": Color("b06cf0"), "icon": "tower", "item": "ligtac"},
 ]
 const GAIN := [30, 12, -8]
 

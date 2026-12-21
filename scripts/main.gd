@@ -427,6 +427,7 @@ func _present_winner(podium: Array, place: int) -> void:
 	w.party_results = _party_results.duplicate()
 	w.bonus = Profile.earn_diamonds(50) if place == 1 else 0
 	w.trophy_delta = Profile.add_party_place(place)
+	Quests.on_party(place)
 	Ads.game_left()
 	var ad := Ads.party_done()   # parti bitti: çıkarken geçiş reklamı gösterilsin mi
 	var leave := func(then: Callable):

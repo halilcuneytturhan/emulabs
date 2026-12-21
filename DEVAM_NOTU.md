@@ -12,10 +12,20 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - [ ] **App Store adresi** belli olunca `Native.STORE_URL` doldurulacak (davet yazısına eklenir).
 - [ ] **Android sürümü:** Play Store hesabı, imza, Android reklam kimlikleri ve Google Play satın alma, Codemagic iş akışı.
 - [ ] **Avrupa Birliği'nde satış:** Apple'ın satıcı (DSA) formu; kullanıcı doldurur, iletişim bilgileri herkese görünür.
-- [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
+- [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun ve görev + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
 - [ ] **İnceleme notu** (`store/inceleme-notu.md`) gönderimden önce yeniden yapıştırılacak (bildirim bölümü eklendi).
 
+- [ ] **Rakiplerde olup bizde olmayanlar** (web araştırması 2026-12-22; kullanıcı henüz karar vermedi): Game Center ve haftalık sıralama, sezon bileti, aynı telefonda 2-4 kişi (önce ip, boling, pasta), arkadaş listesi.
+
 ## Durum (son güncelleme 2026-12-22)
+
+### Günlük görevler ve lig ödülleri (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- **Günlük 3 görev** (`scripts/quests.gd`): ana sayfada parti kartının üst satırında "GÖREVLER · 0/3"; ödül bekliyorsa yeşil "ÖDÜLÜN HAZIR". Görevler tarihe göre seçilir (`Quests.DAYS`, 6 günlük döngü), hepsi botlarla yapılabilir. Oyun sonunda "Görev tamam!" yazar.
+- Ödüller 15 / 20 / 25 elmas (günde 60). **Günlük bedava elmas toplamı değişmedi:** tekrar elması sınırı `DAILY_EARN_CAP` 250'den 190'a indi, 190 + 60 = 250. Böylece sınır dolunca görev ödülü boşa gitmez.
+- Alınmayan ödül ertesi gün oyuna girince kendiliğinden eklenir. Verileri silmek o günün görevlerini yenilemez.
+- **Lig ödülleri** (`Rank.TIERS` gems / item, Kupa Yolu penceresi): Örgü Kalfası 50 elmas, İlmek Ustası 100 elmas, Yumak Elması "Elmas Madalyon" kolyesi, Efsane Makara "Efsane Tacı". Her lig bir kez; kupa düşse de hak kalır (`best_trophies`). Parçalar satılmaz, mağazada yalnız kazanana görünür. Ödül bekliyorsa kupa düğmesinde kırmızı nokta.
+- Yeni `class_name` ekleyince testlerden önce bir kez `godot --headless --import` çalıştır.
+- Test: `run_tests.gd` `_test_quests`, `_test_league`; `run_ui.gd` iki pencere ve parti kartının sığması.
 
 ### Oynanış incelemesi (2026-12-22; 18 oyunun kodu okundu, yeni build ister, telefonda HENÜZ denenmedi)
 - **Karolar:** olduğu yerde zıplayan oyuncunun karosu düşmüyordu (30+ sn). Havada geçen süre de bekleme sayılır, artık ~5 sn.
@@ -226,7 +236,7 @@ Diğer EMU uygulamalarının retlerinden çıkan dersler (EmuMini 2.1(a)/1.4.1, 
   reklam hazır değilse düğme görünmez).
 - Elmas ekonomisi (karar 2026-12-19, satın alımlara hazırlık): madalya o oyunda rekor olunca tam (60/40/25, sınırsız),
   tekrarında 12/8/5 (`MEDAL_REPEAT`). Tekrar madalya, isabet (+5), raunt (+20), parti şampiyonu (+50, eskiden 100)
-  `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 250. Satın alma ve başlangıç elması `add_diamonds`.
+  `Profile.earn_diamonds` ile verilir; günlük sınır `DAILY_EARN_CAP` = 190 (2026-12-22'ye kadar 250; 60'ı günlük görevlere ayrıldı). Satın alma ve başlangıç elması `add_diamonds`.
   Reklam ödülleri (ads.gd: mağazada bedava 50 elmas günde 5, parti sonu ödüllü reklam) sınıra sayılmaz.
   **Fiyat kararı (kullanıcı 2026-12-19): koddakiler kalır** — paketler 500/1200/3000/7000 elmas = 39,99/79,99/179,99/349,99 ₺,
   Plus (yalnız reklamsız) 49,99/129,99/799,99 ₺. Reddedilen öneri: 5 paket + başlangıç paketi + Plus'a can/elmas, 7 günlük giriş ödülü.

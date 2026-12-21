@@ -955,6 +955,8 @@ func _finish(won: bool) -> void:
 		var ht := Profile.settle_heart(medal >= 0)
 		if ht != "":
 			hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t(ht))
+	if not (net and net.broken) and Quests.on_game(mode, won, medal):
+		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Görev tamam!"))
 	hud.refresh_shop()
 	if party:
 		hud.show_hint(Tr.t(hud._hint.text) + "   ·   " + Tr.t("Sıradaki oyun geliyor..."))

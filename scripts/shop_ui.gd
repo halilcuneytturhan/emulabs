@@ -333,7 +333,7 @@ func _set_tab(t: String) -> void:
 				(_plus_grid if Plush.LOOKS[i].get("plus", false) else _grid).add_child(_look_card(i))
 		_select("look:%d" % _first_locked())
 		return
-	var items := Shop.of_slot(t)
+	var items := Shop.of_slot(t).filter(func(x): return not x.has("league") or Profile.owns(x.id))
 	if t == "watch":
 		items.sort_custom(func(a, b): return a.price > b.price)
 	for it in items:
@@ -408,7 +408,7 @@ func _item_card(it: Dictionary) -> Button:
 	var r := _card_shell(br.name, br.city, br.color, br.accent, _sel_id == it.id)
 	var b: Button = r[0]
 	var v: VBoxContainer = r[1]
-	var rar := Shop.PLUS_TAG if it.get("plus", false) else Shop.rarity(int(it.price))
+	var rar := Shop.PLUS_TAG if it.get("plus", false) else (Shop.LEAGUE_TAG if it.has("league") else Shop.rarity(int(it.price)))
 	var icon := _ItemIcon.new()
 	icon.item = it
 	icon.halo = Color(rar.color, 0.14)

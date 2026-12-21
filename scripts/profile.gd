@@ -13,7 +13,7 @@ const HEART_SECS := 900.0   ## bir canın dolma süresi (15 dk)
 const HEARTS_PRICE := 50    ## bütün canları elmasla doldurma
 const PASS_SECS := 1800.0    ## reklamla açılan Plus süresi (günde 1 kez)
 const TRIAL_SECS := 86400.0  ## reklamla denenen parçanın süresi
-const DAILY_EARN_CAP := 250 ## oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
+const DAILY_EARN_CAP := 190 ## günlük görevlerin 60'ıyla toplam 250; oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
 
 static var diamonds := 265
 static var emote_pack := false
@@ -42,6 +42,12 @@ static var hearts_at := 0.0       ## sıradaki canın dolmaya başladığı an (
 static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse geri verilir
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
 static var earned_day := ""       ## earned_today'in ait olduğu gün (YYYY-MM-DD)
+static var quest_day := ""        ## günlük görevlerin günü (bkz. Quests)
+static var quest_n := {}          ## görev -> bugün kaç kez yapıldı
+static var quest_seen: Array = []  ## bugün oynanan oyunlar
+static var quest_got: Array = []   ## bugün ödülü alınan görevler
+static var best_trophies := 0      ## en yüksek kupa: lig ödülü, sonra kupa düşse de alınabilir
+static var league_got: Array = []  ## ödülü alınan ligler (Rank.TIERS sırası)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
 static var plus := false          ## Plus ayrıcalıkları açık mı (üyelik ya da reklamla 30 dakika)
 static var member := false        ## EmuLabs Plus abonesi mi (App Store'dan doğrulanır, bkz. Iap)
@@ -83,6 +89,12 @@ static func load_data() -> void:
 	outfit = cfg.get_value("p", "outfit", outfit)
 	trophies = cfg.get_value("p", "trophies", trophies)
 	clan = cfg.get_value("p", "clan", clan)
+	quest_day = str(cfg.get_value("p", "quest_day", quest_day))
+	quest_n = cfg.get_value("p", "quest_n", quest_n)
+	quest_seen = cfg.get_value("p", "quest_seen", quest_seen)
+	quest_got = cfg.get_value("p", "quest_got", quest_got)
+	best_trophies = maxi(trophies, int(cfg.get_value("p", "best_trophies", 0)))
+	league_got = cfg.get_value("p", "league_got", league_got)
 	stick_sens = cfg.get_value("p", "stick_sens", stick_sens)
 	stick_size = cfg.get_value("p", "stick_size", stick_size)
 	stick_dead = cfg.get_value("p", "stick_dead", stick_dead)
@@ -129,6 +141,12 @@ static func save() -> bool:
 	cfg.set_value("p", "outfit", outfit)
 	cfg.set_value("p", "trophies", trophies)
 	cfg.set_value("p", "clan", clan)
+	cfg.set_value("p", "quest_day", quest_day)
+	cfg.set_value("p", "quest_n", quest_n)
+	cfg.set_value("p", "quest_seen", quest_seen)
+	cfg.set_value("p", "quest_got", quest_got)
+	cfg.set_value("p", "best_trophies", best_trophies)
+	cfg.set_value("p", "league_got", league_got)
 	cfg.set_value("p", "stick_sens", stick_sens)
 	cfg.set_value("p", "stick_size", stick_size)
 	cfg.set_value("p", "stick_dead", stick_dead)
@@ -245,6 +263,8 @@ static func wipe() -> void:
 	owned_looks = []
 	trials = {}
 	trophies = 0
+	best_trophies = 0
+	league_got = []
 	clan = {}
 	medals = {}
 	blocked = []
@@ -416,7 +436,7 @@ static func owns(id: String) -> bool:
 
 static func buy_item(id: String) -> bool:
 	var it := Shop.item(id)
-	if it.is_empty() or it.get("plus", false) or owned.has(id) or diamonds < int(it.price):
+	if it.is_empty() or it.get("plus", false) or it.has("league") or owned.has(id) or diamonds < int(it.price):
 		return false
 	diamonds -= int(it.price)
 	owned.append(id)
@@ -457,5 +477,23 @@ static func add_party_place(place: int) -> int:
 	var g: int = Rank.GAIN[clampi(place - 1, 0, 2)]
 	var before := trophies
 	trophies = maxi(0, trophies + g)
+	best_trophies = maxi(best_trophies, trophies)
 	save()
 	return trophies - before
+
+
+## Lig ödülü alınabilir mi? Her lig bir kez.
+static func league_ready(i: int) -> bool:
+	return i > 0 and best_trophies >= int(Rank.TIERS[i].min) and not league_got.has(i)
+
+
+static func claim_league(i: int) -> bool:
+	if not league_ready(i):
+		return false
+	league_got.append(i)
+	var t: Dictionary = Rank.TIERS[i]
+	if t.has("item") and not owned.has(t.item):
+		owned.append(t.item)
+	diamonds += int(t.get("gems", 0))
+	save()
+	return true

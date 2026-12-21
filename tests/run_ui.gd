@@ -153,10 +153,21 @@ func _intro_bar() -> void:
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
-	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts", "_open_pass", "_confirm_delete"]:
+	for fn in ["_open_rank", "_open_rank_ready", "_open_quests", "_open_quests_ready", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts", "_open_pass", "_confirm_delete"]:
 		Profile.hearts = 0 if fn == "_open_hearts" else Profile.heart_cap()
 		Profile.hearts_at = Time.get_unix_time_from_system()
-		m.call(fn)
+		if fn == "_open_rank_ready":
+			Profile.best_trophies = 900
+			Profile.league_got = [1]
+		if fn == "_open_quests_ready":
+			Quests.today()
+			for id in Quests.ALL:
+				Profile.quest_n[id] = 9
+			Profile.quest_got = [Quests.ids(Profile.quest_day)[0]]
+		m._refresh_league()
+		m._refresh_quests()
+		check(m._rank_dot.visible == (fn == "_open_rank_ready"), tag + " " + fn + ": lig ödülü noktası yanlış")
+		m.call(fn.trim_suffix("_ready"))
 		await create_timer(0.3).timeout
 		var dim: Control = m._ui.get_child(m._ui.get_child_count() - 1)
 		var r: Rect2 = dim.get_child(0).get_global_rect()
@@ -198,7 +209,33 @@ func _modals(m, tag: String) -> void:
 			await _privacy(dim, tag, vs)
 		if fn == "_open_profile":
 			_profile_name(dim, tag)
-		dim.free()
+		if fn.begins_with("_open_rank") or fn.begins_with("_open_quests"):
+			var party: Control = m._quest_b.get_parent().get_parent().get_parent()
+			var pr := party.get_global_rect()
+			check(pr.end.y <= vs.y - 20.0 and pr.end.x <= vs.x - 28.0 and pr.size.x <= m.CARD_W + 1.0, "%s: parti kartı taşıyor %s / %s" % [tag, pr, vs])
+			for b in [m._quest_b] + dim.find_children("*", "Button", true, false):
+				for l in b.find_children("*", "Label", true, false):
+					check(b.get_global_rect().grow(-4.0).encloses(l.get_global_rect()), "%s %s: düğmeden yazı taşıyor: %s %s %s" % [tag, fn, l.text, l.get_global_rect(), b.get_global_rect()])
+			var claim: Array = dim.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("title") and b.get_meta("title").text == "ÖDÜLÜ AL")
+			check(claim.size() == (3 if fn == "_open_rank_ready" else (2 if fn == "_open_quests_ready" else 0)), "%s %s: ödül düğmesi sayısı %d" % [tag, fn, claim.size()])
+			if not claim.is_empty():
+				var was := Profile.diamonds
+				var at := dim.get_index()
+				claim[0].pressed.emit()
+				await _frames(3)
+				check(Profile.diamonds > was, tag + " " + fn + ": ödül verilmedi")
+				var again: Array = m._ui.get_children().filter(func(x): return x is ColorRect)
+				check(again.size() == 1, tag + " " + fn + ": pencere yenilenmedi")
+				for x in m._ui.get_children().slice(at):
+					x.free()
+			Profile.best_trophies = 0
+			Profile.league_got = []
+			Profile.quest_n = {}
+			Profile.quest_got = []
+			m._refresh_league()
+			m._refresh_quests()
+		if is_instance_valid(dim):
+			dim.free()
 
 
 ## Plus bölümü, reklamla deneme, elmas düğmesi, "30 dakika Plus".
