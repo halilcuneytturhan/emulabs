@@ -17,6 +17,17 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Oynanış incelemesi (2026-12-22; 18 oyunun kodu okundu, yeni build ister, telefonda HENÜZ denenmedi)
+- **Karolar:** olduğu yerde zıplayan oyuncunun karosu düşmüyordu (30+ sn). Havada geçen süre de bekleme sayılır, artık ~5 sn.
+- **Dönen Şiş:** ortadaki makaranın üstüne çıkan hiç vurulmuyordu; üstüne çıkılamaz.
+- **Hafıza:** düğmeye zıplayarak inmek sayılmıyordu, artık sayılır. Tur başlarken üstünde durulan düğme basış sayılmaz (online'da haksız eleniyordu); online'da tur arasında yürünebilir.
+- **Yumak Savaşı:** yere değen yumak can götürmez. Süre bitince eşitlikte "BERABERE" yazar.
+- **Makasçı:** ip izi sökülenin renginde (eskiden makasçının rengindeydi, bakan hemen anlıyordu). Kurban seçiminde oyuncunun payı gerçekten daha az. İki yanlış suçlama artık bronz vermez.
+- **Boling:** güç işe yarar: çok yavaş atış az lobut devirir, %80 üstü nişandaki kaymayı büyütür.
+- **Madalya:** saklambaçta hiç saklanmayan bronz, kulede en geride kalan gümüş alamaz (gümüş "İlk 2'de ol").
+- Değiştirilmeyenler: ralli, minder, düğme, mızrak, futbol, parkur, ponpon, kalkan, ip, pasta. Mızrakta iki oyuncu da hiç vurmazsa raunt sınırsız tekrarlanır (nadir, bırakıldı).
+- Test: `physics_tests.gd` `_loopholes`.
+
 ### Gelir ve büyüme turu (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - **İndirim rozetleri:** yıllık Plus'ta "Aylığa göre %49 ucuz", elmas paketlerinde +%20 / +%33 / +%60. Yüzdeler App Store'dan gelen fiyattan hesaplanır (`Iap.yearly_saving`, `gem_bonus`).
 - **"Elmas yetmiyor" penceresi** eksiği kapatan en küçük paketi satar (`UI._pack_button`); canlı maçta çıkmaz.

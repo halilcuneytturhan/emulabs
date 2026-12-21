@@ -16,6 +16,7 @@ var _ai := {}
 var _kill_cd := 10.0
 var _trail_t := 0.0
 var _trail_tick := 0.0
+var _trail_col := Color.WHITE   ## sökülenin ipi: rengi makasçıyı ele vermez, izi sürmek gerekir
 var _spots: Array = []
 
 
@@ -237,7 +238,7 @@ func _tick(delta: float) -> void:
 		_trail_tick -= delta
 		if _trail_tick <= 0.0 and killer.alive:
 			_trail_tick = 0.25
-			_thread_bit(killer.center() - Vector3.UP * 1.2, killer.look.color)
+			_thread_bit(killer.center() - Vector3.UP * 1.2, _trail_col)
 
 
 func _wander(f: Fighter, delta: float) -> void:
@@ -258,17 +259,8 @@ func _run_killer(f: Fighter, delta: float) -> void:
 	var st: Dictionary = _ai[f]
 	var victim: Fighter = st.target
 	if _kill_cd <= 0.0 and (victim == null or not victim.alive):
-		var best: Fighter = null
-		for v in fighters:
-			if v == f or not v.alive:
-				continue
-			if _human(fighters.find(v)) and _rng.randf() < 0.6:
-				continue   # oyuncuyu daha az hedefler
-			if _isolated(v, f) and v.center().distance_to(f.center()) < 14.0:
-				best = v
-				break
-		st.target = best
-		victim = best
+		victim = _pick_victim(f)
+		st.target = victim
 	if victim != null and victim.alive and _kill_cd <= 0.0:
 		var to := victim.center() - f.center()
 		to.y = 0
@@ -282,6 +274,21 @@ func _run_killer(f: Fighter, delta: float) -> void:
 			_kill_cd = 2.0
 		return
 	_wander(f, delta)
+
+
+## Yalnız kalanlardan biri; gerçek oyuncunun payı daha azdır.
+func _pick_victim(k: Fighter) -> Fighter:
+	var best: Fighter = null
+	var sum := 0.0
+	for i in fighters.size():
+		var v := fighters[i]
+		if v == k or not v.alive or not _isolated(v, k) or v.center().distance_to(k.center()) >= 14.0:
+			continue
+		var w := 0.4 if _human(i) else 1.0
+		sum += w
+		if _rng.randf() * sum < w:
+			best = v
+	return best
 
 
 ## Kurbanın yakınında (7 m) makasçı dışında kimse yoksa yalnızdır.
@@ -307,6 +314,7 @@ func _cut(k: Fighter, v: Fighter) -> void:
 			Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)))
 	_kill_cd = _rng.randf_range(12.0, 18.0) * Profile.bot(1.35, 1.0, 0.75)
 	_trail_t = 6.0
+	_trail_col = v.look.color
 	_update_hud()
 	if net:
 		if is_boss():
@@ -349,7 +357,7 @@ func _time_up() -> void:
 
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
-	return Medals.tier([won and guesses == 2, won, fighters[0].alive])
+	return Medals.tier([won and guesses == 2, won, fighters[0].alive and guesses > 0])
 
 
 ## Yalnız otomatik oynarken (ölçüm/ekran görüntüsü): oyuncu ipucu izinin

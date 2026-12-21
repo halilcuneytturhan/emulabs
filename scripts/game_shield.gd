@@ -1,7 +1,7 @@
 extends MiniGame
 ## KALKAN KAPMACA: ortada parlayan örgü kalkan. Kim tutarsa saniye toplar;
 ## diğerleri kovalar, değince kalkanı kapar. ATIL ile ileri fırla.
-## 30 saniye dolduran ya da süre sonunda en çok tutan kazanır.
+## 20 saniye dolduran ya da süre sonunda en çok tutan kazanır.
 
 const RADIUS := 15.0
 const GOAL := 20.0

@@ -66,9 +66,9 @@ func _build_world() -> void:
 	var hcs := CollisionShape3D.new()
 	var hcyl := CylinderShape3D.new()
 	hcyl.radius = 1.5
-	hcyl.height = 2.0
+	hcyl.height = 12.0   # üstüne çıkılamaz: orada şiş değmez
 	hcs.shape = hcyl
-	hcs.position.y = 1.0
+	hcs.position.y = 6.0
 	hub_body.add_child(hcs)
 	add_child(hub_body)
 	for i in 2:

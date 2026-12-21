@@ -190,13 +190,18 @@ func _tick(delta: float) -> void:
 				_mode = "input"
 				_mt = 0.0
 				_limit = 6.0 + _seq.size() * 1.5
+				for f in fighters:
+					_on_pad[f] = -1 if _out.has(f) else _pad_at(f.center())   # üstünde durduğu düğme basış sayılmaz
 				hud.show_hint("SIRA SENDE! Aynı sırayla bas")
 				Sfx.play("go", -6.0)
 		"input":
 			_input_tick(delta)
 		"gap":
 			for f in fighters:
-				f.move_input = Vector3.ZERO if _out.has(f) or f.puppet or (net and f == fighters[0] and not autopilot) else (Vector3(0, 0, 0) - f.center()).limit_length(1.0) * 0.5
+				if net and f == fighters[0] and not autopilot:
+					f.move_input = Vector3.ZERO if _out.has(f) else player_move()   # son bastığı düğmeden inebilsin
+					continue
+				f.move_input = Vector3.ZERO if _out.has(f) or f.puppet else (Vector3(0, 0, 0) - f.center()).limit_length(1.0) * 0.5
 			if _mt > 1.6 and is_boss():
 				_new_round()
 
@@ -265,10 +270,10 @@ func _input_tick(delta: float) -> void:
 			_bot(f, delta)
 		if not is_boss():
 			continue
-		var pi := _pad_at(f.center())
 		var was: int = _on_pad[f]
+		var pi: int = _pad_at(f.center()) if f.grounded else was   # zıplayıp üstüne inen de basmış olur
 		_on_pad[f] = pi
-		if pi != -1 and pi != was and f.grounded and _progress[f] < _seq.size():
+		if pi != -1 and pi != was and _progress[f] < _seq.size():
 			_press(f, pi)
 		if not _out.has(f) and _progress[f] < _seq.size():
 			all_done = false

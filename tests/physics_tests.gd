@@ -41,6 +41,7 @@ func _init() -> void:
 	await _shots()
 	await _feet()
 	await _seen()
+	await _loopholes()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -431,3 +432,123 @@ func _feet() -> void:
 							worst = maxf(worst, 2.08 - (p.root.transform * (leg.transform * (m.transform * m.mesh.get_aabb().get_endpoint(i)))).y)
 		check(worst <= 0.0, "kürsüde ayak gömülüyor: %.2f" % worst)
 	d.free()
+
+
+## Oynanıştaki açıklar: kuralı boşa çıkaran yerler ve hak edilmeden gelen madalyalar.
+func _loopholes() -> void:
+	# Karolar: olduğu yerde zıplayan karoda sonsuza dek kalamaz
+	var t := _make("res://scripts/game_tiles.gd", false)
+	await _frames(3)
+	t.phase = MiniGame.Phase.PLAY
+	for i in range(1, 4):
+		t._out.append(t.fighters[i])
+	var f: Fighter = t.fighters[0]
+	var n := 0
+	while f.center().y > 6.0 and n < 600:
+		f.jump_requested = true
+		await _frames(1)
+		n += 1
+	check(n < 600, "karolar: zıplayıp duran oyuncunun karosu düşmüyor")
+	t.queue_free()
+	# Şiş: ortadaki makaranın üstüne çıkılamaz
+	var s := _make("res://scripts/game_sweeper.gd", false)
+	await _frames(3)
+	s.phase = MiniGame.Phase.PLAY
+	s.set_physics_process(false)
+	f = s.fighters[0]
+	f.torso.global_position = Vector3(0, 1.4, 3.0)
+	f.torso.linear_velocity = Vector3(0, 7.5, -3.5)
+	f.move_input = Vector3(0, 0, -0.6)
+	await _frames(90)
+	check(f.center().y < 2.0, "şiş: makaranın üstünde şişin değmediği yer var (%s)" % f.center())
+	s.queue_free()
+	# Hafıza: zıplayarak inmek basıştır; üstünde beklenen düğme kendiliğinden basılmaz
+	var m := _make("res://scripts/game_memory.gd", false)
+	await _frames(3)
+	m.phase = MiniGame.Phase.PLAY
+	m.set_physics_process(false)
+	f = m.fighters[0]
+	m._seq = [0, 2, 1]
+	m._round = 1
+	m._limit = 99.0
+	f.torso.global_position = m._pads[1].global_position + Vector3.UP * 1.5
+	await _frames(40)
+	m._mode = "show"
+	m._mt = 99.0
+	m._tick(0.0)
+	check(m._mode == "input", "hafıza: sıra oyuncuya geçmedi")
+	m._input_tick(0.0)
+	check(not m._out.has(f), "hafıza: üstünde durduğu düğme yüzünden elendi")
+	f.torso.global_position = m._pads[0].global_position + Vector3.UP * 2.3
+	f.torso.linear_velocity = Vector3.ZERO
+	await _frames(1)
+	m._input_tick(0.0)
+	check(m._progress[f] == 0, "hafıza: havadayken düğme basılmış sayıldı")
+	await _frames(60)
+	m._input_tick(0.0)
+	check(m._progress[f] == 1, "hafıza: zıplayıp üstüne inilen düğme sayılmadı")
+	m.queue_free()
+	# Yumak savaşı: yerde yuvarlanan yumak can götürmez
+	var y := _make("res://scripts/game_yarnwar.gd", false)
+	await _frames(3)
+	y.phase = MiniGame.Phase.PLAY
+	y.set_physics_process(false)
+	await _frames(30)
+	var foe: Fighter = y.fighters[2]
+	y._fling(y.fighters[0], foe.center() + Vector3(0.4, -1.0, 0), Vector3.ZERO)
+	y._update_balls(0.016)
+	check(y.hp[foe] == 3, "yumak: yerdeki yumak can götürdü")
+	y.queue_free()
+	# Makasçı: iki yanlış suçlama bronz vermez; kurban seçiminde oyuncunun payı en fazla değildir
+	var k := _make("res://scripts/game_mystery.gd", false)
+	await _frames(3)
+	k.guesses = 0
+	check(k._medal_tier(false) == -1, "makasçı: hakkını harcayan bronz aldı")
+	k.guesses = 1
+	check(k._medal_tier(false) == 2, "makasçı: hayatta kalan bronz almalı")
+	k.killer = k.fighters[5]
+	for i in 6:
+		k.fighters[i].alive = i in [0, 1, 5]
+	k.fighters[0].torso.global_position = Vector3(-6, 1.3, 0)
+	k.fighters[1].torso.global_position = Vector3(6, 1.3, 0)
+	k.fighters[5].torso.global_position = Vector3(0, 1.3, 0)
+	var mine := 0
+	for i in 400:
+		if k._pick_victim(k.killer) == k.fighters[0]:
+			mine += 1
+	check(mine > 60 and mine < 170, "makasçı: oyuncu 400 seçimin %d tanesinde kurban" % mine)
+	k.queue_free()
+	# Saklambaç: hiç saklanmadan yakalanan bronz almaz
+	var h: MiniGame = load("res://scripts/game_hide.gd").new()
+	h.player_look = Plush.player_look(0)
+	h.rival_look = Plush.LOOKS[1]
+	h.hunter = 1
+	root.add_child(h)
+	await _frames(3)
+	h.phase = MiniGame.Phase.PLAY
+	h._safe_for = 2.0
+	check(h._medal_tier(false) == -1, "saklambaç: saklanmayan bronz aldı")
+	h._hide_as(h.crew[0], "ball")
+	check(h._medal_tier(false) == 2, "saklambaç: saklanan bronz almalı")
+	h.queue_free()
+	# Kule: rakiplerin gerisinde yerde duran gümüş almaz
+	var w := _make("res://scripts/game_tower.gd", false)
+	await _frames(3)
+	for i in range(1, 4):
+		w.fighters[i].torso.global_position = Vector3(0, 8.0 + i, 0)
+	check(w._medal_tier(false) == -1, "kule: sonuncu gümüş aldı")
+	w.queue_free()
+	# Boling: çok yavaş atış lobutları silip süpüremez
+	var b := _make("res://scripts/game_bowling.gd")
+	b.phase = MiniGame.Phase.PLAY
+	await _frames(5)
+	b._begin_turn()
+	b._aim = 0.0
+	b._power = 0.0
+	b._launch()
+	n = 0
+	while b.state == "roll" and n < 900:
+		await _frames(1)
+		n += 1
+	check(b.scores[b._cur()] <= 5, "boling: en yavaş atış %d puan aldı" % b.scores[b._cur()])
+	b.queue_free()

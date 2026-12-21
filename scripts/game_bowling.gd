@@ -189,7 +189,7 @@ func _begin_turn() -> void:
 	state = "aim"
 	_st_t = 0.0
 	_marker.visible = true
-	_plan = {"aim": _rng.randfn(0.0, Profile.bot(1.5, 0.8, 0.45)), "power": _rng.randf_range(0.7, 1.0), "t1": _rng.randf_range(0.9, 1.5), "t2": _rng.randf_range(0.5, 0.9)}
+	_plan = {"aim": _rng.randfn(0.0, Profile.bot(1.5, 0.8, 0.45)), "power": _rng.randf_range(0.6, 0.9), "t1": _rng.randf_range(0.9, 1.5), "t2": _rng.randf_range(0.5, 0.9)}
 	if _is_human_turn():
 		hud.toast("Sıra sende! Dokun, nişanı kilitle.")
 	_update_hud()
@@ -258,11 +258,12 @@ func _launch() -> void:
 	state = "roll"
 	_st_t = 0.0
 	_marker.visible = false
-	var target := Vector3(_aim, 0, -8.0)
+	# Çok sert atış nişandaki kaymayı büyütür, çok yavaş atış lobutları zor devirir
+	var target := Vector3(_aim * (1.0 + maxf(0.0, _power - 0.8) * 3.0), 0, -8.0)
 	var dir := (target - BALL_START)
 	dir.y = 0
 	dir = dir.normalized()
-	var speed := lerpf(9.0, 18.0, _power)
+	var speed := lerpf(6.5, 18.0, _power)
 	_ball.freeze = false
 	_ball.linear_velocity = dir * speed
 	_ball.angular_velocity = Vector3.UP.cross(_ball.linear_velocity) / 0.42

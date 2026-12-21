@@ -292,7 +292,9 @@ func _update_balls(delta: float) -> void:
 			_balls.remove_at(i)
 			continue
 		var hit := false
-		for f in fighters:
+		if b.global_position.y < 0.45:
+			bd["dead"] = true   # yere değen yumak artık vurmaz
+		for f in fighters if not bd.has("dead") else []:
 			if team[f] == bd.team or not f.alive or f.popped:
 				continue
 			var p := b.global_position - f.center()
@@ -352,7 +354,7 @@ func _team_alive(tm: int) -> int:
 
 func _time_up() -> void:
 	var t := _totals()
-	end_game(t[0] > t[1], Tr.t("SÜRE BİTTİ - %d : %d") % [t[0], t[1]] if t[0] > t[1] else "")
+	end_game(t[0] > t[1], Tr.t("SÜRE BİTTİ - %d : %d") % [t[0], t[1]] if t[0] > t[1] else ("BERABERE" if t[0] == t[1] else ""))
 
 
 ## Madalya koşulları (minigames.gd INTRO).

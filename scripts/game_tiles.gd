@@ -134,6 +134,10 @@ func _tick(delta: float) -> void:
 
 func _step_on(f: Fighter, delta: float) -> void:
 	if not f.grounded:
+		# Olduğu yerde zıplamak da beklemek sayılır, yoksa karo hiç yıpranmaz
+		var on: Variant = _last.get(f)
+		if on != null and _over(f.center(), on):
+			_stand[f] = _stand.get(f, 0.0) + delta
 		return
 	var k: Variant = _tile_under(f.center())
 	if k == null:
@@ -147,6 +151,10 @@ func _step_on(f: Fighter, delta: float) -> void:
 		if _stand[f] > 1.4:   # aynı karoda beklemek de karoyu yıpratır
 			_stand[f] = 0.0
 			_press(k)
+
+
+func _over(c: Vector3, k: Vector3i) -> bool:
+	return int(round(c.x / STEP + (GRID - 1) / 2.0)) == k.y and int(round(c.z / STEP + (GRID - 1) / 2.0)) == k.z
 
 
 func _tile_under(c: Vector3) -> Variant:

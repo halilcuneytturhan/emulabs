@@ -36,7 +36,7 @@ const INTRO := {
 	"parkur": ["PARKUR", "Dönen şişlerin, kayan blokların ve sallanan yumakların arasından bitiş kemerine koş!", "Düşersen son kontrol noktasından devam edersin.", ["1. bitir", "İlk 2'de bitir", "Parkuru bitir"]],
 	"ponpon": ["DÖVÜŞ", "Ponpon tabancanla herkes herkese karşı! 2 isabet alan patlar ve yeniden doğar.", "Siperlerin arkasına saklan!", ["8 patlatma yap", "4 patlatma yap", "1 patlatma yap"]],
 	"makasci": ["GİZEM", "Aranızda gizli bir makasçı var! İp izlerini takip et, şüpheliyi bul ve SUÇLA.", "Yalnız kalma, makasçı seni de sökebilir!", ["İlk tahminde bul", "Makasçıyı bul", "Hayatta kal"]],
-	"kule": ["PARKUR", "Alttan sıcak kakao yükseliyor! Yumak kulesine tırman, tepedeki tacı kap.", "Dönen şişlerin üstünden zıpla!", ["Tacı al", "Son 2'de kal", "Yarıya çık"]],
+	"kule": ["PARKUR", "Alttan sıcak kakao yükseliyor! Yumak kulesine tırman, tepedeki tacı kap.", "Dönen şişlerin üstünden zıpla!", ["Tacı al", "İlk 2'de ol", "Yarıya çık"]],
 	"kalkan": ["KAPMACA", "Kalkanı kap ve elinde tut! Diğerleri sana değerse kalkanı alır.", "ATIL ile ileri fırla, hız pedlerini kullan!", ["20 sn tut", "10 sn tut", "Kalkanı bir kez al"]],
 	"boling": ["SKOR", "Nişan çubuğu gidip gelir: dokunup kilitle, sonra gücü seçip yuvarla. Herkes 3 atış yapar; strike +3 bonus.", "Orta güç genelde yeter, çok sert atınca top oluğa kayar!", ["Maçı kazan", "15 puan yap", "1 lobut devir"]],
 	"ip": ["RİTİM", "İki direk arasında boncuklu ip dönüyor ve her turda hızlanıyor. İp yere inerken zıpla, takılan elenir.", "Zıplamak için ipin yere inmesine yakın bas!", ["Son kalan ol", "15 sn dayan", "5 atlayış yap"]],

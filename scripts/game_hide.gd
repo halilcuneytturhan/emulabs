@@ -28,6 +28,7 @@ var _seen := {}               # Fighter -> süre (avcının görüş alanında)
 var _checked := {}
 var _count_label: Label3D
 var _grab_cd := 0.0
+var _hid := false             ## bu telefonun oyuncusu en az bir kez saklandı
 var _safe_for := INF          ## yakalanana kadar saklandığı süre
 
 
@@ -370,6 +371,7 @@ func _hide_as(f: Fighter, kind: String, ci := -1, yaw := 0.0, at := Vector3.ZERO
 	burst(node.position + Vector3.UP * 0.7, Color(1, 1, 1), 12, 3.0)
 	Sfx.play("pop", -8.0, 1.4)
 	if f == crew[0]:
+		_hid = true
 		hud.toast("Saklandın! Kıpırdama.")
 		hud.set_action("ÇIK", "person")
 
@@ -576,8 +578,7 @@ func _time_up() -> void:
 func _medal_tier(won: bool) -> int:
 	if _i_hunt():
 		return Medals.tier([won and _caught.size() >= hiders.size(), _caught.size() >= 2, _caught.size() >= 1])
-	var p := crew[0]
-	return Medals.tier([won, minf(_safe_for, elapsed() - COUNT_SECS) >= 30.0, _hider_state.has(p) or _disguise.has(p)])
+	return Medals.tier([won, minf(_safe_for, elapsed() - COUNT_SECS) >= 30.0, _hid])
 
 
 ## Saklananlar mavi, avcı kırmızı.

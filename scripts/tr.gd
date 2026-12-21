@@ -269,7 +269,6 @@ const TEXTS := {
 	"Makasçıyı bul": ["Find the snipper", "Halla al tijeras"],
 	"Hayatta kal": ["Survive", "Sobrevive"],
 	"Tacı al": ["Take the crown", "Coge la corona"],
-	"Son 2'de kal": ["Be in the last 2", "Queda en los 2 últimos"],
 	"Yarıya çık": ["Climb halfway", "Sube a la mitad"],
 	"20 sn tut": ["Hold it 20 s", "Guárdalo 20 s"],
 	"10 sn tut": ["Hold it 10 s", "Guárdalo 10 s"],

@@ -341,8 +341,8 @@ func _time_up() -> void:
 
 ## Madalya koşulları (minigames.gd INTRO).
 func _medal_tier(won: bool) -> int:
-	var r := survival_rank(fighters, _out)
-	return Medals.tier([won, r <= 2 and not _out.has(fighters[0]), _peak >= STEPS / 2])
+	var ahead := fighters.filter(func(f): return f != fighters[0] and not _out.has(f) and _height_step(f) > _height_step(fighters[0])) if not _out.has(fighters[0]) else []
+	return Medals.tier([won, ahead.size() <= 1 and not _out.has(fighters[0]), _peak >= STEPS / 2])
 
 
 func _crew_value(i: int) -> String:
