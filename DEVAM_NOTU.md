@@ -17,6 +17,10 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - **"Bütün verilerimi sil":** sunucu + cihaz (satın alınan elmaslar dahil, iki dokunuşla). Sunucu silinemezse cihaza dokunulmaz. Abonelik Apple'da, silinmez; `txns` kalır ki elmas iki kez verilmesin.
 - Elmas hakkı bitince ana sayfadaki düğme kaybolmaz, soluk durur, "Yarın yenilenir" yazar. Mağazada elmas sayısına dokununca elmas sekmesi açılır; sekme kenarları yumuşak; AL düğmesinde mavi elmas.
 - `docs/` 1.4 oldu, canlı siteye 2026-12-21 kondu. `store/` metinleri değişti: App Store Connect'teki açıklama (3 dil) ve inceleme notu gönderimden önce yeniden yapıştırılacak.
+- Kullanıcının kendi TestFlight aboneliği açık (kendi Apple hesabı; Ayarlar'da iptal yeri çıkmıyor), bu yüzden telefonunda 8 can ve Plus görünür, "1 SAATLİĞİNE PLUS OL" gizli.
+  Abonelik bizim sunucuda değil, Apple'da; "Bütün verilerimi sil" onu silemez (Apple kuralı, kullanıcıya anlatıldı). Deneme build'ine "aboneliği yok say" düğmesi
+  yazıldı ama kullanıcı istemedi, geri alındı (2026-12-22): TestFlight aboneliği kendiliğinden bitince 1 saatlik Plus denenecek.
+- `4fdb8ec` main'de; kullanıcı bundan `ADMOB_TEST=1` ile tek build alıp deneyecek, sonra `ADMOB_TEST` silinip son build.
 - Yerleşim testi ekran boyuna göre bölünür: `UI_RES=0|1|2` (üçü yan yana koşar).
 
 ### Telefon testi düzeltmeleri, 4. tur (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
