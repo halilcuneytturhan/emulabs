@@ -108,25 +108,32 @@ static func take_free() -> bool:
 	return true
 
 
-const HEARTS_PER_DAY := 5   ## reklamla kazanılabilecek can
+const HEARTS_PER_DAY := 5   ## can için günde kaç reklam izlenebilir
+const HEARTS_PER_AD := 2    ## bir reklamın verdiği can
 
 
 static func hearts_left() -> int:
 	return HEARTS_PER_DAY if Profile.heart_day != _today() else maxi(0, HEARTS_PER_DAY - Profile.heart_used)
 
 
-## Reklam karşılığı 1 can. Hakkı bittiyse ya da can doluysa false.
-static func take_heart() -> bool:
+## Şimdi reklam izlense kaç can gelir (sınırı aşmaz: 4/5 iken 1).
+static func heart_gain() -> int:
+	return clampi(Profile.heart_cap() - Profile.hearts, 0, HEARTS_PER_AD)
+
+
+## Reklam karşılığı can. Verilen sayıyı döndürür; hakkı bittiyse ya da can doluysa 0.
+static func take_hearts() -> int:
 	Profile.tick_hearts()
-	if hearts_left() <= 0 or Profile.hearts >= Profile.heart_cap():
-		return false
+	var n := heart_gain()
+	if hearts_left() <= 0 or n <= 0:
+		return 0
 	if Profile.heart_day != _today():
 		Profile.heart_day = _today()
 		Profile.heart_used = 0
 	Profile.heart_used += 1
-	Profile.hearts += 1
+	Profile.hearts += n
 	Profile.save()
-	return true
+	return n
 
 
 # --- Gösterim ---------------------------------------------------------------

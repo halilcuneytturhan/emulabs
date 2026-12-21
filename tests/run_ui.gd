@@ -102,6 +102,7 @@ func _run() -> void:
 			await _lobby(tag)
 			await _winner(tag)
 	await _heart_flow()
+	_intro_bar()
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
 		var area := Vector2(176, 92)
@@ -110,6 +111,23 @@ func _run() -> void:
 		check(maxf(sz.x, sz.y) >= 80.0, "ikon küçük kalıyor: %s %s" % [it.name, sz])
 	print("YERLEŞİM: ", checks, " kontrol, ", fails, " hata")
 	quit(1 if fails > 0 else 0)
+
+
+## Tanıtım ekranındaki sayaç dolgusu yuvarlak barın dışına taşmamalı.
+func _intro_bar() -> void:
+	var T = load("res://scripts/game_intro.gd")._Track
+	var sz := Vector2(560, 52)
+	var r := sz.y / 2.0
+	for i in range(0, 1001):
+		var pts: PackedVector2Array = T.fill_shape(sz, i / 1000.0)
+		if pts.is_empty():
+			check(i < 10, "sayaç dolgusu boş: %d" % i)
+			continue
+		check(not Geometry2D.triangulate_polygon(pts).is_empty(), "sayaç dolgusu çizilemiyor: %d" % i)
+		var far := 0.0
+		for p in pts:
+			far = maxf(far, p.distance_to(Vector2(clampf(p.x, r, sz.x - r), r)))
+		check(far <= r, "sayaç dolgusu bardan taşıyor: %d" % i)
 
 
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
@@ -209,7 +227,7 @@ func _heart_flow() -> void:
 	await _frames(3)
 	check(M.current.has_method("_open_hearts"), "cansız online odaya girilmemeli")
 	Profile.hearts = 1
-	# Plus üyesi reklamsız 1 can alır, pencere kapanır
+	# Plus üyesi reklamsız 2 can alır, pencere kapanır
 	var was_plus := Profile.plus
 	var day := Profile.heart_day
 	Profile.plus = true
@@ -222,9 +240,9 @@ func _heart_flow() -> void:
 	var hd: Control = M.current._ui.get_child(M.current._ui.get_child_count() - 1)
 	await create_timer(0.3).timeout
 	check(root.get_visible_rect().encloses(hd.get_child(0).get_global_rect()), "iki düğmeli can penceresi taşıyor")
-	_press(hd, "1 CAN AL")
+	_press(hd, Tr.t("+%d KALP AL") % 2)
 	await _frames(3)
-	check(Profile.hearts == 1 and not is_instance_valid(hd), "reklam canı verilmedi ya da pencere kapanmadı")
+	check(Profile.hearts == 2 and not is_instance_valid(hd), "reklam canı verilmedi ya da pencere kapanmadı")
 	Profile.plus = was_plus
 	Profile.heart_day = day
 	for id in ["sis", "mizrak"]:

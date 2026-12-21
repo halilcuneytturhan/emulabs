@@ -7,7 +7,15 @@
 Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. Bu dosyada yazılı olanı **silme**, güncelle
 (biten işi "Yapılanlar"a taşı, tarih ekle).
 
-## Durum (son güncelleme 2026-12-20)
+## Durum (son güncelleme 2026-12-21)
+
+### Telefon testi düzeltmeleri, 4. tur (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
+- Dünkü build (`d9f2bc5`, gerçek AdMob kimlikleri, `ADMOB_TEST` silinmiş) telefonda denendi: kullanıcı reklam dışında sorun görmedi.
+  Reklam gelmiyor (düğme gizli); en olası sebep uygulamanın yayında olmaması. AdMob GDPR mesajı vardı, IDFA mesajı 2026-12-21'de EmuLabs için yayınlandı (3 dil; ATT penceresi buna bağlı, telefonda görülmedi). Sırada `ADMOB_TEST=1` ile deneme build'i, sonra silinip son build. Yayından sonra uygulama AdMob'da App Store kaydına bağlanacak.
+- Can penceresinde iki yol var: 50 elmasa hepsi dolar (kaldı) ya da reklam +2 can verir (`Ads.HEARTS_PER_AD`, günde 5 reklam; 4/5 iken +1).
+  Reklam hazır değilse can penceresinde bilgi yazısı çıkar. App Store Connect inceleme notuna en son, gönderimden önce bakılacak (kullanıcı kararı).
+- Tanıtım ekranındaki sayaç dolgusu barın yuvarlak ucundan taşmıyor (`game_intro._Track.fill_shape`).
+- Uygulama boyutu 90 MB, kullanıcı "kalsın" dedi.
 
 ### Telefon testi düzeltmeleri, 3. tur (2026-12-20; telefonda HENÜZ denenmedi)
 - Satın alma: ortada küçük "Başarıyla satın alındı" kartı (`UI.bought`; mağaza, can doldurma, `Iap.bought` ile elmas paketi ve Plus). Eski yazı pencerenin içine

@@ -646,22 +646,36 @@ func _open_hearts() -> void:
 	v.add_child(t)
 	if Profile.hearts >= Profile.heart_cap():
 		return
-	# Reklamla 1 can: yalnız reklam hazırken ve günlük hak varken görünür
-	if Ads.reward_ready() and Ads.hearts_left() > 0:
-		var watch := UI.button("1 CAN AL" if Profile.plus else "REKLAM İZLE  ·  1 CAN", UI.PINK, Color.WHITE, "", "heart", 28)
-		watch.pressed.connect(func():
-			watch.disabled = true
-			Ads.reward(func(won: bool):
-				var got := won and Ads.take_heart()
-				if not is_inside_tree():
-					return
-				_refresh_hearts()
-				if got:
-					Sfx.play("coin")
-					UI.toast(_ui, "1 can kazandın!")
-				if is_instance_valid(dim):
-					dim.queue_free()))
-		v.add_child(watch)
+	# Canı erken doldurmanın iki yolu: reklam (+2) ya da elmas (hepsi)
+	var watch := UI.button(_heart_ad_text(), UI.PINK, Color.WHITE, "", "heart", 28)
+	v.add_child(watch)
+	var note := UI.label("Şu an hazır reklam yok, biraz sonra tekrar dene.", 20, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+	var show_it := func():
+		var left := Ads.hearts_left() > 0
+		watch.visible = left and Ads.reward_ready() and Ads.heart_gain() > 0
+		note.visible = not watch.visible and Ads.heart_gain() > 0
+		note.text = "Şu an hazır reklam yok, biraz sonra tekrar dene." if left else "Bugünkü can hakkın bitti, yarın yenilenir."
+	show_it.call()
+	var tm := Timer.new()   # reklam pencere açıkken de hazır olabilir
+	tm.wait_time = 0.5
+	tm.autostart = true
+	v.add_child(tm)
+	tm.timeout.connect(show_it)
+	watch.pressed.connect(func():
+		watch.disabled = true
+		tm.stop()
+		Ads.reward(func(won: bool):
+			var got := Ads.take_hearts() if won else 0
+			if not is_inside_tree():
+				return
+			_refresh_hearts()
+			if got > 0:
+				Sfx.play("coin")
+				UI.toast(_ui, Tr.t("+%d kalp kazandın!") % got)
+			if is_instance_valid(dim):
+				dim.queue_free()))
 	var fill := UI.button(Tr.t("HEPSİNİ DOLDUR  ·  %d") % Profile.HEARTS_PRICE, UI.GREEN, Color.WHITE, "", "gem", 28)
 	fill.pressed.connect(func():
 		if Profile.refill_hearts():
@@ -675,6 +689,10 @@ func _open_hearts() -> void:
 				_close_all()
 				_open_shop("gems"), "TAMAM", "", _refresh_gems))
 	v.add_child(fill)
+
+
+func _heart_ad_text() -> String:
+	return Tr.t("+%d KALP AL" if Profile.plus else "REKLAM İZLE  ·  +%d KALP") % Ads.heart_gain()
 
 
 ## Sol sütun düğmesi: hepsi aynı boyda, ikonlar ve yazılar alt alta aynı hizada.

@@ -13,7 +13,7 @@ var round_text := ""
 var _wait_label: Label
 var _t := 0.0
 var _finished := false
-var _fill: ColorRect
+var _track: _Track
 var _fill_w := 560.0
 var _count_label: Label
 
@@ -202,11 +202,8 @@ func _ready() -> void:
 	track.offset_top = -68
 	track.offset_bottom = -16
 	root.add_child(track)
-	_fill = ColorRect.new()
-	_fill.color = Color(accent, 0.28)
-	_fill.position = Vector2.ZERO
-	_fill.size = Vector2(0, 52)
-	track.add_child(_fill)
+	track.color = Color(accent, 0.28)
+	_track = track
 	_wait_label = UI.label("OYUNCULAR BEKLENİYOR", 26, UI.NAVY, false)
 	_wait_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -249,7 +246,7 @@ func _process(delta: float) -> void:
 	if rest <= 3.0:   # kart bu sayım boyunca ekranda
 		_wait_label.text = "Oyun başlıyor"
 		_count_label.text = str(maxi(1, ceili(rest)))
-	_fill.size.x = _fill_w * k
+	_track.ratio = k
 	if _t >= wait_time:
 		_finished = true
 		Sfx.play("go", -4.0)
@@ -378,8 +375,36 @@ class _Badge extends Control:
 
 ## Sayaç hapı: yumuşak krem zemin, içine dolan ilerleme.
 class _Track extends Control:
-	func _ready() -> void:
-		clip_contents = true
+	var color := Color.WHITE
+	var ratio := 0.0:
+		set(v):
+			ratio = v
+			queue_redraw()
+
+	## Hapın içinde kalan dolgu: yuvarlak uçlardan taşmaz, sağ kenarı düz ilerler.
+	static func fill_shape(sz: Vector2, k: float) -> PackedVector2Array:
+		var r := sz.y / 2.0 - 1.0
+		var end := 1.0 + (sz.x - 2.0) * clampf(k, 0.0, 1.0)
+		var top := PackedVector2Array()
+		var low := PackedVector2Array()
+		if end < 3.0:
+			return top
+		var xs := [1.0]
+		for i in range(1, 25):   # sol yuvarlak uç
+			xs.append(1.0 + r * (1.0 - cos(PI / 2.0 * i / 24.0)))
+		for i in range(0, 25):   # sağ yuvarlak uç
+			xs.append(sz.x - 1.0 - r + r * sin(PI / 2.0 * i / 24.0))
+		xs = xs.filter(func(x): return x < end - 0.05)
+		xs.append(end)
+		for x: float in xs:
+			var d := maxf(maxf(1.0 + r - x, x - (sz.x - 1.0 - r)), 0.0)
+			var h := sqrt(maxf(r * r - d * d, 0.0))
+			top.append(Vector2(x, sz.y / 2.0 - h))
+			if h > 0.05:
+				low.append(Vector2(x, sz.y / 2.0 + h))
+		low.reverse()
+		top.append_array(low)
+		return top
 
 	func _draw() -> void:
 		var s := StyleBoxFlat.new()
@@ -389,6 +414,11 @@ class _Track extends Control:
 		s.border_color = Color("eadfcb")
 		s.anti_aliasing = true
 		draw_style_box(s, Rect2(Vector2.ZERO, size))
+		var pts := fill_shape(size, ratio)
+		if pts.size() > 0:
+			draw_colored_polygon(pts, color)
+			s.draw_center = false   # çerçeve dolgunun üstünde kalsın
+			draw_style_box(s, Rect2(Vector2.ZERO, size))
 
 
 ## Altıgen madalya: renkli kenar, krem iç, oyunun ikonu.

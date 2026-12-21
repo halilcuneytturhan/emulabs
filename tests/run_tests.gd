@@ -222,10 +222,13 @@ func _test_ads() -> void:
 	Profile.hearts_at = Time.get_unix_time_from_system()
 	Profile.heart_day = ""
 	Profile.hearts = Profile.heart_cap()
-	check(not Ads.take_heart() and Ads.hearts_left() == Ads.HEARTS_PER_DAY, "can doluyken reklam hakkı harcandı")
+	check(Ads.take_hearts() == 0 and Ads.hearts_left() == Ads.HEARTS_PER_DAY, "can doluyken reklam hakkı harcandı")
 	for i in 7:
 		Profile.hearts = 0
-		check(Ads.take_heart() == (i < Ads.HEARTS_PER_DAY), "günlük reklam canı sınırı")
+		check(Ads.take_hearts() == (2 if i < Ads.HEARTS_PER_DAY else 0), "günlük reklam canı sınırı")
+	Profile.heart_day = ""
+	Profile.hearts = Profile.heart_cap() - 1
+	check(Ads.take_hearts() == 1 and Profile.hearts == Profile.heart_cap(), "reklam canı sınırı aştı")
 	Profile.hearts = old_h[0]
 	Profile.hearts_at = old_h[1]
 	Profile.heart_day = old_h[2]
