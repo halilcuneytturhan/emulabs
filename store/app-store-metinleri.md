@@ -44,7 +44,7 @@ Madalya kazan, elmas topla, mağazadan şapka, gözlük, saat ve ayakkabı al. �
 Hesap açman gerekmez. Türkçe, İngilizce ve İspanyolca oynanır. Oyun ücretsizdir ve reklam içerir.
 
 EMULABS PLUS (isteğe bağlı)
-Haftalık, aylık ya da yıllık abonelikle reklamsız oyna; her gün 50 elmas, 8 can, altın renkli ad ve ok, üyelere özel Plus Tacı senin. Dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Ödeme Apple hesabından alınır; Ayarlar > Apple Hesabı > Abonelikler bölümünden iptal edebilirsin.
+Haftalık, aylık ya da yıllık abonelikle reklamsız oyna; her gün 50 elmas, 8 can, altın renkli ad ve ok, üyelere özel karakter ve parçalar senin. Dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Ödeme Apple hesabından alınır; Ayarlar > Apple Hesabı > Abonelikler bölümünden iptal edebilirsin.
 Koşullar: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Gizlilik: https://halilcuneytturhan.github.io/emulabs/privacy.html
 
@@ -87,7 +87,7 @@ Win medals, collect gems and get hats, glasses, watches and shoes in the shop. O
 No sign-up needed. Play in English, Spanish or Turkish. The game is free and contains ads.
 
 EMULABS PLUS (optional)
-Play ad-free with a weekly, monthly or yearly subscription, plus 50 gems every day, 8 hearts, a golden name and arrow, and the members-only Plus Crown. It renews automatically unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple Account; cancel in Settings > Apple Account > Subscriptions.
+Play ad-free with a weekly, monthly or yearly subscription, plus 50 gems every day, 8 hearts, a golden name and arrow, and a members-only character and items. It renews automatically unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple Account; cancel in Settings > Apple Account > Subscriptions.
 Terms: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy: https://halilcuneytturhan.github.io/emulabs/en/privacy.html
 
@@ -130,6 +130,6 @@ Gana medallas, junta gemas y consigue gorros, gafas, relojes y zapatos en la tie
 No necesitas registrarte. Juega en español, inglés o turco. El juego es gratis y contiene anuncios.
 
 EMULABS PLUS (opcional)
-Juega sin anuncios con una suscripción semanal, mensual o anual, y recibe 50 gemas cada día, 8 corazones, nombre y flecha dorados y la Corona Plus exclusiva. Se renueva automáticamente si no se cancela al menos 24 horas antes de que acabe el periodo. El pago se carga a tu cuenta de Apple; cancela en Ajustes > Cuenta de Apple > Suscripciones.
+Juega sin anuncios con una suscripción semanal, mensual o anual, y recibe 50 gemas cada día, 8 corazones, nombre y flecha dorados y un personaje y artículos exclusivos. Se renueva automáticamente si no se cancela al menos 24 horas antes de que acabe el periodo. El pago se carga a tu cuenta de Apple; cancela en Ajustes > Cuenta de Apple > Suscripciones.
 Condiciones: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacidad: https://halilcuneytturhan.github.io/emulabs/es/privacy.html

@@ -9,6 +9,16 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-21)
 
+### Mağaza ve Plus turu (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
+- **1 saatlik Plus:** ana sayfanın en üstünde "1 SAATLİĞİNE PLUS OL" (`menu._plus_pass`); 1 ödüllü reklam, günde 1 kez, açıkken geri sayar. `Profile.member` = gerçek abone,
+  `Profile.plus` = ayrıcalık açık (abone ya da 1 saat), `pass_until`. Her günkü 50 elmas yalnız aboneye. Reklamın uzunluğunu Google seçer, biz ayarlayamayız.
+- **Reklamla 24 saat deneme:** `Shop.TRY` (10 parça, 2 karakter), `Profile.trials`; süre bitince üstünden çıkar (`Profile.tick_passes`). Denerken "KALICI AL" düğmesi çıkar.
+- **Plus'a özel bölüm** her kategorinin en altında (`shop_ui._plus_box`): karakter Yıldız, Plus Tacı, Plus Güneş, Plus Madalyonu, Plus Saati, Plus Koşu, Plus emote'u.
+- **"Bütün verilerimi sil":** sunucu + cihaz (satın alınan elmaslar dahil, iki dokunuşla). Sunucu silinemezse cihaza dokunulmaz. Abonelik Apple'da, silinmez; `txns` kalır ki elmas iki kez verilmesin.
+- Elmas hakkı bitince ana sayfadaki düğme kaybolmaz, soluk durur, "Yarın yenilenir" yazar. Mağazada elmas sayısına dokununca elmas sekmesi açılır; sekme kenarları yumuşak; AL düğmesinde mavi elmas.
+- `docs/` 1.4 oldu, canlı siteye 2026-12-21 kondu. `store/` metinleri değişti: App Store Connect'teki açıklama (3 dil) ve inceleme notu gönderimden önce yeniden yapıştırılacak.
+- Yerleşim testi ekran boyuna göre bölünür: `UI_RES=0|1|2` (üçü yan yana koşar).
+
 ### Telefon testi düzeltmeleri, 4. tur (2026-12-21; yeni build ister, telefonda HENÜZ denenmedi)
 - Dünkü build (`d9f2bc5`, gerçek AdMob kimlikleri, `ADMOB_TEST` silinmiş) telefonda denendi: kullanıcı reklam dışında sorun görmedi.
   Reklam gelmiyor (düğme gizli); en olası sebep uygulamanın yayında olmaması. AdMob GDPR mesajı vardı, IDFA mesajı 2026-12-21'de EmuLabs için yayınlandı (3 dil; ATT penceresi buna bağlı, telefonda görülmedi). Sırada `ADMOB_TEST=1` ile deneme build'i, sonra silinip son build. Yayından sonra uygulama AdMob'da App Store kaydına bağlanacak.
@@ -16,7 +26,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
   Reklam hazır değilse can penceresinde bilgi yazısı çıkar. App Store Connect inceleme notuna en son, gönderimden önce bakılacak (kullanıcı kararı).
 - Tanıtım ekranındaki sayaç dolgusu barın yuvarlak ucundan taşmıyor (`game_intro._Track.fill_shape`).
 - **Plus üyesi reklam izlemeden elmas ALAMAZ (kullanıcı kararı 2026-12-21; eski "ödülleri reklamsız alır" kalktı):** ana sayfa, mağaza, parti sonu ve 2 katı düğmeleri herkese reklam ister.
-  Üyeye kalanlar: geçiş reklamı yok, her gün 50 elmas, can hediyesi reklamsız (`Ads.reward_hearts`), 8 can, altın ad/ok, Plus Tacı. `docs/` 1.3 oldu; canlı siteye HENÜZ konmadı.
+  Üyeye kalanlar: geçiş reklamı yok, her gün 50 elmas, can hediyesi reklamsız (`Ads.reward_hearts`), 8 can, altın ad/ok, Plus Tacı. `docs/` 1.3 oldu, canlı siteye 2026-12-21 kondu.
 - Reklam düğmesi geç geliyordu: reklam artık açılış ekranında istenir (izin penceresi yine ana sayfada), yedekte 2 ödüllü reklam durur, ilk yeniden deneme 5 sn.
   Yüklenirken düğme "Hazırlanıyor..." yazar (en çok 20 sn), reklam gelmezse gizlenir. AdMob kısmı yalnız iPhone'da denenebilir.
 - Mağaza görselleri hazır ve onaylı: masaüstü "EmuLabs App Store Görselleri 2" (yeniden çekilmeyecek).

@@ -62,7 +62,14 @@ const ITEMS := [
 	{"id": "mintspor", "kind": "altinspor", "slot": "shoes", "brand": "pamuk", "name": "Mint Koşu", "price": 330, "c1": Color("fbfbf7"), "c2": Color("3ccfa0")},
 	{"id": "bordoloafer", "kind": "loafer", "slot": "shoes", "brand": "ilmek", "name": "Bordo Loafer", "price": 380, "c1": Color("6e1f2e"), "c2": Color("e9c46a")},
 	{"id": "lilaplatform", "kind": "platform", "slot": "shoes", "brand": "kece", "name": "Lila Platform", "price": 300, "c1": Color("c3a6ff"), "c2": Color("fbfbf7")},
+	{"id": "plusgunes", "kind": "riviera", "plus": true, "slot": "glasses", "brand": "ilmek", "name": "Plus Güneş", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
+	{"id": "plusmadalyon", "kind": "madalyon", "plus": true, "slot": "necklace", "brand": "ilmek", "name": "Plus Madalyonu", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
+	{"id": "plussaat", "kind": "kare", "plus": true, "slot": "watch", "brand": "ilmek", "name": "Plus Saati", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
+	{"id": "pluskosu", "kind": "altinspor", "plus": true, "slot": "shoes", "brand": "ilmek", "name": "Plus Koşu", "price": 0, "c1": Color("ffc93c"), "c2": Color("ee7e32")},
 ]
+
+## Reklam izleyerek 24 saat denenebilenler ("look:" karakter adıdır).
+const TRY := ["kasket", "kirmizikep", "kalp", "pilot", "madalyon", "pembeinci", "karesiyah", "gulaltin", "mintspor", "kecebot", "look:Lokum", "look:Lavanta"]
 
 const LOOK_PRICE := 500
 

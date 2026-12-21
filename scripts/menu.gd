@@ -8,6 +8,7 @@ const SHOW_SCALE := 1.18   ## vitrindeki karakter boyu
 const CARD_W := 560.0      ## sağdaki parti kartı
 const LEFT_H := 78.0       ## sol sütundaki her kutunun boyu
 const LEFT_GAP := 14.0
+const PASS_H := 66.0       ## üst ortadaki 1 saatlik Plus düğmesi
 const LEFT_W := 236.0      ## sol sütun: can, envanter, Plus
 const SPECIES := {"tavsan": "Tavşan", "ayi": "Ayı", "kedi": "Kedi", "tilki": "Tilki", "kurbaga": "Kurbağa"}
 
@@ -22,6 +23,8 @@ var _species: Label
 var _ui: Control
 var _gem_label: Label
 var _heart_label: Label
+var _top: HBoxContainer
+var _pass_b: Button
 var _heart_time: Label
 var _heart_wait: Control
 var _t := 0.0
@@ -29,6 +32,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	Profile.load_data()
+	Profile.tick_passes()   # süresi dolan denemeler menü kurulmadan kalksın
 	index = Profile.look_index
 	var bg_layer := CanvasLayer.new()
 	bg_layer.layer = -1
@@ -99,6 +103,9 @@ func _place_showcase() -> void:
 	var ins := UI.safe_insets(get_viewport())
 	var x0 := ins.x + 30.0 + LEFT_W + 4.0
 	var x1 := vs.x - ins.z - 30.0 - CARD_W - 4.0
+	# 1 saatlik Plus düğmesi varken kulaklar onun altında kalır
+	var head := ins.y + 4.0 + (PASS_H + 20.0 if is_instance_valid(_pass_b) and _pass_b.visible else 0.0)
+	_place_pass()
 	_plate.custom_minimum_size.x = minf(270.0, x1 - x0 - 180.0)   # oklar kartın altına girmesin
 	var floor_y := vs.y - ins.w - 10.0 - _pick.get_combined_minimum_size().y - 2.0
 	var mid := _rug.position
@@ -110,7 +117,7 @@ func _place_showcase() -> void:
 		_cam.look_at(Vector3(0.0, -0.4, 0))
 		var wide := _cam.unproject_position(Vector3(2.04, -1.85, 0)).x - _cam.unproject_position(Vector3(-2.04, -1.85, 0)).x
 		var high := _cam.unproject_position(front).y - _cam.unproject_position(Vector3(0, 2.0, 0)).y
-		if wide <= x1 - x0 and high <= floor_y - ins.y - 4.0:
+		if wide <= x1 - x0 and high <= floor_y - head:
 			break
 	# Kamerayı kaydırınca resim aynı oranda kayar: bir birimin kaç piksel ettiğini ölç, hedefe götür
 	var at := Vector2(_cam.unproject_position(mid).x, _cam.unproject_position(front).y)
@@ -185,9 +192,11 @@ func _build_ui() -> void:
 		_left_button(root, y, q[0], "", q[1], q[2]).pressed.connect(q[3])
 		y += LEFT_H + LEFT_GAP
 	_gem_ad(root, y)
+	_plus_pass(root)
 
 	# --- Sağ üst: elmas, profil, ayarlar
 	var top := HBoxContainer.new()
+	_top = top
 	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	top.add_theme_constant_override("separation", 14)
@@ -753,6 +762,84 @@ func _offer_gems() -> void:
 	row.add_child(ok)
 
 
+## En üstte, ortada: reklam izle, 1 saat Plus ol (günde 1). Açıkken kalan süreyi gösterir.
+func _plus_pass(root: Control) -> void:
+	var b := UI.button("1 SAATLİĞİNE PLUS OL", UI.ORANGE, Color.WHITE, "Reklam izle", "star", 26)
+	_pass_b = b
+	b.set_meta("pass", true)
+	root.add_child(b)
+	var tl: Label = b.get_meta("title")
+	var sub: Label = tl.get_parent().get_child(1)
+	tl.label_settings = tl.label_settings.duplicate()
+	var show_it := func():
+		var left := Profile.pass_left()
+		var active := left > 0.0 and not Profile.member
+		tl.text = "PLUS AÇIK" if active else "1 SAATLİĞİNE PLUS OL"
+		sub.text = "%d:%02d" % [int(left) / 60, int(left) % 60] if active else ("Reklam izle" if Ads.reward_ready() else "Hazırlanıyor...")
+		var was := b.visible
+		b.visible = active or (Profile.pass_free() and (Ads.reward_ready() or Ads.reward_soon()))
+		b.disabled = not active and not Ads.reward_ready()
+		if was != b.visible:
+			_place_showcase()
+	show_it.call_deferred()
+	var tm := Timer.new()
+	tm.wait_time = 0.5
+	tm.autostart = true
+	b.add_child(tm)
+	tm.timeout.connect(show_it)
+	b.pressed.connect(func():
+		if Profile.pass_left() > 0.0:
+			PlusUI.open(_ui)
+		else:
+			_open_pass())
+
+
+## Düğme, logo ile sağ üstteki kümenin arasındaki boşluğa sığar.
+func _place_pass() -> void:
+	if not is_instance_valid(_pass_b) or not is_instance_valid(_top):
+		return
+	var ins := UI.safe_insets(get_viewport())
+	var wide := get_viewport().get_visible_rect().size.x - ins.x - ins.z - 60.0
+	var x0 := 236.0
+	var x1 := wide - _top.get_combined_minimum_size().x - 12.0
+	var w := minf(340.0, x1 - x0)
+	var tl: Label = _pass_b.get_meta("title")
+	tl.label_settings.font_size = UI.fit_size(Tr.t("1 SAATLİĞİNE PLUS OL"), 24, w - 86.0)
+	_pass_b.custom_minimum_size = Vector2(w, PASS_H)
+	_pass_b.size = _pass_b.custom_minimum_size
+	_pass_b.position = Vector2((x0 + x1 - w) / 2.0, 0)
+
+
+func _open_pass() -> void:
+	var v := UI.modal(_ui, "1 saatliğine Plus ol", UI.ORANGE)
+	var dim: Control = v.get_meta("dim")
+	for s in ["Oyun aralarında reklam çıkmaz.", Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
+			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakter ve parçalar."]:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		h.add_child(Icons.View.new("check", 32, UI.GREEN))
+		h.add_child(UI.label(s, 24, UI.NAVY, false))
+		v.add_child(h)
+	var n := UI.label("Günde 1 kez. Süre bitince kendiliğinden kapanır, ücret alınmaz. Her günkü 50 elmas hediyesi yalnız abonelere gelir.", 19, UI.NAVY.lerp(UI.KNIT, 0.35), false)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size = Vector2(600, 0)
+	v.add_child(n)
+	var ok := UI.button("REKLAM İZLE  ·  1 SAAT PLUS", UI.ORANGE, Color.WHITE, "", "play", 28)
+	ok.pressed.connect(func():
+		ok.disabled = true
+		Ads.reward(func(won: bool):
+			var got := won and Profile.start_pass()
+			if is_instance_valid(dim):
+				dim.queue_free()
+			if not got or not is_inside_tree():
+				return
+			Sfx.play("coin")
+			_show(index)
+			_refresh_hearts()
+			UI.toast(_ui, "1 saat boyunca Plus üyesisin!")))
+	v.add_child(ok)
+
+
 ## Ana sayfadaki bedava elmas: mağazadakiyle aynı günlük hak.
 func _gem_ad(root: Control, y: float) -> void:
 	var gain := Tr.t("+%d elmas") % Ads.FREE_GEMS
@@ -764,9 +851,10 @@ func _gem_ad(root: Control, y: float) -> void:
 	var show_it := func():
 		if watching[0]:
 			return
-		b.visible = Ads.free_left() > 0 and (Ads.reward_ready() or Ads.reward_soon())
+		var done := Ads.free_left() <= 0   # hak bitti: kaybolmaz, yarını söyler
+		b.visible = done or Ads.reward_ready() or Ads.reward_soon()
 		b.disabled = not Ads.free_open()
-		sub.text = gain if Ads.reward_ready() else "Hazırlanıyor..."
+		sub.text = "Yarın yenilenir" if done else (gain if Ads.reward_ready() else "Hazırlanıyor...")
 	show_it.call()
 	var tm := Timer.new()   # reklam bu ekran açıkken de hazır olabilir
 	tm.wait_time = 0.5
@@ -1027,6 +1115,18 @@ func _wardrobe(title: String, accent: Color, tab: String, owned: bool) -> Node:
 		(gems.get_meta("label") as Label).text = str(Profile.diamonds)
 		_show(Profile.look_index if Profile.look_unlocked(Profile.look_index) else index))
 	v.add_child(sh)
+	# Elmas sayısına dokununca doğrudan elmas sekmesi
+	gems.mouse_filter = Control.MOUSE_FILTER_STOP
+	gems.set_meta("to_gems", true)
+	gems.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed \
+				and Rect2(Vector2.ZERO, gems.size).has_point(e.position):
+			Sfx.play("click")
+			if owned:
+				_close_all()
+				_open_shop("gems")
+			else:
+				sh._set_tab("gems"))
 	return sh
 
 
@@ -1617,9 +1717,9 @@ func _open_settings() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
 	foot.add_child(reset)
-	var del := UI.button("Online verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
+	var del := UI.button("Bütün verilerimi sil", Color("f3d4d4"), UI.RED.darkened(0.2), "", "", 20)
 	del.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	del.pressed.connect(_confirm_delete_online)
+	del.pressed.connect(_confirm_delete)
 	foot.add_child(del)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1661,33 +1761,42 @@ func _set_lang(code: String) -> void:
 	_open_settings()
 
 
-## Sunucudaki anonim hesabı ve tüm online verileri kalıcı olarak siler.
-func _confirm_delete_online() -> void:
-	if not Online.enabled():
-		UI.toast(_ui, "Online şu an kapalı, sunucuda silinecek bir verin yok.")
-		return
-	var v := UI.modal(_ui, "Verilerimi sil", UI.RED)
-	var t := UI.label("Sunucudaki anonim hesabın, oyuncu kaydın, kupa sıralaman,\nklan üyeliğin ve oda kayıtların kalıcı olarak silinir.\nCihazdaki ilerlemen (elmaslar, kıyafetler) kalır.", 22, UI.NAVY, false)
+## Her şeyi siler: sunucudaki anonim hesap ve cihazdaki ilerleme. Abonelik Apple'dadır, uygulama silemez.
+func _confirm_delete() -> void:
+	var v := UI.modal(_ui, "Bütün verilerimi sil", UI.RED)
+	var t := UI.label("Bunlar kalıcı olarak silinir ve geri gelmez:\n·  Sunucudaki hesabın, kupa sıralaman, klan üyeliğin ve oda kayıtların\n·  Elmasların (satın aldıkların da), kıyafetlerin ve karakterlerin\n·  Madalyaların, kupaların, oyuncu adın ve ayarların\n\nEmuLabs Plus aboneliğin silinmez: Apple hesabındadır.\nİptal: iPhone Ayarlar > Apple Hesabı > Abonelikler.", 22, UI.NAVY, false)
 	v.add_child(t)
 	var dim: Control = v.get_meta("dim")
 	var ok := UI.button("KALICI OLARAK SİL", UI.RED, Color.WHITE, "", "", 28)
+	var sure := [false]
 	ok.pressed.connect(func():
+		if not sure[0]:   # yanlışlıkla silinmesin: ikinci dokunuş onaylar
+			sure[0] = true
+			(ok.get_meta("title") as Label).text = "EMİN MİSİN? HER ŞEYİ SİL"
+			return
 		ok.disabled = true
 		t.text = "Siliniyor..."
-		var r: Dictionary = await Online.inst.delete_my_data()
+		# Önce sunucu: silinemezse cihazdakine dokunulmaz, oyuncu yeniden deneyebilir
+		var r: Dictionary = await Online.inst.delete_my_data() if Online.enabled() else {"ok": true}
 		if r.ok:
-			Profile.clan = {}
-			Profile.save()
+			Profile.wipe()
+		if not is_inside_tree():
+			return
 		if is_instance_valid(dim):
 			dim.queue_free()
+		if r.ok:
+			Sfx.refresh_music()
+			_ui.get_parent().queue_free()
+			_build_ui()
+			_show(0)
 		_delete_result(r))
 	v.add_child(ok)
 
 
-## Silme sonucu: ne silindi, ne kaldı. Oyuncu TAMAM'a basana kadar ekranda durur.
+## Silme sonucu. Oyuncu TAMAM'a basana kadar ekranda durur.
 func _delete_result(r: Dictionary) -> void:
-	var v := UI.modal(_ui, "Online verilerin silindi" if r.ok else "Silinemedi", UI.GREEN if r.ok else UI.RED)
-	var msg: String = "Sunucudaki hesabın, kupa sıralaman, klan üyeliğin\nve oda kayıtların silindi. Elmasların ve kıyafetlerin duruyor.\nOnline oynarsan yeni bir anonim hesap açılır."
+	var v := UI.modal(_ui, "Verilerin silindi" if r.ok else "Silinemedi", UI.GREEN if r.ok else UI.RED)
+	var msg: String = "Sunucudaki ve bu cihazdaki verilerin silindi.\nOyuna baştan başlıyorsun."
 	if not r.ok:
 		msg = Tr.t("Verilerin silinemedi: %s.\nİnternetini kontrol edip yeniden dene.") % Tr.t(str(r.error))
 	v.add_child(UI.label(msg, 24, UI.NAVY, false))
@@ -1759,6 +1868,10 @@ func _toggle_row(icon: String, text: String, on: bool, cb: Callable) -> Control:
 	return row
 
 
+static func look_plus(i: int) -> bool:
+	return Plush.LOOKS[i].get("plus", false)
+
+
 func _show(i: int) -> void:
 	index = wrapi(i, 0, Plush.LOOKS.size())
 	if _display:
@@ -1776,12 +1889,15 @@ func _show(i: int) -> void:
 		_species.text = SPECIES.get(look.species, "")
 		Profile.look_index = index
 	else:
-		_species.text = Tr.t("Kilitli · Mağazada %d elmas") % Shop.LOOK_PRICE
+		_species.text = "Kilitli · Plus üyelerine özel" if look_plus(index) else Tr.t("Kilitli · Mağazada %d elmas") % Shop.LOOK_PRICE
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	if int(_t) != int(_t - delta):
+		if Profile.tick_passes():   # deneme ya da 1 saatlik Plus bitti
+			Ads.refresh()
+			_show(Profile.look_index)
 		_refresh_hearts()
 	if _display:
 		_display.rotation.y += delta * 0.5

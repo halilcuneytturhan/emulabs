@@ -136,6 +136,8 @@ func _test_iap() -> void:
 	Profile.diamonds = 100
 	Profile.txns = []
 	Profile.plus = false
+	Profile.member = false
+	Profile.pass_until = 0.0
 	iap.buy("emulabs_gems_500")
 	check(not iap.busy, "fiyatı gelmemiş ürün satılıyor")
 	iap._on_response("products", {"result": "success", "products": [{"id": "emulabs_gems_500", "displayPrice": "₺1"}, {"id": "emulabs_plus_weekly", "displayPrice": "₺2"}]})
@@ -172,6 +174,40 @@ func _test_iap() -> void:
 	check(NetMatch.clean_outfit({"hat": "plustac"}) == {}, "üye olmayan Plus tacı takıyor")
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
 	check(not Profile.owns("plustac") and Profile.outfit == {} and Profile.claim_plus("2026-01-03") == 0 and Profile.heart_cap() == 5, "üyelik bitince ayrıcalık kaldı")
+	# Reklamla 1 saatlik Plus: günde 1, günlük elmas yok, süre bitince her şey kapanır
+	var t0 := Time.get_unix_time_from_system()
+	Profile.pass_day = ""
+	check(Profile.start_pass(t0, "2026-01-05") and Profile.plus and not Profile.member and Profile.owns("plussaat"), "1 saatlik Plus açılmadı")
+	check(Profile.claim_plus("2026-01-05") == 0, "1 saatlik Plus günlük elmas verdi")
+	Profile.toggle_equip("plussaat")
+	Profile.look_index = Plush.LOOKS.size() - 1
+	check(Profile.look_unlocked(Profile.look_index) and Plush.LOOKS[Profile.look_index].plus, "Plus karakteri açılmadı")
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
+	check(Profile.plus, "Apple cevabı 1 saatlik Plus'ı kapattı")
+	check(not Profile.tick_passes(t0 + 3599.0) and Profile.tick_passes(t0 + 3601.0), "1 saatlik Plus süresi yanlış")
+	check(not Profile.plus and Profile.outfit == {} and Profile.look_index == 0 and not Profile.start_pass(t0, "2026-01-05"), "1 saatlik Plus bitince ayrıcalık kaldı")
+	# Reklamla 24 saat deneme
+	Profile.owned = []
+	Profile.trials = {}
+	check(not Profile.start_trial("tac") and Profile.start_trial("kasket") and not Profile.start_trial("kasket"), "deneme listesi yanlış")
+	Profile.toggle_equip("kasket")
+	check(Profile.outfit.get("hat", "") == "kasket", "denenen parça giyilmedi")
+	Profile.diamonds = 1000
+	check(Profile.start_trial("kalp") and Profile.buy_item("kalp") and Profile.owned == ["kalp"], "denenen parça satın alınamadı")
+	check(Profile.tick_passes(t0 + Profile.TRIAL_SECS + 60.0) and Profile.outfit == {"glasses": "kalp"}, "süresi dolan deneme üstte kaldı ya da alınan gitti: %s" % [Profile.outfit])
+	for key: String in Shop.TRY:
+		check(not Shop.item(key).is_empty() if not key.begins_with("look:") else Plush.LOOKS.any(func(l): return l.name == key.substr(5)), "deneme listesinde olmayan ürün: " + key)
+	for slot in Shop.SLOTS:
+		check(Shop.of_slot(slot).any(func(x): return x.get("plus", false)), "Plus'a özel parça yok: " + slot)
+	# Bütün verileri silme: cihazdaki her şey gider, abonelik kalır
+	Profile.member = true
+	Profile.plus = true
+	Profile.trophies = 90
+	Profile.medals = {"ip": 0}
+	Profile.wipe()
+	check(Profile.diamonds == 265 and Profile.owned.is_empty() and Profile.outfit.is_empty() and Profile.trophies == 0 and Profile.medals.is_empty() and Profile.member, "veri silme eksik")
+	Profile.member = false
+	Profile.plus = false
 	iap.restore()
 	iap._on_response("appStoreSync", {"result": "success"})
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})

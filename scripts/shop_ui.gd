@@ -23,6 +23,10 @@ var _grid: GridContainer
 var _tabs: HBoxContainer
 var _tab_sc: ScrollContainer
 var _action: Button
+var _try_b: Button        ## reklamla 24 saat dene; denerken satın almaya döner
+var _plus_box: VBoxContainer   ## en altta, Plus üyelerine özel bölüm
+var _plus_grid: GridContainer
+var _poll := 0.0
 var _info: Label
 var _brand_l: Label
 var _sel_id := ""         ## seçili ürün id (karakter sekmesinde "look:<i>")
@@ -81,6 +85,14 @@ func _ready() -> void:
 	_action.custom_minimum_size = Vector2(340, 74)
 	_action.pressed.connect(_on_action)
 	left.add_child(_action)
+	var ai: Control = (_action.get_meta("title") as Label).get_parent().get_parent().get_child(0)
+	ai.replace_by(UI.GemDot.new(40))
+	ai.free()
+	_try_b = UI.button("REKLAM İZLE  ·  24 SAAT", UI.PINK, Color.WHITE, "", "play", 22)
+	_try_b.custom_minimum_size = Vector2(340, 58)
+	_try_b.visible = false
+	_try_b.pressed.connect(_on_try)
+	left.add_child(_try_b)
 	# Sağ: sekmeler + kutu içinde ürünler
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
@@ -95,10 +107,16 @@ func _ready() -> void:
 	_tab_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tab_sc.scroll_deadzone = 12
 	tab_box.add_child(_tab_sc)
+	tab_box.add_child(UI.EdgeFade.new(_tab_sc))
 	tab_box.add_child(UI.MoreHint.new(_tab_sc, true))
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 10)
-	_tab_sc.add_child(_tabs)
+	var tab_pad := MarginContainer.new()   # köşeler ve gölge kutuda kesilmesin
+	for q in [["left", 8], ["right", 8], ["top", 3], ["bottom", 10]]:
+		tab_pad.add_theme_constant_override("margin_" + q[0], q[1])
+	tab_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tab_sc.add_child(tab_pad)
+	tab_pad.add_child(_tabs)
 	var tabs := [["look", "Karakter"], ["hat", "Şapka"], ["glasses", "Gözlük"], ["necklace", "Kolye"],
 			["watch", "Saat"], ["shoes", "Ayakkabı"], ["emote", "Emote"]]
 	# Elmas ve Plus her zaman görünür; satın alma olmayan cihazda nedenini yazar
@@ -136,13 +154,44 @@ func _ready() -> void:
 	for k in ["top", "bottom"]:
 		edge.add_theme_constant_override("margin_" + k, EDGE)
 	sc.add_child(edge)
-	var cc := CenterContainer.new()
-	edge.add_child(cc)
-	cc.add_child(_grid)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	edge.add_child(stack)
+	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(_grid)
+	_plus_box = VBoxContainer.new()
+	_plus_box.add_theme_constant_override("separation", 12)
+	stack.add_child(_plus_box)
+	_plus_box.add_child(_plus_head())
+	_plus_grid = GridContainer.new()
+	_plus_grid.columns = 3
+	_plus_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_plus_grid.add_theme_constant_override("h_separation", 14)
+	_plus_grid.add_theme_constant_override("v_separation", 14)
+	_plus_box.add_child(_plus_grid)
 	_set_tab(tab)
 	if Iap.inst:
 		Iap.inst.changed.connect(_on_store_changed)
 		Iap.inst.refresh()
+
+
+## Plus bölümünün başlığı: turuncu şerit, yıldız.
+func _plus_head() -> Control:
+	var p := PanelContainer.new()
+	var s := UI.box(UI.ORANGE, 20, 0)
+	s.shadow_size = 0
+	s.content_margin_top = 4
+	s.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(Icons.View.new("star", 30, Color.WHITE))
+	h.add_child(UI.label("PLUS ÜYELERİNE ÖZEL", 24, Color.WHITE, false))
+	p.add_child(h)
+	return p
 
 
 ## Fiyatlar geldi, üyelik değişti ya da elmas eklendi.
@@ -156,6 +205,10 @@ func _on_store_changed() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_poll += delta
+	if _poll > 0.5:   # reklam pencere açıkken de hazır olabilir
+		_poll = 0.0
+		_refresh_try()
 	if _pivot:
 		_pivot.rotation.y = PI + sin(_t * 0.7) * 0.6
 		_pivot.position.y = sin(_t * 2.0) * 0.03
@@ -226,7 +279,10 @@ func _reveal_tab(b: Control) -> void:
 		return
 	await get_tree().process_frame
 	if is_instance_valid(b) and is_inside_tree():
-		_tab_sc.ensure_control_visible(b)
+		if b.get_index() == 0:
+			_tab_sc.scroll_horizontal = 0
+		else:
+			_tab_sc.ensure_control_visible(b)
 
 
 func _set_tab(t: String) -> void:
@@ -237,14 +293,18 @@ func _set_tab(t: String) -> void:
 		var st := UI.box(UI.NAVY if on else Color("efe6d6"), 22, 0)
 		st.content_margin_left = 22
 		st.content_margin_right = 22
+		st.shadow_size = 4
+		st.shadow_offset = Vector2(0, 3)
 		for k in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(k, st)
 		b.add_theme_color_override("font_color", Color.WHITE if on else UI.NAVY)
 		b.add_theme_color_override("font_hover_color", Color.WHITE if on else UI.NAVY)
 		if on:
 			_reveal_tab(b)
-	for c in _grid.get_children():
+	for c in _grid.get_children() + _plus_grid.get_children():
 		c.queue_free()
+	_plus_box.visible = not owned and t != "gems"
+	_plus_grid.columns = 4 if t == "emote" else 3
 	if owned:
 		_fill_owned(t)
 		return
@@ -256,12 +316,12 @@ func _set_tab(t: String) -> void:
 			cs.set_content_margin_all(14)
 			tile.add_theme_stylebox_override("panel", cs)
 			tile.add_child(Pixel.rect(Pixel.emote(e), 92))
-			_grid.add_child(tile)
+			(_plus_grid if e == Pixel.PLUS_EMOTE else _grid).add_child(tile)
 		_select("emote")
 		return
 	_grid.columns = 3
 	if t == "gems":
-		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız + hediyeler", "star", UI.ORANGE, "SENİN" if Profile.plus else "İNCELE"))
+		_grid.add_child(_store_card("plus", "EmuLabs Plus", "Reklamsız + hediyeler", "star", UI.ORANGE, "SENİN" if Profile.member else "İNCELE"))
 		_grid.add_child(_store_card("free", Tr.t("%d elmas") % Ads.FREE_GEMS, "Reklam izle", "gem", UI.GREEN, Tr.t("Bugün %d hak") % Ads.free_left()))
 		for id in Iap.GEMS:
 			_grid.add_child(_store_card(id, Tr.t("%d elmas") % Iap.GEMS[id], "Elmas paketi", "gem", UI.SKY, Iap.price(id)))
@@ -270,14 +330,14 @@ func _set_tab(t: String) -> void:
 	if t == "look":
 		for i in Plush.LOOKS.size():
 			if Plush.LOOKS[i].get("locked", false):
-				_grid.add_child(_look_card(i))
+				(_plus_grid if Plush.LOOKS[i].get("plus", false) else _grid).add_child(_look_card(i))
 		_select("look:%d" % _first_locked())
 		return
 	var items := Shop.of_slot(t)
 	if t == "watch":
 		items.sort_custom(func(a, b): return a.price > b.price)
 	for it in items:
-		_grid.add_child(_item_card(it))
+		(_plus_grid if it.get("plus", false) else _grid).add_child(_item_card(it))
 	_select(items[0].id)
 
 
@@ -364,7 +424,8 @@ func _item_card(it: Dictionary) -> Button:
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(rl)
 	b.set_meta("rarity", rar.color)
-	v.add_child(_price_row(-1 if it.get("plus", false) else int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id))
+	v.add_child(_price_row(-1 if it.get("plus", false) else int(it.price), Profile.owns(it.id), Profile.outfit.get(it.slot, "") == it.id, "ÜSTÜNDE", "" if Profile.owned.has(it.id) else it.id))
+	_try_mark(b, it.id, Profile.owns(it.id))
 	b.set_meta("id", it.id)
 	var iid: String = it.id
 	b.pressed.connect(func(): _select(iid))
@@ -402,17 +463,23 @@ func _look_card(i: int) -> Button:
 	var nl := UI.label(l.name, 21, UI.NAVY, false)
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nl)
-	v.add_child(_price_row(Shop.LOOK_PRICE, Profile.look_unlocked(i), Profile.look_index == i, "SEÇİLİ"))
+	var key: String = "look:" + l.name
+	v.add_child(_price_row(-1 if l.get("plus", false) else Shop.LOOK_PRICE, Profile.look_unlocked(i), Profile.look_index == i, "SEÇİLİ", "" if Profile.owned_looks.has(l.name) else key))
+	_try_mark(b, key, Profile.look_unlocked(i))
 	b.set_meta("id", "look:%d" % i)
 	b.pressed.connect(func(): _select("look:%d" % i))
 	return b
 
 
-func _price_row(price: int, have: bool, worn: bool, worn_text := "ÜSTÜNDE") -> Control:
+func _price_row(price: int, have: bool, worn: bool, worn_text := "ÜSTÜNDE", key := "") -> Control:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left := Profile.trial_left(key) if key != "" else 0.0
+	if have and left > 0.0:   # reklamla açıldı: kalan süre
+		h.add_child(UI.label(Tr.t("%d saat kaldı") % int(ceil(left / 3600.0)), 18, UI.PINK.darkened(0.15), false))
+		return h
 	if have:
 		h.add_child(UI.label(worn_text if worn else "SENİN", 18, UI.GREEN.darkened(0.15) if worn else UI.SKY.darkened(0.1), false))
 		return h
@@ -425,9 +492,78 @@ func _price_row(price: int, have: bool, worn: bool, worn_text := "ÜSTÜNDE") ->
 	return h
 
 
+## Reklamla denenebilen kartın köşesindeki küçük oynat işareti.
+func _try_mark(b: Button, key: String, have: bool) -> void:
+	if have or not key in Shop.TRY:
+		return
+	var m := _TryMark.new()
+	m.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	m.offset_left = -46
+	m.offset_top = 30
+	m.offset_right = -12
+	m.offset_bottom = 64
+	b.add_child(m)
+
+
+## Seçili ürünün deneme anahtarı: ürün kimliği ya da "look:<ad>".
+func _key() -> String:
+	if _sel_id.begins_with("look:"):
+		return "look:" + String(Plush.LOOKS[int(_sel_id.substr(5))].name)
+	return _sel_id
+
+
+func _bought_already() -> bool:
+	var key := _key()
+	return Profile.owned_looks.has(key.substr(5)) if key.begins_with("look:") else Profile.owned.has(key)
+
+
+## İkinci düğme: denenmemişse reklamla 24 saat aç, denerken kalıcı satın al.
+func _refresh_try() -> void:
+	var key := _key()
+	if tab == "gems" or not key in Shop.TRY or _bought_already():
+		_try_b.visible = false
+		return
+	var lab: Label = _try_b.get_meta("title")
+	var on := Profile.trial_left(key) > 0.0
+	_try_b.visible = on or Ads.reward_ready()
+	var cost: int = Shop.LOOK_PRICE if key.begins_with("look:") else int(Shop.item(key).price)
+	lab.text = Tr.t("KALICI AL  ·  %d") % cost if on else "REKLAM İZLE  ·  24 SAAT"
+	(lab.get_parent().get_parent().get_child(0) as Control).visible = not on
+
+
+func _on_try() -> void:
+	var key := _key()
+	if Profile.trial_left(key) > 0.0:
+		_purchase()
+		return
+	_try_b.disabled = true
+	Ads.reward(func(won: bool):
+		var got := won and Profile.start_trial(key)
+		if got:
+			if key.begins_with("look:"):
+				for i in Plush.LOOKS.size():
+					if Plush.LOOKS[i].name == key.substr(5):
+						Profile.look_index = i
+			else:
+				Profile.outfit[Shop.item(key).slot] = key
+			Profile.save()
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
+		_try_b.disabled = false
+		if not got:
+			return
+		look_index = Profile.look_index
+		Sfx.play("coin")
+		UI.toast(_host_ui(), "24 saat boyunca senin!")
+		var keep := _sel_id
+		_set_tab(tab)
+		_select(keep)
+		changed.emit())
+
+
 func _select(id: String) -> void:
 	_sel_id = id
-	for c in _grid.get_children():
+	for c in _grid.get_children() + _plus_grid.get_children():
 		if c.has_meta("id"):
 			var st: StyleBoxFlat = (c as Button).get_theme_stylebox("normal").duplicate()
 			var rc: Color = c.get_meta("rarity", Color("e8dcc6"))
@@ -448,6 +584,7 @@ func _select(id: String) -> void:
 
 
 func _refresh_action() -> void:
+	_refresh_try()
 	var col := UI.GREEN
 	var txt := ""
 	_action.disabled = false
@@ -492,6 +629,10 @@ func _refresh_action() -> void:
 		elif Profile.look_unlocked(i):
 			txt = "SEÇ"
 			col = UI.SKY
+		elif Plush.LOOKS[i].get("plus", false):
+			_info.text = "Bu parça yalnız EmuLabs Plus üyelerinin."
+			txt = "PLUS'I İNCELE"
+			col = UI.ORANGE
 		else:
 			txt = Tr.t("AL  ·  %d") % Shop.LOOK_PRICE
 	else:
@@ -504,7 +645,7 @@ func _refresh_action() -> void:
 			txt = "ÇIKAR" if worn else "GİY"
 			col = UI.PINK if worn else UI.SKY
 		elif it.get("plus", false):
-			_info.text = "Bu taç yalnız EmuLabs Plus üyelerinin."
+			_info.text = "Bu parça yalnız EmuLabs Plus üyelerinin."
 			txt = "PLUS'I İNCELE"
 			col = UI.ORANGE
 		else:
@@ -553,29 +694,44 @@ func _on_action() -> void:
 	if Shop.item(_sel_id).get("plus", false) and not Profile.owns(_sel_id):
 		PlusUI.open(_host_ui())
 		return
+	if _sel_id.begins_with("look:"):
+		var pi := int(_sel_id.substr(5))
+		if Plush.LOOKS[pi].get("plus", false) and not Profile.look_unlocked(pi):
+			PlusUI.open(_host_ui())
+			return
+	if _sel_id.begins_with("look:") and Profile.look_unlocked(int(_sel_id.substr(5))):
+		var i := int(_sel_id.substr(5))
+		Profile.look_index = i
+		look_index = i
+		Profile.save()
+		Sfx.play("coin")
+		UI.toast(_host_ui(), Tr.t("%s seçildi!") % Plush.LOOKS[i].name)
+	elif _sel_id != "emote" and not _sel_id.begins_with("look:") and Profile.owns(_sel_id):
+		Profile.toggle_equip(_sel_id)
+		Sfx.play("click")
+	else:
+		_purchase()
+		return
+	var keep := _sel_id
+	_set_tab(tab)
+	_select(keep)
+	changed.emit()
+
+
+## Elmasla kalıcı satın alma (denenen parçada da çalışır).
+func _purchase() -> void:
 	var ok := true
-	var msg := ""
 	var got := ""   # yeni alındı: ortada kart
 	if _sel_id == "emote":
 		ok = Profile.buy_emote_pack()
 		got = "Emote paketi açıldı!"
 	elif _sel_id.begins_with("look:"):
 		var i := int(_sel_id.substr(5))
-		if Profile.look_unlocked(i):
-			Profile.look_index = i
-			look_index = i
-			Profile.save()
-			msg = Tr.t("%s seçildi!") % Plush.LOOKS[i].name
-		else:
-			ok = Profile.buy_look(i)
-			got = Tr.t("%s artık senin!") % Plush.LOOKS[i].name
+		ok = Profile.buy_look(i)
+		got = Tr.t("%s artık senin!") % Plush.LOOKS[i].name
 	else:
-		if Profile.owns(_sel_id):
-			Profile.toggle_equip(_sel_id)
-			Sfx.play("click")
-		else:
-			ok = Profile.buy_item(_sel_id)
-			got = Tr.t("%s artık üstünde!") % Tr.t(Shop.item(_sel_id).name)
+		ok = Profile.buy_item(_sel_id)
+		got = Tr.t("%s artık üstünde!") % Tr.t(Shop.item(_sel_id).name)
 	if not ok:
 		var price := Profile.EMOTE_PACK_PRICE
 		if _sel_id.begins_with("look:"):
@@ -585,16 +741,22 @@ func _on_action() -> void:
 		UI.gem_short(_host_ui(), price, "OYNA VE KAZAN", "play", func(): play_wanted.emit(), "MAĞAZADA KAL", "", func(): changed.emit())
 		Sfx.play("lose", -8.0)
 		return
-	if got != "":
-		Sfx.play("coin")
-		UI.bought(_host_ui(), got)
-	elif msg != "":
-		Sfx.play("coin")
-		UI.toast(_host_ui(), msg)
+	Sfx.play("coin")
+	UI.bought(_host_ui(), got)
 	var keep := _sel_id
 	_set_tab(tab)
 	_select(keep)
 	changed.emit()
+
+
+## Pembe yuvarlak içinde oynat üçgeni.
+class _TryMark extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(size / 2.0, size.x / 2.0, UI.PINK, true, -1.0, true)
+		Icons.draw(self, "play", size / 2.0, size.x * 0.62, Color.WHITE)
 
 
 ## Ürün ikonu: ItemArt çizimini karta ya da altın çerçeveli kadrana yerleştirir.

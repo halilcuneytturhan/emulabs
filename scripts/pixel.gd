@@ -31,6 +31,24 @@ const FACE := [
 
 ## Emote paketi: isim -> {face: yüz üstüne bindirme (boşluk = değiştirme) veya art: tam görsel}
 const EMOTES := {
+	"plus": {"label": "Plus", "art": [
+		"................",
+		".......kk.......",
+		"......kyyk......",
+		".kk...kyyk...kk.",
+		"kyyk.kyyyyk.kyyk",
+		"kyyykkyyyykkyyyk",
+		"kyyyyyyyyyyyyyyk",
+		"kyyyyyyyyyyyyyyk",
+		"kyyryyybbyyyryyk",
+		"kyyryyybbyyyryyk",
+		"kyyyyyyyyyyyyyyk",
+		"kooooooooooooook",
+		"kooooooooooooook",
+		".kkkkkkkkkkkkkk.",
+		"................",
+		"................",
+	]},
 	"haha": {"label": "Haha", "face": {
 		4: "    k      k    ",
 		5: "   k k    k k   ",
@@ -101,6 +119,9 @@ const EMOTES := {
 		"................",
 	]},
 }
+
+## Yalnız Plus üyelerinin emote'u.
+const PLUS_EMOTE := "plus"
 
 const ICONS := {
 	"gem": [

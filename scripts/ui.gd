@@ -581,6 +581,43 @@ class MoreHint extends Control:
 		Icons.draw(self, "right" if side else "down", c, r * 1.1, Color.WHITE)
 
 
+## Yana kayan şeridin kenarlarını zemine yumuşakça karıştırır: yarım kalan parça kesik durmaz.
+class EdgeFade extends Control:
+	const WIDE := 46.0
+	var sc: ScrollContainer
+	var tint := PAPER
+
+	func _init(p_sc: ScrollContainer) -> void:
+		sc = p_sc
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var bar := sc.get_h_scroll_bar()
+		_side(0.0, WIDE, clampf(bar.value / WIDE, 0.0, 1.0))
+		_side(size.x, size.x - WIDE, clampf((bar.max_value - bar.page - bar.value) / WIDE, 0.0, 1.0))
+
+	func _side(from: float, to: float, k: float) -> void:
+		if k > 0.0:
+			var a := Color(tint, k)
+			var b := Color(tint, 0.0)
+			draw_polygon(PackedVector2Array([Vector2(from, 0), Vector2(to, 0), Vector2(to, size.y), Vector2(from, size.y)]), PackedColorArray([a, b, b, a]))
+
+
+## Renkli düğmenin üstünde de okunan mavi elmas: beyaz yuvarlak içinde.
+class GemDot extends Control:
+	func _init(side: float) -> void:
+		custom_minimum_size = Vector2(side, side)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(size / 2.0, size.x / 2.0, Color.WHITE, true, -1.0, true)
+		Icons.draw(self, "gem", size / 2.0 + Vector2(0, 1), size.x * 0.72, SKY)
+
+
 ## Ekranın altında kısa süreli bilgi balonu.
 static func toast(parent: Node, text: String) -> void:
 	var p := PanelContainer.new()

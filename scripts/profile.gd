@@ -11,6 +11,8 @@ const HEARTS_PLUS := 8      ## Plus üyesinin can sınırı
 const PLUS_DAILY := 50      ## Plus üyesine her gün verilen elmas
 const HEART_SECS := 900.0   ## bir canın dolma süresi (15 dk)
 const HEARTS_PRICE := 50    ## bütün canları elmasla doldurma
+const PASS_SECS := 3600.0    ## reklamla açılan Plus süresi (günde 1 kez)
+const TRIAL_SECS := 86400.0  ## reklamla denenen parçanın süresi
 const DAILY_EARN_CAP := 250 ## oynayarak günde kazanılabilecek tekrar elması (ilk madalyalar hariç)
 
 static var diamonds := 265
@@ -41,7 +43,11 @@ static var _heart_due := false    ## bu oyun için can alındı, madalya gelirse
 static var earned_today := 0      ## bugün oynayarak kazanılan (sınıra sayılan) elmas
 static var earned_day := ""       ## earned_today'in ait olduğu gün (YYYY-MM-DD)
 static var lang := ""             ## "" = cihaz dili, yoksa "tr" / "en" / "es"
-static var plus := false          ## EmuLabs Plus üyesi mi (App Store'dan doğrulanır, bkz. Iap)
+static var plus := false          ## Plus ayrıcalıkları açık mı (üyelik ya da reklamla 1 saat)
+static var member := false        ## EmuLabs Plus abonesi mi (App Store'dan doğrulanır, bkz. Iap)
+static var pass_until := 0.0      ## reklamla açılan 1 saatlik Plus'ın bitişi (unix sn)
+static var pass_day := ""         ## 1 saatlik Plus'ın alındığı son gün
+static var trials := {}           ## reklamla 24 saat açılan parça -> bitiş (unix sn)
 static var txns: Array = []       ## teslim edilen elmas satın alma işlemleri
 static var ad_parties := 0        ## biten parti sayısı (ilk partide geçiş reklamı yok)
 static var free_day := ""         ## mağazadaki bedava elmasın son günü
@@ -80,7 +86,11 @@ static func load_data() -> void:
 	owned_looks = cfg.get_value("p", "owned_looks", owned_looks)
 	medals = cfg.get_value("p", "medals", medals)
 	blocked = cfg.get_value("p", "blocked", blocked)
-	plus = cfg.get_value("p", "plus", plus)
+	member = cfg.get_value("p", "member", cfg.get_value("p", "plus", member))
+	pass_until = float(cfg.get_value("p", "pass_until", pass_until))
+	pass_day = str(cfg.get_value("p", "pass_day", pass_day))
+	trials = cfg.get_value("p", "trials", trials)
+	plus = member or pass_left() > 0.0
 	txns = cfg.get_value("p", "txns", txns)
 	ad_parties = cfg.get_value("p", "ad_parties", ad_parties)
 	free_day = cfg.get_value("p", "free_day", free_day)
@@ -119,7 +129,10 @@ static func save() -> bool:
 	cfg.set_value("p", "medals", medals)
 	cfg.set_value("p", "blocked", blocked)
 	cfg.set_value("p", "lang", lang)
-	cfg.set_value("p", "plus", plus)
+	cfg.set_value("p", "member", member)
+	cfg.set_value("p", "pass_until", pass_until)
+	cfg.set_value("p", "pass_day", pass_day)
+	cfg.set_value("p", "trials", trials)
 	cfg.set_value("p", "txns", txns)
 	cfg.set_value("p", "ad_parties", ad_parties)
 	cfg.set_value("p", "free_day", free_day)
@@ -139,22 +152,115 @@ static func heart_cap() -> int:
 	return HEARTS_PLUS if plus else HEARTS_FREE
 
 
-## Üyelik açıldı ya da bitti. Bitince Plus'a özel parçalar çıkarılır.
+## App Store üyelik durumu değişti.
+static func set_member(on: bool) -> void:
+	member = on
+	set_plus(on or pass_left() > 0.0)
+
+
+## 1 saatlik Plus'tan kalan saniye.
+static func pass_left(now := Time.get_unix_time_from_system()) -> float:
+	var left := pass_until - now
+	return left if left > 0.0 and left <= PASS_SECS else 0.0   # saat geri alınırsa uzamaz
+
+
+static func pass_free(day := Time.get_date_string_from_system()) -> bool:
+	return not plus and pass_day != day
+
+
+## Reklam izlendi: 1 saat Plus. Günlük 50 elmas buna dahil değildir (yalnız abonelere).
+static func start_pass(now := Time.get_unix_time_from_system(), day := Time.get_date_string_from_system()) -> bool:
+	if not pass_free(day):
+		return false
+	pass_day = day
+	pass_until = now + PASS_SECS
+	set_plus(true)
+	return true
+
+
+## Reklamla denenen parçadan kalan saniye. key: ürün kimliği ya da "look:<ad>".
+static func trial_left(key: String, now := Time.get_unix_time_from_system()) -> float:
+	var left: float = float(trials.get(key, 0.0)) - now
+	return left if left > 0.0 and left <= TRIAL_SECS else 0.0
+
+
+static func start_trial(key: String, now := Time.get_unix_time_from_system()) -> bool:
+	if not key in Shop.TRY or trial_left(key, now) > 0.0:
+		return false
+	trials[key] = now + TRIAL_SECS
+	save()
+	return true
+
+
+## Süresi dolan Plus ve denemeleri kapatır, üstünden çıkarır. Bir şey değiştiyse true.
+static func tick_passes(now := Time.get_unix_time_from_system()) -> bool:
+	var changed := false
+	for key in trials.keys():
+		if trial_left(key, now) <= 0.0:
+			trials.erase(key)
+			changed = true
+	if plus and not member and pass_until > 0.0 and pass_left(now) <= 0.0:
+		pass_until = 0.0
+		set_plus(false)
+		changed = true
+	if changed:
+		_drop_locked()
+		save()
+	return changed
+
+
+## Artık oyuncunun olmayan parçaları çıkarır, karakteri değiştirir.
+static func _drop_locked() -> void:
+	for slot in outfit.keys():
+		if not owns(outfit[slot]):
+			outfit.erase(slot)
+	if not look_unlocked(look_index):
+		look_index = 0
+
+
+## Cihazdaki her şeyi siler. Kalanlar: abonelik durumu ve teslim edilmiş işlemler (Apple'a bağlı), dil ve günlük haklar.
+static func wipe() -> void:
+	diamonds = 265
+	emote_pack = false
+	player_name = "Emuci"
+	look_index = 0
+	played = 0
+	wins = 0
+	outfit = {}
+	owned = []
+	owned_looks = []
+	trials = {}
+	trophies = 0
+	clan = {}
+	medals = {}
+	blocked = []
+	sound = true
+	music = true
+	vibrate = true
+	stick_sens = 1.0
+	stick_size = 1.0
+	stick_dead = 0.12
+	stick_float = false
+	bot_level = 1
+	ad_parties = 0
+	hearts = mini(hearts, heart_cap())
+	save()
+
+
+## Plus açıldı ya da bitti. Bitince Plus'a özel parçalar çıkarılır.
 static func set_plus(on: bool) -> void:
 	plus = on
 	if on:
 		hearts = maxi(hearts, HEARTS_PLUS)   # hoş geldin: canlar dolu başlar
 	else:
 		hearts = mini(hearts, HEARTS_FREE)
-		for slot in outfit.keys():
-			if Shop.item(outfit[slot]).get("plus", false):
-				outfit.erase(slot)
+		_drop_locked()
 	save()
 
 
 ## Plus üyesinin günlük elması; bugün verildiyse ya da üye değilse 0.
 static func claim_plus(day := Time.get_date_string_from_system()) -> int:
-	if not plus or plus_day == day:
+	if not member or plus_day == day:
 		return 0
 	plus_day = day
 	add_diamonds(PLUS_DAILY)
@@ -284,7 +390,7 @@ static func buy_emote_pack() -> bool:
 
 
 static func owns(id: String) -> bool:
-	return owned.has(id) or (plus and Shop.item(id).get("plus", false))
+	return owned.has(id) or (plus and Shop.item(id).get("plus", false)) or trial_left(id) > 0.0
 
 
 static func buy_item(id: String) -> bool:
@@ -312,11 +418,12 @@ static func toggle_equip(id: String) -> void:
 
 static func look_unlocked(i: int) -> bool:
 	var l: Dictionary = Plush.LOOKS[i]
-	return not l.get("locked", false) or owned_looks.has(l.name)
+	return not l.get("locked", false) or owned_looks.has(l.name) or (plus and l.get("plus", false)) or trial_left("look:" + l.name) > 0.0
 
 
 static func buy_look(i: int) -> bool:
-	if look_unlocked(i) or diamonds < Shop.LOOK_PRICE:
+	var l: Dictionary = Plush.LOOKS[i]
+	if not l.get("locked", false) or l.get("plus", false) or owned_looks.has(l.name) or diamonds < Shop.LOOK_PRICE:
 		return false
 	diamonds -= Shop.LOOK_PRICE
 	owned_looks.append(Plush.LOOKS[i].name)

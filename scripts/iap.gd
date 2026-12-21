@@ -156,9 +156,9 @@ func _deliver(id: String, txn: String, count: int) -> void:
 ## Geçerli üyelikler (süresi dolanlar listede gelmez; "error" = Apple doğrulamadı).
 func _on_entitlements(list: Array) -> void:
 	var on := list.any(func(t): return String(t.get("productID", "")) in PLUS and not t.has("error") and not t.has("revocationDate"))
-	var was := Profile.plus
+	var was := Profile.member
 	if on != was:
-		Profile.set_plus(on)
+		Profile.set_member(on)
 		Ads.refresh()
 	if on and not was:
 		(bought if _plus_paid else notice).emit("EmuLabs Plus açıldı, iyi oyunlar!")

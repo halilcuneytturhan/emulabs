@@ -639,8 +639,11 @@ func refresh_shop() -> void:
 	_gems.text = str(Profile.diamonds)
 	for c in _shop_box.get_children():
 		c.queue_free()
-	if Profile.emote_pack:
-		for e in ["haha", "kizgin", "kalp", "gg"]:
+	var list: Array = ["haha", "kizgin", "kalp", "gg"] if Profile.emote_pack else []
+	if Profile.plus:
+		list.append(Pixel.PLUS_EMOTE)
+	if not list.is_empty():
+		for e in list:
 			var b := Button.new()
 			var img := Pixel.rect(Pixel.emote(e), 36)
 			img.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -657,7 +660,7 @@ func refresh_shop() -> void:
 			b.focus_mode = Control.FOCUS_NONE
 			b.pressed.connect(func(): emote_pressed.emit(e))
 			_shop_box.add_child(b)
-	else:
+	if not Profile.emote_pack:
 		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, Tr.t("%d elmas") % Profile.EMOTE_PACK_PRICE, "bag", 16)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func(): buy_pressed.emit())

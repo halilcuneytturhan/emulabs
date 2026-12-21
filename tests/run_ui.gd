@@ -1,6 +1,7 @@
 extends SceneTree
 ## Yerleşim testi (pencere açmaz): ikon-yazı hizası, mağaza kartları ve önizleme kadrajı.
 ## godot --headless --path . --script res://tests/run_ui.gd
+## UI_RES=0|1|2 yalnız o ekran boyunu dener (üçü yan yana koşsun diye); verilmezse hepsi.
 
 var fails := 0
 var checks := 0
@@ -46,7 +47,9 @@ func _run() -> void:
 	Iap.inst.connect_store(FakeStore.new())
 	for id in Iap.PLUS + Iap.GEMS.keys():
 		Iap.inst.prices[id] = "₺1.299,99"
-	for res in [Vector2i(1560, 720), Vector2i(1280, 720), Vector2i(1280, 960)]:
+	var sizes := [Vector2i(1560, 720), Vector2i(1280, 720), Vector2i(1280, 960)]
+	var only := OS.get_environment("UI_RES")
+	for res in sizes if only == "" else [sizes[int(only)]]:
 		root.size = res
 		for lang in ["tr", "en", "es"]:
 			Profile.lang = lang
@@ -92,6 +95,7 @@ func _run() -> void:
 			var view: Rect2 = shop._grid.get_parent().get_parent().get_parent().get_global_rect()
 			for k in 6:
 				check(view.grow(0.5).encloses(shop._grid.get_child(k).get_global_rect()), "%s: mağazada %d. ürün tam görünmüyor" % [tag, k + 1])
+			await _shop_extras(m, shop, tag)
 			_preview(shop, tag)
 			var sd: Control = m._ui.get_child(m._ui.get_child_count() - 1)
 			await _plus(m, tag)
@@ -102,6 +106,7 @@ func _run() -> void:
 			await _lobby(tag)
 			await _winner(tag)
 	await _heart_flow()
+	await _delete_flow()
 	_intro_bar()
 	for it in Shop.ITEMS:
 		var C = load("res://scripts/shop_ui.gd")._ItemIcon
@@ -133,7 +138,7 @@ func _intro_bar() -> void:
 ## Her pencere ekrana sığmalı, içindeki yazılar kartından taşmamalı.
 func _modals(m, tag: String) -> void:
 	var vs: Vector2 = m.get_viewport().get_visible_rect().size
-	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts"]:
+	for fn in ["_open_rank", "_open_profile", "_open_picker", "_open_clan", "_open_friends", "_open_modes", "_open_settings", "_open_shop", "_open_inventory", "_open_hearts", "_open_pass", "_confirm_delete"]:
 		Profile.hearts = 0 if fn == "_open_hearts" else Profile.heart_cap()
 		Profile.hearts_at = Time.get_unix_time_from_system()
 		m.call(fn)
@@ -181,6 +186,60 @@ func _modals(m, tag: String) -> void:
 		dim.free()
 
 
+## Plus bölümü, reklamla deneme, elmas düğmesi, "1 saatliğine Plus".
+func _shop_extras(m, shop, tag: String) -> void:
+	var vs := root.get_visible_rect()
+	var old := [Profile.owned, Profile.outfit, Profile.trials, Profile.look_index, Profile.pass_day]
+	Profile.owned = []
+	Profile.outfit = {}
+	Profile.trials = {}
+	Ads.fake = true
+	for t in ["look", "hat", "glasses", "necklace", "watch", "shoes", "emote"]:
+		shop._set_tab(t)
+		await _frames(2)
+		check(shop._plus_box.visible and shop._plus_grid.get_child_count() > 0, "%s: Plus bölümü yok: %s" % [tag, t])
+		check(shop._plus_box.get_global_rect().position.y >= shop._grid.get_global_rect().end.y, "%s: Plus bölümü en altta değil: %s" % [tag, t])
+		_rows(shop, "Plus bölümü " + tag)
+	shop._set_tab("hat")
+	shop._select("kasket")
+	await _frames(3)
+	check(shop._try_b.visible, tag + ": deneme düğmesi yok")
+	check(vs.encloses(shop.get_global_rect()), "%s: iki düğmeli mağaza taşıyor %s" % [tag, shop.get_global_rect()])
+	for b in [shop._try_b, shop._action]:
+		for l in b.find_children("*", "Label", true, false):
+			check(b.get_global_rect().grow_side(SIDE_LEFT, -8).grow_side(SIDE_RIGHT, -8).encloses(l.get_global_rect()), "%s: mağaza düğmesinden yazı taşıyor: %s" % [tag, l.text])
+	shop._try_b.pressed.emit()
+	await _frames(3)
+	check(Profile.outfit.get("hat", "") == "kasket" and Profile.owned.is_empty() and shop._try_b.visible, tag + ": reklamla deneme açılmadı")
+	shop._select("fotr")
+	check(not shop._try_b.visible, tag + ": denenemeyen üründe deneme düğmesi var")
+	var pill: Control = m._ui.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("to_gems"))[0]
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = pill.size / 2.0
+	pill.gui_input.emit(e)
+	check(shop.tab == "gems", tag + ": elmasa dokununca elmas sekmesi açılmadı")
+	# Üst ortadaki düğme: komşularına değmez, yazısı içinde
+	Profile.pass_day = ""
+	await create_timer(0.6).timeout
+	var pb: Button = m._pass_b
+	check(pb.visible, tag + ": 1 saatlik Plus düğmesi yok")
+	check(not pb.get_global_rect().intersects(m._top.get_global_rect()) and pb.get_global_rect().position.x >= 30.0 + 226.0, "%s: Plus düğmesi komşusuna biniyor %s %s" % [tag, pb.get_global_rect(), m._top.get_global_rect()])
+	for l in pb.find_children("*", "Label", true, false):
+		check(pb.get_global_rect().encloses(l.get_global_rect()), "%s: Plus düğmesinden yazı taşıyor: %s %s %s" % [tag, l.text, pb.get_global_rect(), l.get_global_rect()])
+	check(m._cam.unproject_position(Vector3(0, 2.0, 0)).y >= pb.get_global_rect().end.y - 4.0, tag + ": Plus düğmesi kulakların üstünde")
+	_showcase(m, tag + " (Plus düğmeli)")
+	Ads.fake = false
+	Profile.owned = old[0]
+	Profile.outfit = old[1]
+	Profile.trials = old[2]
+	Profile.look_index = old[3]
+	Profile.pass_day = old[4]
+	Profile.save()
+	shop._set_tab("hat")
+	await _frames(3)
+
+
 ## Satın alınca ekranın ortasında küçük kart çıkar (pencereyi kaplamaz); sekmeler büyük ve yana kayar.
 func _bought(m, shop, tag: String) -> void:
 	var vs := root.get_visible_rect()
@@ -211,6 +270,35 @@ func _bought(m, shop, tag: String) -> void:
 
 
 ## Gerçek akış: oyun 1 can alır, can yoksa oyun yerine pencere açılır.
+func _delete_flow() -> void:
+	var m = load("res://scripts/menu.gd").new()
+	root.add_child(m)
+	await _frames(3)
+	var ok_btn := func(text: String):
+		var hit: Array = m._ui.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("title") and b.get_meta("title").text == text)
+		return hit[0] if not hit.is_empty() else null
+	Profile.diamonds = 900
+	Profile.owned = ["fotr"]
+	Profile.outfit = {"hat": "fotr"}
+	m._confirm_delete()
+	var b: Button = ok_btn.call("KALICI OLARAK SİL")
+	b.pressed.emit()
+	check(Profile.diamonds == 900 and Profile.owned == ["fotr"], "tek dokunuş verileri sildi")
+	b.pressed.emit()
+	await _frames(5)
+	check(Profile.diamonds == 265 and Profile.owned.is_empty() and Profile.outfit.is_empty(), "veriler silinmedi")
+	check(ok_btn.call("TAMAM") != null and is_instance_valid(m._pass_b), "silme sonrası ana sayfa kurulmadı")
+	# Günlük elmas hakkı bitince düğme durur, yarını söyler
+	Ads.fake = true
+	for i in Ads.FREE_PER_DAY:
+		Ads.take_free()
+	await create_timer(1.2).timeout
+	var subs: Array = m._ui.find_children("*", "Label", true, false).filter(func(l): return l.text == "Yarın yenilenir" and l.is_visible_in_tree())
+	check(subs.size() == 1, "hak bitince elmas düğmesi kayboldu")
+	Ads.fake = false
+	m.free()
+
+
 func _heart_flow() -> void:
 	var old := [Profile.hearts, Profile.hearts_at]
 	Profile.hearts = 1
@@ -320,7 +408,7 @@ func _privacy(dim: Control, tag: String, vs: Vector2) -> void:
 	check(body.visible, tag + ": gizlilik kartı açılmadı")
 	var r: Rect2 = dim.get_child(0).get_global_rect()
 	check(Rect2(Vector2.ZERO, vs).encloses(r), "%s: gizlilik açılınca ayarlar ekrana sığmıyor %s" % [tag, r])
-	check(dim.find_children("*", "Label", true, false).any(func(l): return l.text == "Online verilerimi sil"), tag + ": veri silme düğmesi yok")
+	check(dim.find_children("*", "Label", true, false).any(func(l): return l.text == "Bütün verilerimi sil"), tag + ": veri silme düğmesi yok")
 
 
 ## Elmas yetmeyince: oyunda durup mağazaya götürür, mağazada oynamaya.

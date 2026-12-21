@@ -21,7 +21,7 @@ static func open(parent: Control) -> void:
 	v.add_child(perks)
 	for s in ["Oyun aralarında reklam çıkmaz.", "Can hediyesi reklam izlemeden gelir.",
 			Tr.t("Her gün %d elmas hediye.") % Profile.PLUS_DAILY, Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
-			"Adın altın yazılır, okun altın olur.", "Yalnız üyelere özel Plus Tacı."]:
+			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakter ve parçalar."]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		h.add_child(Icons.View.new("check", 28, UI.GREEN))
@@ -76,8 +76,8 @@ static func open(parent: Control) -> void:
 			for k in ["normal", "hover", "pressed", "focus", "disabled"]:
 				c[1].add_theme_stylebox_override(k, st)
 			c[2].text = Iap.price(c[0])
-		buy.disabled = Profile.plus or Iap.inst.busy or not Iap.inst.prices.has(sel[0])
-		(buy.get_meta("title") as Label).text = "ÜYELİĞİN ETKİN" if Profile.plus else ("BEKLE..." if Iap.inst.busy else "ABONE OL")
+		buy.disabled = Profile.member or Iap.inst.busy or not Iap.inst.prices.has(sel[0])
+		(buy.get_meta("title") as Label).text = "ÜYELİĞİN ETKİN" if Profile.member else ("BEKLE..." if Iap.inst.busy else "ABONE OL")
 	for c in cards:
 		c[1].pressed.connect(func():
 			sel[0] = c[0]

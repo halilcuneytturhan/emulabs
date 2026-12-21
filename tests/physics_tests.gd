@@ -203,7 +203,7 @@ func _hide() -> void:
 			for f2 in h.hiders.duplicate():
 				h._grab_cd = 0.0
 				var at: Vector3 = h._disguise[f2].position if h._disguise.has(f2) else f2.center()
-				h.seeker.torso.global_position = Vector3(at.x + 0.9, 1.0, at.z)
+				h.seeker.torso.global_position = Vector3(at.x + 0.6, 1.0, at.z)   # elinin tam altında: yanına düşen eşya seçilmesin
 				h._on_action()
 			check(h._caught.size() == 3 and h.phase == MiniGame.Phase.OVER and h.medal == 0, "saklambaç: herkesi bulan avcı kazanmalı (%d)" % h._caught.size())
 		h.queue_free()

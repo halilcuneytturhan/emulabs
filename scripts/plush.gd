@@ -25,6 +25,8 @@ const LOOKS := [
 	{"name": "Nane", "species": "kurbaga", "color": Color(0.55, 0.9, 0.78), "hat": "tac", "hat_color": Color.WHITE, "locked": true},
 	{"name": "Lavanta", "species": "tavsan", "color": Color(0.72, 0.6, 0.92), "hat": "sapka", "hat_color": Color(0.98, 0.85, 0.3), "locked": true},
 	{"name": "Zeytin", "species": "ayi", "color": Color(0.45, 0.5, 0.28), "hat": "sapka", "hat_color": Color(0.17, 0.17, 0.2), "locked": true},
+	# Yalnız Plus üyelerinin
+	{"name": "Yıldız", "species": "tilki", "color": Color(1.0, 0.77, 0.2), "hat": "tac", "hat_color": Color.WHITE, "locked": true, "plus": true},
 ]
 
 
