@@ -220,4 +220,5 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Yalnız yükler. true olursa dış testçi incelemesine de gönderir; o da TestFlight > Test Information bilgilerini ister.
+        submit_to_testflight: false
