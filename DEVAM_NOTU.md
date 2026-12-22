@@ -23,6 +23,11 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Mağaza zenginleşti, çakışmalar düzeltildi (2026-12-22)
+- 20 yeni parça, 7 yeni şekil (92 → 112): kulaklık, çiçek taç (şapka); kar gözlüğü; çiçek kolye; akıllı saat; paten, terlik. 3D modeller yuvarlak parçalarla (kutu yok), mağaza çizimleri item_art.gd'de, EN/ES çevirileri tr.gd'de.
+- Mağaza: aşağı kaydırma oku kartın fiyatını kapatıyordu → sağ alt köşeye, küçük (UI.MoreHint; Oyun Seç'te de). Seçili sekme artık ortalanıyor, sağdaki ok üstüne binmiyor.
+- Saat sekmesi fiyata göre sıralanırken aynı fiyatlı (0) Plus saatleri karışıyordu → katalog sırası korunuyor.
+
 ### Kontroller, dalış, futbol ve peluş yürüyüşü (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - ZIPLA tuşu köşede: saldırı tuşu varsa onun solunda alt hizada, yoksa sağ alt köşede (`hud.gd` `_place_jump`). Emote Paketi küçük tek satır hap.
 - **Dalış (bütün oyunlar):** havadayken tekrar ZIPLA → ileri atılır, karnının üstüne uçar, kollar öne; inince kısa toparlanma (`fighter.gd` `_start_dive`, `can_dive`). Botlar dalmaz; ortak maçta karşı telefonda dalış pozu görünmez (yalnız konum).

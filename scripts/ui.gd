@@ -596,8 +596,9 @@ class MoreHint extends Control:
 
 	func _draw() -> void:
 		var hop := sin(_t * 4.0) * 3.0
-		var r := 22.0
-		var c := Vector2(size.x - r - 2.0 + hop, size.y / 2.0) if side else Vector2(size.x / 2.0, size.y - r - 8.0 + hop)
+		var r := 22.0 if side else 17.0
+		# Aşağı ok sağ alt köşede: kartın ortasındaki fiyatı kapatmaz
+		var c := Vector2(size.x - r - 2.0 + hop, size.y / 2.0) if side else Vector2(size.x - r - 4.0, size.y - r - 6.0 + hop)
 		draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.18), true, -1.0, true)
 		draw_circle(c, r, Color(NAVY, 0.92), true, -1.0, true)
 		Icons.draw(self, "right" if side else "down", c, r * 1.1, Color.WHITE)

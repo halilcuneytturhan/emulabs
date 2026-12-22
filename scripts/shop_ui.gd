@@ -249,7 +249,8 @@ func _reveal_tab(b: Control) -> void:
 		if b.get_index() == 0:
 			_tab_sc.scroll_horizontal = 0
 		else:
-			_tab_sc.ensure_control_visible(b)
+			# Seçili sekme ortalanır: sağdaki ok onun üstüne binmesin
+			_tab_sc.scroll_horizontal = int(b.position.x + 8 + b.size.x / 2.0 - _tab_sc.size.x / 2.0)
 
 
 func _set_tab(t: String) -> void:
@@ -306,7 +307,8 @@ func _set_tab(t: String) -> void:
 		return
 	var items := Shop.of_slot(t).filter(func(x): return not x.has("league") or Profile.owns(x.id))
 	if t == "watch":
-		items.sort_custom(func(a, b): return a.price > b.price)
+		# Aynı fiyatta katalog sırası korunur (sıralama kararlı değil, Plus saatleri karışıyordu)
+		items.sort_custom(func(a, b): return a.price > b.price or (a.price == b.price and Shop.ITEMS.find(a) < Shop.ITEMS.find(b)))
 	# Plus parçaları en sonda
 	items = items.filter(func(x): return not x.get("plus", false)) + items.filter(func(x): return x.get("plus", false))
 	for it in items:

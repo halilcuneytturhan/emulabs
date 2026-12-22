@@ -309,6 +309,22 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 						var a := 0.45 + k * 0.42
 						var ln := 0.3 - k * 0.06
 						add_mesh(parent, capsule(0.04, ln), flat(c2 if k == 1 else Color.WHITE, 0.4), pos + Vector3(side * 0.19, 0.03 + cos(a) * ln * 0.5, 0.06 + sin(a) * ln * 0.5), Vector3(a, 0, -side * 0.2), Vector3(0.6, 1, 1.3))
+		"paten":
+			# Bilekli paten: üstte örgü bot, altta tekerlekler
+			add_mesh(parent, sphere(0.18), wool(c1, 18.0), pos + Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(0.95, 0.7, 1.35))
+			add_mesh(parent, cylinder(0.15, 0.22), wool(c1, 18.0), pos + Vector3(0, 0.18, 0.04))
+			add_mesh(parent, cylinder(0.155, 0.05), wool(c2, 16.0), pos + Vector3(0, 0.29, 0.04))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c2, 0.5), pos + Vector3(0, -0.04, 0), Vector3.ZERO, Vector3(0.3, 0.05, 0.46))
+			var wh := flat(Color(0.98, 0.85, 0.3) if c1.get_luminance() < 0.4 else Color(0.25, 0.25, 0.3), 0.3)
+			for z in [-0.14, 0.14]:
+				for x in [-0.09, 0.09]:
+					add_mesh(parent, cylinder(0.06, 0.05), wh, pos + Vector3(x, -0.11, z), Vector3(0, 0, PI / 2))
+		"terlik":
+			# Yassı oval taban, üstte kalın örgü bant; burun açık
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c2, 0.6), pos + Vector3(0, -0.07, 0), Vector3.ZERO, Vector3(0.32, 0.07, 0.48))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c1, 0.6), pos + Vector3(0, -0.035, 0), Vector3.ZERO, Vector3(0.3, 0.025, 0.45))
+			add_mesh(parent, capsule(0.07, 0.36), wool(c1, 16.0), pos + Vector3(0, 0.0, -0.06), Vector3(0, 0, PI / 2), Vector3(1, 1, 1.6))
+			add_mesh(parent, sphere(0.16), wool(Color(0.97, 0.95, 0.92), 18.0), pos + Vector3(0, -0.01, 0.04), Vector3.ZERO, Vector3(0.85, 0.45, 1.1))
 		"loafer":
 			add_mesh(parent, sphere(0.17), flat(c1, 0.35), pos, Vector3.ZERO, Vector3(0.9, 0.55, 1.45))
 			add_mesh(parent, cylinder(0.5, 1.0), flat(c1.darkened(0.5), 0.6), pos + Vector3(0, -0.07, 0), Vector3.ZERO, Vector3(0.3, 0.05, 0.46))
@@ -397,6 +413,29 @@ static func fashion_hat(root: Node3D, it: Dictionary) -> void:
 				for k in 9:   # yana çıkıp yukarı kıvrılan boynuz
 					var u := k / 8.0
 					add_mesh(root, sphere(0.15 * (1.0 - u * 0.75)), flat(c2, 0.4), Vector3(side * (0.55 + 0.36 * sin(u * PI * 0.5)), 0.74 + 0.6 * u * u + 0.05 * u, 0))
+		"kulaklik":
+			# Başın üstünden geçen yay ve yanlarda yastıklı kulaklar
+			for k in 29:   # sık diz: düz bir yay gibi görünsün
+				var a := -PI / 2 + PI * k / 28.0
+				add_mesh(root, sphere(0.07), shiny(c1) if it.id == "altinkulaklik" else flat(c1, 0.4), Vector3(sin(a) * 0.68, 0.3 + cos(a) * 0.62, 0.05))
+			for side in [-1.0, 1.0]:
+				add_mesh(root, cylinder(0.24, 0.16), flat(c1, 0.4), Vector3(side * 0.66, 0.24, 0.02), Vector3(0, 0, PI / 2))
+				add_mesh(root, cylinder(0.19, 0.06), wool(c2, 14.0), Vector3(side * 0.58, 0.24, 0.02), Vector3(0, 0, PI / 2))
+				add_mesh(root, sphere(0.06), flat(c2, 0.3), Vector3(side * 0.75, 0.24, 0.02))
+		"cicek":
+			# Örgü sap halkası, üstünde çiçekler
+			var ring := TorusMesh.new()
+			# Başa oturur (havada hale gibi durmasın): halka kafa çevresine sarılır
+			ring.inner_radius = 0.47
+			ring.outer_radius = 0.55
+			add_mesh(root, ring, wool(Color("4caf6a"), 16.0), Vector3(0, 0.55, 0), Vector3(0.05, 0, 0))
+			for k in 9:
+				var a := TAU * k / 9.0
+				var c := Vector3(sin(a) * 0.52, 0.6, cos(a) * 0.52)
+				for q in 5:
+					var b := TAU * q / 5.0
+					add_mesh(root, sphere(0.07), wool(c1, 18.0), c + Vector3(cos(b) * 0.08, 0.02, sin(b) * 0.08), Vector3.ZERO, Vector3(1, 0.6, 1))
+				add_mesh(root, sphere(0.05), flat(c2, 0.4), c + Vector3(0, 0.05, 0))
 		"ponbere":
 			var dome := sphere(0.65)
 			dome.is_hemisphere = true
@@ -419,6 +458,16 @@ static func glasses(root: Node3D, it: Dictionary) -> void:
 	lens.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lens.roughness = 0.1
 	lens.metallic = 0.3
+	if gk == "kayak":   # kar gözlüğü: geniş bant, tek parça yuvarlak cam
+		add_mesh(root, cylinder(0.615, 0.12), wool(c1, 14.0), Vector3(0, 0.31, 0))
+		add_mesh(root, capsule(0.19, 0.74), flat(c1, 0.4), Vector3(0, 0.31, -0.63), Vector3(0, 0, PI / 2), Vector3(1, 1, 0.45))
+		var gl := flat(c2, 0.08)
+		gl.metallic = 0.6
+		gl.emission_enabled = true
+		gl.emission = c2
+		gl.emission_energy_multiplier = 0.25
+		add_mesh(root, capsule(0.155, 0.66), gl, Vector3(0, 0.31, -0.69), Vector3(0, 0, PI / 2), Vector3(1, 1, 0.3))
+		return
 	if gk == "vizor":   # tek parça parlak cam, başı saran bant
 		var glow := flat(c2, 0.15)
 		glow.emission_enabled = true
@@ -524,6 +573,15 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 				add_mesh(tail, box(Vector3(0.225, 0.045, 0.09)), wool(c2, 14.0), Vector3(0, y, 0))
 			for k in 4:
 				add_mesh(tail, capsule(0.022, 0.1), wool(c2, 14.0), Vector3(-0.08 + k * 0.053, -0.47, 0))
+		"lei":
+			for i in 18:
+				var a := TAU * i / 18.0
+				var c := Vector3(sin(a) * 0.63, 0, cos(a) * 0.63)
+				var col: Color = c1 if i % 3 != 2 else c2
+				for q in 5:
+					var b := TAU * q / 5.0 + a
+					add_mesh(n, sphere(0.06), wool(col, 18.0), c + Vector3(cos(b) * 0.06, sin(b) * 0.06, 0), Vector3.ZERO, Vector3(1, 1, 0.6))
+				add_mesh(n, sphere(0.035), flat(Color("ffe27a") if col != c2 else Color.WHITE, 0.4), c)
 		"madalyon":
 			var g2 := shiny(c1)
 			var t := TorusMesh.new()
@@ -601,6 +659,20 @@ static func watch(parent: Node3D, pos: Vector3, id: String, side := -1.0) -> voi
 			add_mesh(face, cylinder(0.018, 0.04), shiny(c1), Vector3(0.13, 0, 0), Vector3(0, 0, PI / 2))
 		add_mesh(face, box(Vector3(0.008, 0.01, 0.07)), flat(ink), Vector3(0, 0.045, -0.025))
 		add_mesh(face, box(Vector3(0.05, 0.01, 0.008)), flat(ink), Vector3(0.02, 0.045, 0))
+		return
+	if wk == "akilli":   # yuvarlak köşeli kasa, parlayan ekran
+		add_mesh(face, cylinder(0.5, 1.0), shiny(c1), Vector3.ZERO, Vector3.ZERO, Vector3(0.2, 0.06, 0.23))
+		var scr := flat(Color(0.05, 0.05, 0.08), 0.1)
+		add_mesh(face, cylinder(0.5, 1.0), scr, Vector3(0, 0.004, 0), Vector3.ZERO, Vector3(0.16, 0.065, 0.19))
+		var glow := flat(c2, 0.2)
+		glow.emission_enabled = true
+		glow.emission = c2
+		glow.emission_energy_multiplier = 1.2
+		var hr := TorusMesh.new()
+		hr.inner_radius = 0.035
+		hr.outer_radius = 0.05
+		add_mesh(face, hr, glow, Vector3(0, 0.04, 0))
+		add_mesh(face, cylinder(0.014, 0.04), shiny(c1), Vector3(0.105, 0, -0.03), Vector3(0, 0, PI / 2))
 		return
 	if wk == "kare":
 		add_mesh(face, box(Vector3(0.19, 0.06, 0.21)), shiny(c1), Vector3.ZERO)
