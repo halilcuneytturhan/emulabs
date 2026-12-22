@@ -70,6 +70,7 @@ func _swap(n: Node) -> void:
 
 
 func show_menu() -> void:
+	Sfx.music("menu")
 	var m := MENU.new()
 	m.play_requested.connect(_on_play)
 	_swap(m)
@@ -129,6 +130,7 @@ func _on_finished(won: bool) -> void:
 
 
 func start_game(look_index: int, id: String, autopilot := false, party := false) -> void:
+	Sfx.music("oyun")
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	if MiniGames.DUEL_MODES.has(id):
@@ -160,6 +162,7 @@ const WINNER := preload("res://scripts/winner.gd")
 
 ## Parti sonu: birinci olan peluş kürsüde dans eder.
 func _show_results() -> void:
+	Sfx.music("menu")
 	var wins := _party_results.count(true)
 	var place := 1 if wins >= 2 else (2 if wins == 1 else 3)
 	var me: Dictionary = Plush.player_look(_look)
@@ -323,7 +326,7 @@ func _run_shots() -> void:
 			sh._set_tab(t)
 			await _wait(0.6)
 			await _capture("s_" + t)
-		for pair in [["watch", "gulyastik"], ["hat", "tac"]]:
+		for pair in [["hat", "kulaklik"], ["glasses", "yildizgozluk"], ["shoes", "kirmizibot"]]:
 			sh._set_tab(pair[0])
 			sh._select(pair[1])
 			await _wait(0.6)

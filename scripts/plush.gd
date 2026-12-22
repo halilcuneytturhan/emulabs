@@ -275,6 +275,14 @@ static func fashion_hat(root: Node3D, it: Dictionary) -> void:
 			add_mesh(root, cylinder(0.36, 0.04), flat(c1.darkened(0.1), 0.5), Vector3(0, 0.56, -0.66), Vector3(0.12, 0, 0), Vector3(1.0, 1, 1.25))
 			add_mesh(root, sphere(0.06), flat(c2, 0.5), Vector3(0, 0.98, 0))
 			add_mesh(root, cylinder(0.14, 0.02), flat(c2, 0.5), Vector3(0, 0.78, -0.55), Vector3(PI / 2 - 0.5, 0, 0))
+		"kulaklik":
+			var bandm := flat(c1, 0.4)
+			for k in 15:
+				var ang := PI * k / 14.0
+				add_mesh(root, sphere(0.07), bandm, Vector3(cos(ang) * 0.68, 0.15 + sin(ang) * 0.62, 0))
+			for sx in [-1.0, 1.0]:
+				add_mesh(root, cylinder(0.24, 0.16), flat(c1, 0.4), Vector3(sx * 0.66, 0.15, 0), Vector3(0, 0, PI / 2))
+				add_mesh(root, sphere(0.2), wool(c2, 14.0), Vector3(sx * 0.76, 0.15, 0), Vector3.ZERO, Vector3(0.55, 1, 1))
 		"tac":
 			var g := shiny(c1)
 			add_mesh(root, cylinder(0.42, 0.42, 0.16), g, Vector3(0, 0.66, 0))
@@ -320,6 +328,14 @@ static func glasses(root: Node3D, it: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		var p := Vector3(side * 0.22, 0.31, -0.66)
 		match gk:
+			"yildiz":
+				var sm := SphereMesh.new()
+				sm.radius = 0.06
+				sm.height = 0.12
+				for k in 5:
+					var ang := TAU * k / 5.0
+					add_mesh(root, cone(0.06, 0.14), frame, p + Vector3(sin(ang) * 0.1, cos(ang) * 0.1, 0), Vector3(0, 0, -ang), Vector3(1, 1, 0.4))
+				add_mesh(root, sm, lens, p, Vector3.ZERO, Vector3(1.4, 1.4, 0.4))
 			"kalin":
 				add_mesh(root, box(Vector3(0.32, 0.26, 0.05)), frame, p)
 				add_mesh(root, box(Vector3(0.24, 0.18, 0.02)), lens, p + Vector3(0, 0, -0.03))

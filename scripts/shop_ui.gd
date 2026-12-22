@@ -421,7 +421,12 @@ class _ItemIcon extends Control:
 		var dk := c1.darkened(0.35)
 		match item.slot:
 			"hat":
-				if Shop.kind(item) == "tac":
+				if Shop.kind(item) == "kulaklik":
+					draw_arc(c + Vector2(0, 8), 38, PI, TAU, 24, c1, 9.0, true)
+					for sx in [-1.0, 1.0]:
+						draw_rect(Rect2(c + Vector2(sx * 38 - 11, 0), Vector2(22, 30)), c1)
+						draw_circle(c + Vector2(sx * 38, 15), 11, c2)
+				elif Shop.kind(item) == "tac":
 					draw_colored_polygon(PackedVector2Array([c + Vector2(-44, 24), c + Vector2(44, 24), c + Vector2(48, -24), c + Vector2(24, 0), c + Vector2(0, -32), c + Vector2(-24, 0), c + Vector2(-48, -24)]), c1)
 					draw_circle(c + Vector2(0, 12), 7, c2)
 				elif Shop.kind(item) == "beyzbol":
@@ -444,7 +449,14 @@ class _ItemIcon extends Control:
 			"glasses":
 				for s in [-1.0, 1.0]:
 					var p := c + Vector2(s * 28, 0)
-					if Shop.kind(item) == "kalp":
+					if Shop.kind(item) == "yildiz":
+						var pts := PackedVector2Array()
+						for k in 10:
+							var ang := -PI / 2 + TAU * k / 10.0
+							pts.append(p + Vector2(cos(ang), sin(ang)) * (24.0 if k % 2 == 0 else 11.0))
+						draw_colored_polygon(pts, c1)
+						draw_circle(p, 8, c2)
+					elif Shop.kind(item) == "kalp":
 						draw_circle(p + Vector2(-8, -6), 12, c1)
 						draw_circle(p + Vector2(8, -6), 12, c1)
 						draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(20, -2), p + Vector2(0, 20)]), c1)

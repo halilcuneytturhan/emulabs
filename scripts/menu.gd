@@ -657,8 +657,9 @@ func _open_settings() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	jv.add_child(hint)
-	v.add_child(_toggle_row("sound", "Ses efektleri", Profile.sound, func(on: bool):
+	v.add_child(_toggle_row("sound", "Ses ve müzik", Profile.sound, func(on: bool):
 		Profile.sound = on
+		Sfx.music("menu")
 		Profile.save()
 		Sfx.play("click")))
 	v.add_child(_toggle_row("vibrate", "Titreşim", Profile.vibrate, func(on: bool):

@@ -115,3 +115,35 @@ static func _mix(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32A
 	for i in n:
 		out[i] = (a[i] if i < a.size() else 0.0) + (b[i] if i < b.size() else 0.0)
 	return out
+
+
+## --- Arka plan müziği (assets/music, tools/muzik.py ile üretilir)
+static var _music: AudioStreamPlayer
+static var _track := ""
+
+
+static func music(name: String) -> void:
+	if _players.is_empty():
+		return
+	if _music == null or not is_instance_valid(_music):
+		_music = AudioStreamPlayer.new()
+		_music.process_mode = Node.PROCESS_MODE_ALWAYS
+		_players[0].get_parent().add_child(_music)
+	if not Profile.sound:
+		_music.stop()
+		_track = ""
+		return
+	if name == _track and _music.playing:
+		return
+	_track = name
+	var st: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % name)
+	st.loop = true
+	_music.stream = st
+	_music.volume_db = -14.0 if name == "menu" else -12.0
+	_music.play()
+
+
+static func music_stop() -> void:
+	_track = ""
+	if _music and is_instance_valid(_music):
+		_music.stop()
