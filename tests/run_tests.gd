@@ -311,7 +311,31 @@ func _test_iap() -> void:
 	iap._on_response("purchase", {"result": "success", "productID": "emulabs_plus_weekly", "transactionID": "81"})
 	iap._on_response("transactionCurrentEntitlements", ent)
 	check(Profile.member and not Profile.sub_off, "yeniden satın alınan üyelik açılmadı")
+	iap.start_free()
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(not Profile.member, "deneme build'i Plus ile açıldı")
+	iap.restore()
+	iap._on_response("appStoreSync", {"result": "success"})
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(Profile.member and not iap.busy, "geri yükleme üyeliği açmadı")
+	Iap.testing = false
+	iap.start_free()
+	check(Profile.member, "yayın build'i üyeliği kapattı")
 	Iap.testing = was_testing
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
+	# Açılışta gelen yenileme sessizce açılır; "satın alındı" yalnız oyuncu gerçekten alınca, bir kez çıkar
+	var said := []
+	iap.bought.connect(func(x): said.append(x))
+	iap.notice.connect(func(x): said.append(x))
+	iap._on_response("purchase", {"result": "success", "productID": "emulabs_plus_weekly", "transactionID": "82"})
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(Profile.member and said.is_empty(), "açılışta gelen yenileme satın alma yazısı çıkardı: %s" % [said])
+	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
+	iap.buy("emulabs_plus_weekly")
+	iap._on_response("purchase", {"result": "success", "productID": "emulabs_plus_weekly", "transactionID": "83"})
+	iap._on_response("transactionCurrentEntitlements", ent)
+	iap._on_response("transactionCurrentEntitlements", ent)
+	check(said.size() == 1, "satın alınca yazı bir kez çıkmadı: %s" % [said])
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": []})
 	# Plus ayrıcalıkları: günlük elmas, 8 can, özel taç, altın ad; üyelik bitince gider
 	iap._on_response("transactionCurrentEntitlements", {"result": "success", "transactions": [week]})

@@ -37,6 +37,7 @@ static func boot(host: Node) -> void:
 	inst.name = "Iap"
 	inst.process_mode = Node.PROCESS_MODE_ALWAYS
 	host.add_child(inst)
+	inst.start_free()
 	if Engine.has_singleton("IOSInAppPurchase"):
 		inst.connect_store(Engine.get_singleton("IOSInAppPurchase"))
 
@@ -103,6 +104,13 @@ static func ignoring() -> bool:
 	return testing and Profile.sub_off
 
 
+## Deneme build'i her açılışta Plus'sız başlar; "abone ol" ya da "geri yükle" üyeliği açar.
+func start_free() -> void:
+	if testing:
+		Profile.sub_off = true
+		Profile.set_member(false)
+
+
 func ignore_plus(on: bool) -> void:
 	Profile.sub_off = on
 	Profile.set_member(_has_plus and not ignoring())   # kaydeder
@@ -150,6 +158,7 @@ func restore() -> void:
 		return
 	busy = true
 	_restoring = true
+	Profile.sub_off = false
 	changed.emit()
 	_sk.request("appStoreSync", {})
 
@@ -214,8 +223,8 @@ func _deliver(id: String, txn: String, count: int) -> void:
 				return
 			bought.emit(Tr.t("+%d elmas hesabına eklendi!") % (int(GEMS[id]) * count))
 		elif id in PLUS:
-			_plus_paid = true
-			if _buying_plus:   # bilerek satın aldı; arkadan gelen yenileme yok saymayı bozmaz
+			if _buying_plus:   # bilerek satın aldı; arkadan gelen yenileme kart çıkarmaz, yok saymayı bozmaz
+				_plus_paid = true
 				Profile.sub_off = false
 			_sk.request("transactionCurrentEntitlements", {})
 	_sk.request("finishTransaction", {"transactionID": txn})
@@ -229,9 +238,10 @@ func _on_entitlements(list: Array) -> void:
 	if on != was:
 		Profile.set_member(on)
 		Ads.refresh()
-	if on and not was:
-		(bought if _plus_paid else notice).emit("EmuLabs Plus açıldı, iyi oyunlar!")
+	# Yalnız bu ekrandan alınınca söylenir: açılışta gelen yenileme ya da eski abonelik sessizce açılır
+	if on and _plus_paid:
 		_plus_paid = false
+		bought.emit("EmuLabs Plus açıldı, iyi oyunlar!")
 	elif _restoring:
 		notice.emit("Üyeliğin etkin." if on else "Etkin üyelik bulunamadı.")
 	if _restoring:

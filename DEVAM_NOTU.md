@@ -89,6 +89,8 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
   Abonelik bizim sunucuda değil, Apple'da; "Bütün verilerimi sil" onu silemez (Apple kuralı, kullanıcıya anlatıldı). Deneme build'ine "aboneliği yok say" düğmesi
   önce istenmedi, sonra kullanıcı isteğiyle eklendi (2026-12-22, telefonda HENÜZ denenmedi): Ayarlar, sağ sütunun altı, "Deneme: aboneliği yok say" / "aboneliği geri aç".
   Yalnız `ADMOB_TEST=1` build'inde görünür (`Iap.testing`, ads_config.cfg'deki Google test kimliğinden anlaşılır); yayın build'inde kayıtlı işaret (`Profile.sub_off`) etkisizdir.
+- Deneme build'i (`ADMOB_TEST=1`) artık HER AÇILIŞTA Plus'sız başlar (`Iap.start_free`, kullanıcı isteği 2026-12-22); "Abone ol" ya da "Geri yükle" üyeliği açar. Yayın build'i etkilenmez.
+  Açılıştaki yanlış "Başarıyla satın alındı" düzeltildi: abonelik yenilemesi satın alma sayılıyordu. İnceleme videosu bu deneme build'iyle çekilir, App Store'a `ADMOB_TEST` silinmiş build gider.
 - Kullanıcı main'den (düğmeyi içeren commit push edildikten sonra) `ADMOB_TEST=1` ile tek build alıp deneyecek, sonra `ADMOB_TEST` silinip son build.
 - Yerleşim testi ekran boyuna göre bölünür: `UI_RES=0|1|2` (üçü yan yana koşar).
 
