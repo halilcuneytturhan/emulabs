@@ -173,23 +173,25 @@ func _ready() -> void:
 
 	var limb_mat := Plush.wool(look.color, 12.0)
 	for side in [-1.0, 1.0]:
-		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
+		# Kısa, tombul bacak (fasulye bedenin altından çıkar)
+		var leg := _make_limb(0.15, 0.42, 0.5, limb_mat, Vector3(side * 0.27, -0.85, 0), true)
 		# Ayak düğümü: bacak sallansa da ayakkabı yere paralel kalır
 		var foot := Node3D.new()
-		foot.position = Vector3(0, -0.28, 0)
+		foot.position = Vector3(0, -0.25, 0)
 		leg.add_child(foot)
 		leg.set_meta("foot", foot)
 		Plush.shoe(foot, Vector3(0, -0.05, -0.06), look.get("outfit", {}).get("shoes", ""))
 		leg.set_meta("sole", minf(Plush.low_y(leg), Plush.low_y(foot) + foot.position.y))
 	# Boştaki (sol) kol
-	var larm := _make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
+	# Kısa, kalın, ucu yuvarlak kollar
+	var larm := _make_limb(0.135, 0.44, 0.3, limb_mat, Vector3(-0.6, 0.0, 0), false)
 	var wid: String = look.get("outfit", {}).get("watch", "")
 	if wid != "":
 		Plush.watch(larm, Vector3(0, -0.12, 0), wid, -1.0)
 	if armed:
 		_build_spear(limb_mat)
 	else:
-		_make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(0.62, 0.1, 0), false)
+		_make_limb(0.135, 0.44, 0.3, limb_mat, Vector3(0.6, 0.0, 0), false)
 
 
 func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vector3, is_leg: bool) -> RigidBody3D:
@@ -231,8 +233,8 @@ func _build_spear(arm_mat: Material) -> void:
 	spear_pivot.position = Vector3(0.62, 0.05, -0.05)
 	torso.add_child(spear_pivot)
 	# Kol: omuzdan ele
-	Plush.add_mesh(spear_pivot, Plush.capsule(0.11, 0.5), arm_mat, Vector3(0, 0, -0.18), Vector3(PI / 2, 0, 0))
-	Plush.add_mesh(spear_pivot, Plush.sphere(0.13), arm_mat, Vector3(0, 0, -0.42))
+	Plush.add_mesh(spear_pivot, Plush.capsule(0.135, 0.44), arm_mat, Vector3(0, 0, -0.16), Vector3(PI / 2, 0, 0))
+	Plush.add_mesh(spear_pivot, Plush.sphere(0.145), arm_mat, Vector3(0, 0, -0.36))
 	_spear_vis = Node3D.new()
 	spear_pivot.add_child(_spear_vis)
 	if weapon == "blaster":

@@ -27,6 +27,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - ZIPLA tuşu köşede: saldırı tuşu varsa onun solunda alt hizada, yoksa sağ alt köşede (`hud.gd` `_place_jump`). Emote Paketi küçük tek satır hap.
 - **Dalış (bütün oyunlar):** havadayken tekrar ZIPLA → ileri atılır, karnının üstüne uçar, kollar öne; inince kısa toparlanma (`fighter.gd` `_start_dive`, `can_dive`). Botlar dalmaz; ortak maçta karşı telefonda dalış pozu görünmez (yalnız konum).
 - **Futbol:** şut mesafesi 2,6 → 1,95 (uzaktan vurulmuyor; test 1,7 vurur / 2,6 vurmaz); tekme pozu (`play_kick`), yumak ezilip esner, halka dalgası, iz, ses ve titreşim (`_kick_fx`).
+- **Beden (aynı videodan esinlenildi):** fasulye gövde (alt tarafa dolgun küre, `build_body`), kısa tombul kollar (0,135 x 0,44, uçta ayrı el yok), kısa tombul bacaklar (0,15 x 0,42, bedenin altından), biraz daha iri ayakkabı; vitrin ve mızraklı kol da aynı ölçüde.
 - **Yürüyüş (kullanıcının gönderdiği parti oyunu videosundan esinlenildi, birebir değil):** daha zıplak ve yalpalı, kısa sık adımlar; kollar koşarken yana açılıp geriye savrulur, yayla geç gelip sekerek sallanır (`_spring`).
 
 ### Akıcılık / oyun hissi, bütün oyunlar (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)

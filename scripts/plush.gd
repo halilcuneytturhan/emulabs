@@ -163,8 +163,10 @@ static func build_body(root: Node3D, look: Dictionary) -> Dictionary:
 	var base: Color = look.color
 	var body_mat := own_wool(base)   # vurulunca parlar, paylaşılmaz
 	add_mesh(root, capsule(0.6, 1.7), body_mat)
+	# Fasulye beden: alt taraf hafif dolgun (armut), üst yuvarlak
+	add_mesh(root, sphere(0.64), body_mat, Vector3(0, -0.34, 0.02), Vector3.ZERO, Vector3(1.05, 0.92, 1.0))
 	# Karın
-	add_mesh(root, sphere(0.42), wool(base.lightened(0.3), 14.0), Vector3(0, -0.28, -0.42),
+	add_mesh(root, sphere(0.42), wool(base.lightened(0.3), 14.0), Vector3(0, -0.3, -0.48),
 		Vector3.ZERO, Vector3(1, 1, 0.55))
 	_build_ears(root, look.species, base)
 	var faces := _build_face(root)
@@ -282,7 +284,7 @@ static func _build_hat(root: Node3D, look: Dictionary) -> void:
 static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 	var it := Shop.item(style) if style != "" else {}
 	if it.is_empty():
-		add_mesh(parent, sphere(0.17), wool(Color(0.97, 0.97, 0.95), 18.0), pos, Vector3.ZERO, Vector3(0.9, 0.6, 1.35))
+		add_mesh(parent, sphere(0.19), wool(Color(0.97, 0.97, 0.95), 18.0), pos, Vector3.ZERO, Vector3(0.95, 0.62, 1.3))
 		add_mesh(parent, box(Vector3(0.3, 0.04, 0.44)), flat(Color(0.85, 0.22, 0.22), 0.6), pos + Vector3(0, -0.07, 0))
 		return
 	var c1: Color = it.c1
@@ -646,13 +648,12 @@ static func build_display_limbs(root: Node3D, look: Dictionary) -> void:
 	var mat := wool(look.color, 12.0)
 	var outfit: Dictionary = look.get("outfit", {})
 	for side in [-1.0, 1.0]:
-		add_mesh(root, capsule(0.13, 0.6), mat, Vector3(side * 0.26, -1.0, 0))
-		shoe(root, Vector3(side * 0.26, -1.3, -0.06), outfit.get("shoes", ""))
+		add_mesh(root, capsule(0.15, 0.42), mat, Vector3(side * 0.27, -1.06, 0))
+		shoe(root, Vector3(side * 0.27, -1.3, -0.06), outfit.get("shoes", ""))
 		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.62, 0.1, 0)
+		arm.position = Vector3(side * 0.6, 0.0, 0)
 		arm.rotation.z = side * 0.45
 		root.add_child(arm)
-		add_mesh(arm, capsule(0.11, 0.55), mat, Vector3(0, -0.21, 0))
-		add_mesh(arm, sphere(0.14), mat, Vector3(0, -0.5, 0))
+		add_mesh(arm, capsule(0.135, 0.44), mat, Vector3(0, -0.17, 0))
 		if side < 0.0 and outfit.get("watch", "") != "":
 			watch(arm, Vector3(0, -0.36, 0), outfit.watch, side)
