@@ -109,6 +109,24 @@ def song(bpm, bars, prog, melody, swing=0.0, energy=1.0):
                 th = tq + e8 * beat / 2 + (swing * beat / 2 if e8 else 0)
                 h = hat(seed=b * 8 + q * 2 + e8)
                 place(L, h, th, 0.5 * energy); place(R, h, th, 0.65 * energy)
+        # sekizlik marimba arpeji (hareket katar)
+        if energy >= 0.8:
+            arp = notes[:3] + [notes[1] + 12 if len(notes) > 1 else root + 12]
+            for e8 in range(8):
+                ta = t0 + e8 * beat / 2 + (swing * beat / 2 if e8 % 2 else 0)
+                s = marimba(hz(arp[e8 % 4] + 12), beat * 0.45)
+                place(L, s, ta, 0.06 if e8 % 2 else 0.09); place(R, s, ta, 0.09 if e8 % 2 else 0.06)
+        # ara vuruşlarda (offbeat) bas sıçraması
+        for q in range(4):
+            tb = t0 + q * beat + beat / 2
+            s = pluck(hz(root - 12 + (7 if q % 2 else 0)), beat * 0.35)
+            place(L, s, tb, 0.22 * energy); place(R, s, tb, 0.22 * energy)
+        # her 4. ölçünün sonunda trampet/alkış geçişi
+        if b % 4 == 3:
+            for k in range(4):
+                tf = t0 + 3 * beat + k * beat / 4
+                c = clap(0.12, seed=900 + b * 4 + k)
+                place(L, c, tf, (0.18 + 0.06 * k) * energy); place(R, c, tf, (0.18 + 0.06 * k) * energy)
     # melodi: (bar, beat_ofs, nota, süre_vuruş); None = sus
     for (bar, bo, n, d) in melody:
         if n is None:
@@ -162,7 +180,7 @@ b = [(A, .75), (G, .25), (E, .5), (C, .5), (D, .5), (E, .5), (C, 1),
      (D, .5), (E, .5), (F, .5), (A, .5), (G, .5), (F, .5), (E, .5), (D, .5),
      (G, .5), (A, .5), (B, .5), (C + 12, .5), (D + 12, 1), (None, 1)]
 mel_g += phrase(0, a) + phrase(4, b) + phrase(8, a) + phrase(12, b)
-oyun = song(150, 16, prog_g, mel_g, swing=0.15, energy=1.0)
+oyun = song(168, 16, prog_g, mel_g, swing=0.08, energy=1.15)
 save("oyun_loop", oyun)
 
 # --- MENÜ: daha sakin, sallanan (swing'li)
@@ -176,6 +194,6 @@ m2 = [(C + 12, 1), (A, .5), (F, .5), (G, 1), (E, 1),
       (D, 1), (F, .5), (A, .5), (G, .5), (F, .5), (D, 1),
       (E, .5), (F, .5), (G, .5), (B, .5), (C + 12, 2)]
 mel_m = phrase(0, m1) + phrase(4, m2) + phrase(8, m1) + phrase(12, m2)
-menu = song(116, 16, prog_m, mel_m, swing=0.33, energy=0.7)
+menu = song(132, 16, prog_m, mel_m, swing=0.22, energy=0.9)
 save("menu_loop", menu)
 print("ok")
