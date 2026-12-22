@@ -42,6 +42,7 @@ func _init() -> void:
 	await _feet()
 	await _seen()
 	await _loopholes()
+	await _duel_cam()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -552,3 +553,89 @@ func _loopholes() -> void:
 		n += 1
 	check(b.scores[b._cur()] <= 5, "boling: en yavaş atış %d puan aldı" % b.scores[b._cur()])
 	b.queue_free()
+
+
+## Mızrak kamerası baş döndürmez: sağa sola koşunca, kaçınca az döner, rakip ekranda kalır.
+func _duel_cam() -> void:
+	for c in [["yakında yana", 6.0, Vector2(1, 0)], ["uzakta yana", 16.0, Vector2(1, 0)], ["kaçış", 8.0, Vector2(0.5, -1)], ["sağ-sol", 14.0, Vector2.ZERO]]:
+		var g = load("res://scripts/duel.gd").new()
+		g.player_look = Plush.LOOKS[0]
+		g.enemy_look = Plush.LOOKS[1]
+		root.add_child(g)
+		await _frames(3)
+		g.enemy.torso.global_position = g.player.torso.global_position + Vector3(0, 0, -c[1])
+		g._update_camera(0.0, true)
+		g.phase = g.Phase.FIGHT
+		g._ai[g.enemy].attack = 99.0
+		g._ai[g.enemy].think = 99.0
+		var last: float = g.cam.global_rotation.y
+		var total := 0.0
+		var peak := 0.0
+		var lost := 0
+		for i in 300:
+			g.hud.stick.vector = c[2] if c[2] != Vector2.ZERO else Vector2(1 if (i / 45) % 2 == 0 else -1, 0)
+			await process_frame
+			var d := absf(rad_to_deg(angle_difference(last, g.cam.global_rotation.y)))
+			last = g.cam.global_rotation.y
+			total += d
+			peak = maxf(peak, d * 60.0)
+			var e: Vector3 = g.enemy.center()
+			if g.cam.is_position_behind(e) or not root.get_visible_rect().has_point(g.cam.unproject_position(e)):
+				lost += 1
+		check(total / 5.0 < 30.0 and peak < 70.0, "mızrak %s: kamera çok dönüyor (ortalama %.0f, en çok %.0f derece/sn)" % [c[0], total / 5.0, peak])
+		check(lost < 30, "mızrak %s: rakip %d kare görünmedi" % [c[0], lost])
+		g.free()
+		await _frames(1)
+	# Minder Kralı ve Düğme Avı: aynı kamera kendi hedefini gösterir, oyun boyunca sakin
+	for m in ["minder", "dugme"]:
+		var g = load("res://scripts/duel.gd").new()
+		g.mode = m
+		g.autopilot = true
+		g.player_look = Plush.LOOKS[0]
+		g.enemy_look = Plush.LOOKS[1]
+		root.add_child(g)
+		await _frames(3)
+		g._rng.seed = 5
+		g.phase = g.Phase.FIGHT
+		var last: float = g.cam.global_rotation.y
+		var total := 0.0
+		var peak := 0.0
+		for i in 600:
+			await process_frame
+			if not g.player.alive or not g.enemy.alive:
+				g.player.hp = 3
+				last = g.cam.global_rotation.y
+				continue
+			var d := absf(rad_to_deg(angle_difference(last, g.cam.global_rotation.y)))
+			last = g.cam.global_rotation.y
+			total += d
+			peak = maxf(peak, d * 60.0)
+		check(total / 10.0 < 50.0 and peak < 160.0, "%s: kamera çok dönüyor (ortalama %.0f, en çok %.0f derece/sn)" % [m, total / 10.0, peak])
+		print("  %s kamera: ortalama %.0f, en çok %.0f derece/sn" % [m, total / 10.0, peak])
+		Engine.time_scale = 1.0
+		g.free()
+		await _frames(1)
+	# Araya rampa, blok ya da ağaç girmez (dibine yapışılan blok hariç)
+	var a = load("res://scripts/duel.gd").new()
+	a.player_look = Plush.LOOKS[0]
+	a.enemy_look = Plush.LOOKS[1]
+	root.add_child(a)
+	await _frames(2)
+	a.set_process(false)
+	a.player.torso.freeze = true
+	a.enemy.torso.freeze = true
+	a.enemy.torso.global_position = Vector3(0, 1.2, 0)
+	var props: Array = a.get_node("Arena").find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh and m.get_aabb().size.y > 0.6 and m.get_aabb().size.x < 60.0)
+	var hidden := []
+	for k in 216:   # iç halka, rampaların önü ve kenar
+		var at: Vector3 = Vector3(sin(TAU * k / 72.0), 0, cos(TAU * k / 72.0)) * [10.0, 25.0, 38.5][k / 72]
+		var hit: Dictionary = a.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 12.0, at - Vector3.UP, 1))
+		at = hit.position + Vector3.UP * 1.2
+		a.player.torso.global_position = at
+		a._update_camera(0.0, true)
+		for m in props:
+			if m.get_aabb().intersects_segment(m.to_local(a.cam.global_position), m.to_local(at)):
+				hidden.append(k)
+				break
+	check(hidden.size() <= 2, "mızrak: oyuncu blok ya da rampa arkasında kalıyor %s" % str(hidden))
+	a.free()

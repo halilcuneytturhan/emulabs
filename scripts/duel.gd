@@ -99,7 +99,6 @@ func _ready() -> void:
 		net.got.connect(_net_got)
 		hud.emote_pressed.connect(func(e): net.say("emo", {"e": e}))
 	_reset_round()
-	_update_camera(1.0, true)
 
 
 func is_boss() -> bool:
@@ -260,6 +259,7 @@ func _reset_round() -> void:
 	enemy.enemy = player
 	player.threw.connect(_on_threw)
 	enemy.threw.connect(_on_threw)
+	_update_camera(0.0, true)   # yeni rauntta savrularak değil, kesmeyle geç
 	_ai = {player: _new_ai(), enemy: _new_ai()}
 	if net:
 		enemy.set_puppet(not net.mine(1))
@@ -846,39 +846,76 @@ func _burst(at: Vector3, color: Color, amount: int) -> void:
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
 
-var _cam_pos := Vector3.ZERO   ## etrafa bakma eklenmeden kameranın yeri
+const CAM_FREE := 0.35    ## rakip bu açıdan az kayınca kamera hiç dönmez (radyan)
+const CAM_TURN := 1.0     ## en hızlı dönüş (radyan/sn); rakip görüşten çıkınca CAM_CHASE
+const CAM_CHASE := 1.9
+var _cam_at := Vector3.ZERO   ## kameranın izlediği nokta (oyuncunun yumuşatılmış yeri)
+var _cam_turn := 0.0          ## o anki dönüş hızı
+var _cam_far := 4.0           ## bakılan noktanın uzaklığı
+var _cam_up := 0.0            ## araya rampa ya da blok girince kameranın yükselmesi
+var _cam_goal = null
+var _cam_pop := 0.0           ## patlamaya bakma payı
 
 
+## Kameranın baktığı: rakip; Minder'de uzaktaki minder, Düğme Avı'nda peşindeki düğme.
+func _cam_focus(p: Vector3) -> Vector3:
+	if mode == "minder" and _zone.position.distance_to(p) > 5.0:
+		return _zone.position
+	if mode == "dugme" and not _buttons.is_empty():
+		if not is_instance_valid(_cam_goal) or not _cam_goal in _buttons:   # alınana kadar aynı düğme, yoksa kamera gidip gelir
+			_cam_goal = _buttons[0]
+			for b in _buttons:
+				if b.position.distance_to(p) < _cam_goal.position.distance_to(p):
+					_cam_goal = b
+		return _cam_goal.position
+	return enemy.center()
+
+
+## Kamera hep rakibe doğru bakar, oyuncunun gidişine göre dönmez: sağa sola kaçarken
+## ekran savrulmaz (baş döndürüyordu). Dönüşü yavaş başlar, yavaş biter, hızı sınırlıdır.
 func _update_camera(delta: float, snap: bool) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(enemy):
 		return
 	var p := player.center()
-	var e := enemy.center()
-	var dir := e - p
-	dir.y = 0
-	if dir.length() > 10.0:
-		# Rakip uzaktaysa kamera oyuncunun gittiği yöne bakar
-		var mv := player.torso.linear_velocity * Vector3(1, 0, 1)
-		if mv.length() > 1.0:
-			_cam_dir = _cam_dir.lerp(mv.normalized(), minf(1.0, delta * 1.5)).normalized()
-		dir = _cam_dir
-	elif dir.length() < 0.5:
-		dir = _cam_dir
-	dir = dir.normalized()
-	_cam_dir = dir
-	var side := dir.cross(Vector3.UP)
-	var target := p - dir * 6.0 + Vector3.UP * 4.0 - side * 2.2
-	var k: float = 1.0 if snap else minf(1.0, delta * 3.5)
-	_cam_pos = _cam_pos.lerp(target, k)
-	cam.global_position = p + (_cam_pos - p).rotated(Vector3.UP, hud.look.yaw)
-	var look := (p.lerp(e, 0.6) if p.distance_to(e) < 12.0 else p + dir * 4.0) + Vector3.UP * 0.3
-	if _pop_focus > 0.0 and is_instance_valid(_pop_at_node):
-		_pop_focus -= delta
-		look = look.lerp(_pop_at, 0.8)
-	cam.look_at(p + (look - p).rotated(Vector3.UP, hud.look.yaw), Vector3.UP)
+	var to := (_cam_focus(p) - p) * Vector3(1, 0, 1)
+	var far := clampf(to.length() * 0.6, 3.0, 6.0)
+	if snap:
+		if to.length() > 0.5:
+			_cam_dir = to.normalized()
+		_cam_at = p
+		_cam_turn = 0.0
+		_cam_far = far
+		_cam_pop = 0.0
+	else:
+		var err := _cam_dir.signed_angle_to(to.normalized(), Vector3.UP) if to.length() > 1.5 else 0.0
+		var over := signf(err) * maxf(0.0, absf(err) - CAM_FREE)
+		var top := lerpf(CAM_TURN, CAM_CHASE, smoothstep(0.6, 1.4, absf(err)))
+		_cam_turn = lerpf(_cam_turn, clampf(over * 2.0, -top, top), minf(1.0, delta * 5.0))
+		_cam_dir = _cam_dir.rotated(Vector3.UP, _cam_turn * delta).normalized()
+		_cam_at = _cam_at.lerp(p, minf(1.0, delta * 6.0))
+		_cam_far = lerpf(_cam_far, far, minf(1.0, delta * 2.0))
+	var dir := _cam_dir.rotated(Vector3.UP, hud.look.yaw)
+	var eye := _cam_at - dir * 6.0 + Vector3.UP * 4.0 - dir.cross(Vector3.UP) * 2.2
+	var rise := 5.0 if _blocked(p, eye) else 0.0
+	_cam_up = rise if snap else lerpf(_cam_up, rise, minf(1.0, delta * 3.0))
+	cam.global_position = eye + Vector3.UP * _cam_up
+	var look := _cam_at + dir * _cam_far + Vector3.UP * 0.3
+	var popping := _pop_focus > 0.0 and is_instance_valid(_pop_at_node)
+	_pop_focus -= delta
+	_cam_pop = move_toward(_cam_pop, 0.6 if popping else 0.0, delta * 2.0)
+	if _cam_pop > 0.0:
+		look = look.lerp(_pop_at, _cam_pop)
+	cam.look_at(look, Vector3.UP)
 	if _shake_amt > 0.01:
-		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6
+		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.35
 		_shake_amt = maxf(0.0, _shake_amt - delta * 2.5)
+
+
+## Oyuncuyla kamera arasında rampa ya da blok var mı? (Kenardaki görünmez duvar sayılmaz.)
+func _blocked(from: Vector3, eye: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, eye, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and Vector2(hit.position.x, hit.position.z).length() < Arena.RADIUS - 0.5
 
 
 ## Yün patlaması: peluş tüy, pamuk dolgu ve ip parçalarına ayrılır.

@@ -20,6 +20,11 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Mızrak kamerası (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- Kullanıcı: "sağa sola dönüyorum, kaçıyorum, başım dönüyor". Sebep: rakip 10 m'den uzaktayken kamera oyuncunun gittiği yöne dönüyordu (sağa basınca durmadan dönerdi), 10 m sınırında ve yakın dövüşte bir anda savruluyordu.
+- Yeni kamera (`duel._update_camera`; Minder Kralı ve Düğme Avı da aynı kamerayı kullanır, orada `_cam_focus` minderi ya da peşindeki düğmeyi gösterir) hep rakibe bakar: küçük kaymada hiç dönmez (`CAM_FREE`), hızı sınırlı (`CAM_TURN`, `CAM_CHASE`). Ölçüm: ortalama 62-86 → 0-16 derece/sn; rakip artık hep ekranda.
+- Yeni rauntta kamera kesmeyle geçer, vuruş sarsıntısı azaldı, araya blok ya da rampa girince kamera yükselir (`_blocked`). Test: `physics_tests._duel_cam`.
+
 ### Mağaza: 35 yeni Plus ürünü (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - "PLUS ÜYELERİNE ÖZEL" turuncu başlığı kaldırıldı (kullanıcı istedi). Plus ürünleri artık aynı listenin sonunda durur; kartlarda küçük "PLUS'A ÖZEL" yazar, emote kartlarında yıldızlı PLUS işareti var.
 - Her türe 5 yeni Plus ürünü: 25 parça (`Shop.ITEMS`), 5 karakter (Safir, Yakut, Ametist, Zümrüt, Kristal; `Plush.LOOKS` sonunda, sıra numarası kayıtlı olduğu için araya karakter ekleme), 5 emote (Alev, Kupa, Yıldız Göz, Uyku, Şaşkın; `"plus": true`, liste `Pixel.plus_emotes()`).
