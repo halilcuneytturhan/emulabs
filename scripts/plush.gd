@@ -285,7 +285,7 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 	var it := Shop.item(style) if style != "" else {}
 	if it.is_empty():
 		add_mesh(parent, sphere(0.19), wool(Color(0.97, 0.97, 0.95), 18.0), pos, Vector3.ZERO, Vector3(0.95, 0.62, 1.3))
-		add_mesh(parent, box(Vector3(0.3, 0.04, 0.44)), flat(Color(0.85, 0.22, 0.22), 0.6), pos + Vector3(0, -0.07, 0))
+		add_mesh(parent, cylinder(0.5, 1.0), flat(Color(0.85, 0.22, 0.22), 0.6), pos + Vector3(0, -0.07, 0), Vector3.ZERO, Vector3(0.3, 0.04, 0.44))
 		return
 	var c1: Color = it.c1
 	var c2: Color = it.c2
@@ -294,12 +294,12 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 			add_mesh(parent, sphere(0.18), flat(c1, 0.5), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
 			add_mesh(parent, cylinder(0.15, 0.26), flat(c1, 0.5), pos + Vector3(0, 0.14, 0.03))
 			add_mesh(parent, cylinder(0.16, 0.06), wool(c2, 16.0), pos + Vector3(0, 0.28, 0.03))
-			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(c1.darkened(0.55), 0.7), pos + Vector3(0, -0.08, 0))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c1.darkened(0.55), 0.7), pos + Vector3(0, -0.08, 0), Vector3.ZERO, Vector3(0.32, 0.07, 0.48))
 		"altinspor", "kanat":
 			add_mesh(parent, sphere(0.18), wool(c1, 20.0), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
-			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(Color(0.96, 0.95, 0.9), 0.6), pos + Vector3(0, -0.08, 0))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(Color(0.96, 0.95, 0.9), 0.6), pos + Vector3(0, -0.08, 0), Vector3.ZERO, Vector3(0.32, 0.07, 0.48))
 			var g := shiny(c2)
-			add_mesh(parent, box(Vector3(0.335, 0.03, 0.3)), g, pos + Vector3(0, -0.01, 0.02))
+			add_mesh(parent, cylinder(0.5, 1.0), g, pos + Vector3(0, -0.01, 0.02), Vector3.ZERO, Vector3(0.335, 0.03, 0.3))
 			for z in [-0.12, 0.0]:
 				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, 0.6, 0))
 				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, -0.6, 0))
@@ -311,11 +311,11 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 						add_mesh(parent, capsule(0.04, ln), flat(c2 if k == 1 else Color.WHITE, 0.4), pos + Vector3(side * 0.19, 0.03 + cos(a) * ln * 0.5, 0.06 + sin(a) * ln * 0.5), Vector3(a, 0, -side * 0.2), Vector3(0.6, 1, 1.3))
 		"loafer":
 			add_mesh(parent, sphere(0.17), flat(c1, 0.35), pos, Vector3.ZERO, Vector3(0.9, 0.55, 1.45))
-			add_mesh(parent, box(Vector3(0.3, 0.05, 0.46)), flat(c1.darkened(0.5), 0.6), pos + Vector3(0, -0.07, 0))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c1.darkened(0.5), 0.6), pos + Vector3(0, -0.07, 0), Vector3.ZERO, Vector3(0.3, 0.05, 0.46))
 			add_mesh(parent, box(Vector3(0.16, 0.05, 0.05)), shiny(c2), pos + Vector3(0, 0.07, -0.13))
 		_:
 			add_mesh(parent, sphere(0.17), wool(c1, 18.0), pos + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(0.9, 0.6, 1.35))
-			add_mesh(parent, box(Vector3(0.32, 0.16, 0.46)), flat(c2, 0.6), pos + Vector3(0, -0.07, 0))
+			add_mesh(parent, cylinder(0.5, 1.0), flat(c2, 0.6), pos + Vector3(0, -0.07, 0), Vector3.ZERO, Vector3(0.32, 0.16, 0.46))
 
 
 ## Düğümün altındaki parçaların en alçak noktası (düğümün kendi ekseninde): taban yüksekliği.
