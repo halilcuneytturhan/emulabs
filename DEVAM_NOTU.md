@@ -23,6 +23,11 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Akıcılık / oyun hissi, bütün oyunlar (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- `fighter.gd`: hareket girdisi yumuşatılır (`_mi_s`: bot ve joystick ani yön kırmaz); zıplama tamponu (0,14 sn) ve kenar toleransı (0,12 sn); inişte ve zıplamada yün tozu (`_dust`), koşarken ara ara ayak tozu; yalnız oyuncuda iniş ve zıplama sesi (`Sfx` "land", "hop"; `is_player`).
+- `minigame.gd`: kamera koşulan yöne hafif ileri bakar (`_lead`) ve kare hızından bağımsız yumuşak takip eder; `shake(>=0.3)` çok kısa ağır çekim yapar (`hitstop`, yalnız tek telefonda, ortak maçta kapalı).
+- Denendi: tüm testler, 20 oyunluk smoke ve 4 oyunda ortak maç 0 hata.
+
 ### Yeni oyunlar, izleme ve döndürülebilir vitrin (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - **Elenince oyun bitmiyor:** `MiniGame.spectate(text)` oyuncu elenince küçük bir yazı gösterir, kontrolleri gizler, kamera kalanları izler. Oyun son kişi kalınca ya da süre bitince sonuçlanır (en çok 25 sn izleme). Sökülen Karolar, Dönen Şiş, Yumak Kulesi, İp Atlama ve iki yeni oyunda var. `elapsed()` elenme anını döner (madalya süreleri bozulmasın). Saklambaç, Makasçı Kim? ve Yumak Savaşı'nda oyuncu elenince oyun hâlâ biter (takım/avcı kuralı); sonra bakılabilir. YAPILDI (2026-12-22): Saklambaç (yakalanınca avcıyı izlersin), Makasçı Kim? (söküldükten sonra makasçı sürer) ve Yumak Savaşı (takım arkadaşın sürerse) da izlemeye geçti.
 - **2 yeni oyun (20 oldu), "Hayatta Kal" türünde:** Sıcak Yumak (`game_hot.gd`, `sicakyumak`: fitilli ateşli yumak değerek geçer, sende patlarsa elenirsin) ve Renk Kapma (`game_color.gd`, `renk`: söylenen renk dışındaki karolar düşer, her tur süre kısalır). İkonlar `fire`, `palette`; önizlemeler `assets/previews/`.

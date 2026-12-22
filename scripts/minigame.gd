@@ -82,6 +82,9 @@ func _ready() -> void:
 	hud.set_timer(time_left)
 	hud.set_score(0, 0)
 	_start()
+	var mine := _net_bodies()
+	if not mine.is_empty() and mine[0] is Fighter:
+		mine[0].is_player = true
 	if net:
 		hud.live = true
 		net.got.connect(_net_got)
@@ -164,6 +167,10 @@ func _physics_process(delta: float) -> void:
 			return
 	if _crew_n > 0 and Engine.get_physics_frames() % 10 == 0:
 		_refresh_crew()
+	if Engine.get_physics_frames() % 30 == 0:   # yeniden doğan karakter de "oyuncu" sayılsın
+		var mine := _net_bodies()
+		if not mine.is_empty() and is_instance_valid(mine[0]) and mine[0] is Fighter:
+			mine[0].is_player = true
 	match phase:
 		Phase.INTRO:
 			if net and not _net_go:
@@ -298,14 +305,38 @@ func steer_input() -> float:
 
 func shake(a: float) -> void:
 	_shake_amt = maxf(_shake_amt, a)
+	if a >= 0.3:
+		hitstop(0.05 + a * 0.08)
 
 
 var _cam_pos := Vector3.ZERO   ## etrafa bakma eklenmeden kameranın yeri
+var _lead := Vector3.ZERO
+
+
+## Büyük anlarda (patlama, eleme) çok kısa ağır çekim: vuruş hissedilsin.
+## Ortak maçta zaman akışını bozmamak için yalnız tek telefonda.
+func hitstop(secs := 0.08) -> void:
+	if net != null or Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = 0.15
+	get_tree().create_timer(secs, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 func _update_camera(delta: float, snap: bool) -> void:
 	var t := _camera_target()
-	var k: float = 1.0 if snap else minf(1.0, delta * 3.0)
+	# İleriye bakış: oyuncu koşarken kamera gittiği yöne hafifçe kayar
+	var all0 := _net_bodies()
+	if not all0.is_empty() and is_instance_valid(all0[0]) and all0[0].alive and not spectating:
+		var v: Vector3 = all0[0].torso.linear_velocity * Vector3(1, 0, 1)
+		_lead = _lead.lerp(v.limit_length(8.0) * 0.22, 1.0 - exp(-delta * 2.5))
+	else:
+		_lead = _lead.lerp(Vector3.ZERO, 1.0 - exp(-delta * 2.5))
+	t += _lead
+	var k: float = 1.0 if snap else 1.0 - exp(-delta * 3.2)
 	_cam_pos = _cam_pos.lerp(t + _camera_offset(), k)
 	var look := t + Vector3.UP * 0.5
 	cam.global_position = _cam_pos

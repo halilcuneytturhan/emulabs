@@ -477,8 +477,17 @@ func _physics_process(delta: float) -> void:
 			var f := err * 320.0 - vy * (44.0 if vy < 0.0 else 38.0) + torso.mass * 9.8
 			torso.apply_central_force(Vector3.UP * max(f, 0.0))
 
+	# Girdi yumuşatma: bot ve joystick ani yön kırmaz, hızlanıp yavaşlar
+	var raw := Vector3(move_input.x, 0, move_input.z).limit_length(1.0)
+	_mi_s = _mi_s.lerp(raw, 1.0 - exp(-delta * (16.0 if raw.length() > _mi_s.length() else 10.0)))
+	# İniş: toz ve ses (zıplama tamponu da burada)
+	if grounded and _air_t > 0.28:
+		_land_fx(clampf(_air_t, 0.3, 1.2))
+	_jump_buf = maxf(0.0, _jump_buf - delta)
+	_coyote = 0.12 if grounded else maxf(0.0, _coyote - delta)
+
 	# Rakibe dön
-	var mv := Vector3(move_input.x, 0, move_input.z)
+	var mv := _mi_s
 	if (enemy == null or not armed) and mv.length() > 0.1:
 		face_dir = _turn_toward(face_dir, mv.normalized())
 	elif enemy and attack_time < 0.0:
@@ -510,7 +519,7 @@ func _physics_process(delta: float) -> void:
 	# Hareket (kuvveti gövdenin üstüne uygulayınca yürürken öne yalpalar)
 	var v := torso.linear_velocity
 	var hv := Vector3(v.x, 0, v.z)
-	var mi := Vector3(move_input.x, 0, move_input.z).limit_length(1.0)
+	var mi := _mi_s
 	var desired := mi * MOVE_SPEED * pace
 	stun = maxf(0.0, stun - delta)
 	var acc := (desired - hv) * (9.0 if grounded else 2.0) * (0.06 if stun > 0.0 else 1.0)
@@ -520,14 +529,75 @@ func _physics_process(delta: float) -> void:
 	var moving := grounded and hv.length() > 0.6
 	_move_amt = move_toward(_move_amt, 1.0 if moving else 0.0, delta * 5.0)
 	if moving:
+		var was := sin(_walk)
 		_walk += delta * (7.0 + hv.length() * 1.0)
+		if signf(sin(_walk)) != signf(was) and hv.length() > 3.5 and randf() < 0.35:
+			_dust(0.5, 3)   # koşarken ayaktan küçük toz
 	_air_t = 0.0 if grounded else _air_t + delta
 	_pose_limbs(delta)
 
+	# Zıplama: basılan an kaçmasın (tampon) ve kenardan az önce düşse de zıplasın (coyote)
 	if jump_requested:
 		jump_requested = false
-		if grounded:
-			torso.linear_velocity.y = 7.5
+		_jump_buf = 0.14
+	if _jump_buf > 0.0 and (grounded or _coyote > 0.0) and torso.linear_velocity.y < 3.0:
+		_jump_buf = 0.0
+		_coyote = 0.0
+		torso.linear_velocity.y = 7.5
+		_air_t = 0.01
+		_dust(0.6, 5)
+		if is_player:
+			Sfx.play("hop", -16.0)
+
+
+var _mi_s := Vector3.ZERO   ## yumuşatılmış hareket girdisi
+var _jump_buf := 0.0
+var _coyote := 0.0
+var is_player := false      ## yalnız oyuncunun ayak sesleri çalar (gürültü olmasın)
+
+
+func _land_fx(power: float) -> void:
+	_dust(0.6 + power * 0.5, int(5 + power * 8))
+	if is_player:
+		Sfx.play("land", -18.0 + power * 6.0)
+
+
+## Ayak altında küçük yün tozu bulutu.
+func _dust(size: float, amount: int) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = maxi(2, amount)
+	p.lifetime = 0.45
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 0.8 * size
+	p.initial_velocity_max = 2.2 * size
+	p.gravity = Vector3(0, -2.0, 0)
+	p.damping_min = 3.0
+	p.damping_max = 5.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.6))
+	c.add_point(Vector2(0.3, 1.0))
+	c.add_point(Vector2(1, 0))
+	p.scale_amount_curve = c
+	var m := SphereMesh.new()
+	m.radius = 0.09 * size
+	m.height = 0.18 * size
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.98, 0.95, 0.9)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	p.mesh = m
+	get_parent().add_child(p)
+	p.global_position = torso.global_position - Vector3(0, STAND_HEIGHT - 0.1, 0)
+	p.emitting = true
+	get_tree().create_timer(1.0, false).timeout.connect(p.queue_free)
 
 
 ## Nakavt: uzuvlar menteşeye bağlanıp bez bebek gibi serbest kalır.

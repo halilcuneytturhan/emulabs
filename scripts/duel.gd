@@ -250,6 +250,7 @@ func _reset_round() -> void:
 			f.queue_free()
 	var side := 1.0 if net == null or net.me == 0 else -1.0   # iki telefonda da herkes aynı uçta doğar
 	player = Fighter.new().setup(player_look, Vector3(0, 0, 5.0 * side), Vector3(0, 0, -side))
+	player.is_player = true
 	enemy = Fighter.new().setup(enemy_look, Vector3(0, 0, -5.0 * side), Vector3(0, 0, side))
 	add_child(player)
 	add_child(enemy)
@@ -642,6 +643,7 @@ func _respawn_at(old: Fighter, pos: Vector3) -> void:
 	_ai.erase(old)
 	if old == player:
 		player = f
+		f.is_player = true
 		Fighter.mark_me(f.tag(Tr.t("SEN"), Fighter.ME_COLOR))
 	else:
 		enemy = f

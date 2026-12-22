@@ -124,6 +124,10 @@ static func _make(name: String) -> AudioStreamWAV:
 			s.append_array(tail)
 		"whoosh":
 			s = _noise(0.3, 5.0, 0.3, true)
+		"land":   # yumuşak peluş sesi
+			s = _mix(_noise(0.09, 34.0, 0.35), _tone(95.0, 0.1, -200.0, 26.0))
+		"hop":    # zıplama: kısa, yukarı kayan ses
+			s = _tone(420.0, 0.09, 2600.0, 22.0)
 		_:
 			s = _tone(660.0, 0.08, 0.0, 20.0)
 	var data := PackedByteArray()
