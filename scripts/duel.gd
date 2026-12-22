@@ -987,7 +987,7 @@ func _finish(won: bool) -> void:
 	Profile.record_game(won)
 	Sfx.play("win" if won else "lose")
 	medal = _medal_tier(won)
-	hud.show_hint(Medals.grant(mode, medal))
+	hud.show_hint(Medals.grant(mode, medal, won))
 	if not party:
 		var ht := Profile.settle_heart(medal >= 0)
 		if ht != "":

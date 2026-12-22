@@ -214,7 +214,7 @@ func end_game(won: bool, text := "") -> void:
 	Sfx.buzz(60)
 	hud.show_banner(text if text != "" else ("KAZANDIN!" if won else "KAYBETTİN"), HUD.ACCENT)
 	medal = _medal_tier(won)
-	hud.show_hint(Medals.grant(game_id, medal))
+	hud.show_hint(Medals.grant(game_id, medal, won))
 	if not party:
 		var ht := Profile.settle_heart(medal >= 0)
 		if ht != "":

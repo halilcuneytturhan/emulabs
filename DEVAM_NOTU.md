@@ -148,7 +148,7 @@ Herkes kendi karakterini yollar; oda sahibinin telefonu ("baş") botları, topu,
   Arkadaş odasında "tekrar" aynı kişileri yeni odaya taşır (`Net.hand_over`).
 - Can: online ve arkadaş maçı da 1 can ister (maç başlarken). İki kişilikte kazanan, kalabalıkta ilk iki canını korur; bağlantı koparsa geri gelir.
 - Etrafa bakma: boş ekranı yana sürükle (`HUD.LookPad`), bırakınca döner; karakter yönünü korur.
-- Reklam: ana sayfada elmas düğmesi (mağazayla aynı günlük hak), tek oyun sonunda madalya elmasını 2 katına çıkarma (`hud._offer_double`).
+- Reklam: ana sayfada elmas düğmesi (mağazayla aynı günlük hak), tek oyun sonunda madalya elmasını 2 katına çıkarma (`hud._offer_double`). **2026-12-22'de değişti:** düğme yalnız kazanana çıkar; kaybeden madalya elmasını alır ama reklam teklifi görmez (kullanıcı kararı).
 - Futbolda golden sonra oyunu donduran hata çözüldü: silinen karakter sözlükte anahtar kalınca dolaşma sonsuz döngüye giriyordu.
 - Denendi: 18 oyun 2 ve 4 kişiyle aynı sonuç (`tests/net_tests.gd`); iki ayrı oyun sahte sunucuyla oda kur, katıl, oyna, tekrar.
 - Telefon denemesi için iki telefonda da yeni build olmalı. Bağlanmazsa Supabase Realtime ayarında herkese açık kanal izni açık mı bak.

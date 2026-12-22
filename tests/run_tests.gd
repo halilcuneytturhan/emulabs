@@ -599,7 +599,10 @@ func _test_earn() -> void:
 	var d := Profile.diamonds
 	Medals.grant("boling", 0)
 	check(Profile.diamonds == d + MiniGames.MEDAL_REPEAT[0] and Profile.earned_today == MiniGames.MEDAL_REPEAT[0], "tekrar altın küçük ödül vermedi")
-	Medals.grant("boling", 1)
+	check(Medals.last_reward == MiniGames.MEDAL_REPEAT[0], "kazanana 2 katı reklamı çıkmıyor")
+	d = Profile.diamonds
+	Medals.grant("boling", 1, false)
+	check(Profile.diamonds == d + MiniGames.MEDAL_REPEAT[1] and Medals.last_reward == 0, "kaybedene 2 katı reklamı çıkıyor ya da madalya elması verilmedi")
 	check(Profile.medals["boling"] == 0, "kötü madalya rekoru bozdu")
 	Profile.earned_today = Profile.DAILY_EARN_CAP - 3
 	check(Profile.earn_diamonds(20) == 3 and Profile.earned_today == Profile.DAILY_EARN_CAP, "günlük sınır aşıldı")
