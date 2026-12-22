@@ -23,6 +23,13 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Uzun parkurlar, yeni engeller, kamera, maç öncesi müzik (2026-12-22)
+- Yün Parkuru uzadı (bitiş -112 → -172, süre 180 sn); yeni engeller: yürüyen bant (_belt, geri taşır) ve zıplama minderi (_pad, 6 m boşluğu uçarak geçirir).
+- Yeni parkurlar: Şiş Ormanı (sisormani, game_course_forest.gd) ve Dar Köprüler (kopru, game_course_bridge.gd). İkisi de game_course.gd'den türer (_segs/_gaps/_cps/_narrow/finish_z + _build_course); online altyapı ortak. Oyun sayısı 22.
+- Parkur kamerası: arkadan alçak (0, 6.2, 9), ileriye bakar (MiniGame._camera_look kancası), fov 72. Yel değirmenleri kenara alındı.
+- Müzik: maç öncesi parçası hazir_loop.ogg (çark + tanıtım); oyun parçasına nefesli vuruşlar. tool/make_music.py.
+- AÇIK: bot testinde (60 fps, 180 sn) Yün Parkuru'nda botlar zıplama minderinin boşluğunda zorlandı, Dar Köprüler'de ilk köprüde çok düştüler. Sonra minder güçlendirildi, köprüler 5 m'ye genişledi; bu son hali botla baştan sona denenmedi.
+
 ### Kollar, vitrin, logo, Pasta Yığma (2026-12-22)
 - Kollar gövdenin içinde kayboluyordu: daha uzun (kapsül 0.15 x 0.62), omuz ±0.66'da, ucunda ponpon el. Saat bilekte buna göre.
 - Ana menü vitrini kendi kendine dönmüyor; karakter yüzü bize dönük, ayakları minderin üstünde (DISPLAY_Y), minder de dönmüyor. Parmakla çevrilebiliyor.

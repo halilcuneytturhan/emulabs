@@ -10,6 +10,8 @@ const GAMES := {
 	"ralli": preload("res://scripts/game_race.gd"),
 	"futbol": preload("res://scripts/game_football.gd"),
 	"parkur": preload("res://scripts/game_course.gd"),
+	"sisormani": preload("res://scripts/game_course_forest.gd"),
+	"kopru": preload("res://scripts/game_course_bridge.gd"),
 	"ponpon": preload("res://scripts/game_blaster.gd"),
 	"makasci": preload("res://scripts/game_mystery.gd"),
 	"kule": preload("res://scripts/game_tower.gd"),
@@ -256,7 +258,7 @@ func _rounds() -> int:
 
 
 func _next_party_game() -> void:
-	Sfx.music(true)
+	Sfx.music(true, "hazir")   # çark ve tanıtım: maç öncesi parçası
 	if _match:
 		# Odada tek başına kaldıysan parti orada biter
 		var alone: bool = _party_i > 0 and _match.humans() < 2 and (_room.get("players", []) as Array).size() > 1

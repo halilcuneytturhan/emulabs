@@ -25,7 +25,7 @@ static func init(host: Node) -> void:
 	host.add_child(_music)
 
 
-## Fon müziği (tool/make_music.py ile üretilen döngüler): menüde "menu", oyunda "oyun".
+## Fon müziği (tool/make_music.py ile üretilen döngüler): menüde "menu", çark/tanıtımda "hazir", oyunda "oyun".
 ## Müzik ayarı kapalıysa susar.
 static var _track := "menu"
 static var _streams := {}

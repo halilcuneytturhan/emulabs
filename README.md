@@ -24,7 +24,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 
 ## İçerik
 
-- **20 mini oyun** (`scripts/game_*.gd`, liste ve tanıtım metinleri `scripts/minigames.gd`): Mızrak Savaşı, Sökülen Karolar, Dönen Şiş, Makara Rallisi, Minder Kralı, Düğme Avı, Yumak Futbolu, Yün Parkuru, Ponpon Savaşı, Makasçı Kim?, Yumak Kulesi, Kalkan Kapmaca, Yumak Boling, İp Atlama, Pasta Yığma, Saklambaç, Yumak Savaşı, Hafıza Düğmeleri, Sıcak Yumak, Renk Kapma.
+- **22 mini oyun** (`scripts/game_*.gd`, liste ve tanıtım metinleri `scripts/minigames.gd`): Mızrak Savaşı, Sökülen Karolar, Dönen Şiş, Makara Rallisi, Minder Kralı, Düğme Avı, Yumak Futbolu, Yün Parkuru, Ponpon Savaşı, Makasçı Kim?, Yumak Kulesi, Kalkan Kapmaca, Yumak Boling, İp Atlama, Pasta Yığma, Saklambaç, Yumak Savaşı, Hafıza Düğmeleri, Sıcak Yumak, Renk Kapma.
 - **Parti modu**: dönen oyun çarkı (`roulette.gd`) → tanıtım ekranı (`game_intro.gd`) → oyun; 3 tur; sonunda şampiyon ekranı (`winner.gd`).
 - **Karakter**: `fighter.gd` (gövde fizikli, uzuvlar animasyonlu, nakavtta bez bebek), görünüm `plush.gd`.
 - **Mağaza**: `shop.gd` (katalog, kendi markalarımız), `shop_ui.gd`. Nadirlik: NADİR, EPİK, EFSANE, İKON, MİTİK.

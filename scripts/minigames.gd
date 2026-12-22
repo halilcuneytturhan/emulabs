@@ -23,6 +23,8 @@ const LIST := [
 	{"id": "yumaksavasi", "name": "Yumak Savaşı", "sub": "2'ye 2 yumak atışı", "icon": "wool", "color": Color("a85fd6"), "ready": true},
 	{"id": "hafiza", "name": "Hafıza Düğmeleri", "sub": "Sırayı hatırla, bas", "icon": "memory", "color": Color("3b82c4"), "ready": true},
 	{"id": "sicakyumak", "name": "Sıcak Yumak", "sub": "Ateşli yumağı başkasına ver", "icon": "fire", "color": Color("e8553a"), "ready": true},
+	{"id": "sisormani", "name": "Şiş Ormanı", "sub": "Dört boşluk, hızlı şişler", "icon": "flag", "color": Color("2f9e6a"), "ready": true},
+	{"id": "kopru", "name": "Dar Köprüler", "sub": "Dar köprüden düşme", "icon": "flag", "color": Color("4a7fd6"), "ready": true},
 	{"id": "renk", "name": "Renk Kapma", "sub": "Söylenen renge koş", "icon": "palette", "color": Color("d14fa0"), "ready": true},
 ]
 
@@ -47,6 +49,8 @@ const INTRO := {
 	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
 	"sicakyumak": ["HAYATTA KAL", "Ateşli bir yün yumağı elden ele geçer. Fitili biterken yumak kimdeyse patlar. Birine değerek yumağı ver!", "Yumak sendeyken en yakın rakibe koş!", ["Son kalan ol", "İlk 2'de ol", "3 kez yumağı ver"]],
 	"renk": ["HAYATTA KAL", "Bir renk söylenir. Süre bitince o renkte olmayan karolar düşer. Her turda süre kısalır.", "Rengi duyunca hemen en yakın karoya koş!", ["Son kalan ol", "İlk 2'de ol", "4 tur geç"]],
+	"sisormani": ["PARKUR", "Dönen şişlerle dolu dört boşluklu zor parkur. Şişlerin ritmini yakala, boşluklarda zıpla!", "Şiş yanından geçerken değil, arkasından koş!", ["1. bitir", "İlk 2'de bitir", "Parkuru bitir"]],
+	"kopru": ["PARKUR", "Boşluğun üstünde kenarsız dar köprüler. Kayan bloklar ve sallanan yumaklar seni aşağı iter.", "Blok geçtikten hemen sonra koş!", ["1. bitir", "İlk 2'de bitir", "Parkuru bitir"]],
 	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
 ## Oyun başında ekranda duran "nasıl kazanılır" yazısı: yalnız kazanma koşulu.
@@ -70,6 +74,8 @@ const GOALS := {
 	"yumaksavasi": "Yumak atıp rakip takımı patlat. 3 isabet alan elenir.",
 	"sicakyumak": "Ateşli yumak sende patlamasın: birine değerek ver. Son kalan kazanır.",
 	"renk": "Söylenen renkteki karoya koş, diğerleri düşer. Ayakta kalan son kişi kazanır.",
+	"sisormani": "Şişlerin arasından geç, bitiş kemerine ilk sen ulaş.",
+	"kopru": "Dar köprülerden düşmeden geç, bitiş kemerine ilk sen ulaş.",
 	"hafiza": "Yanan düğmelerin sırasını aklında tut, aynı sırayla bas. Yanlış basan elenir, son kalan kazanır.",
 }
 const MEDAL_REWARD := [60, 40, 25]   ## o oyunda madalya rekoru kırılınca

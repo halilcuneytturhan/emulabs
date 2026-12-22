@@ -44,6 +44,16 @@ def whistle(f, dur):  # ıslık/kazoo benzeri melodi sesi
     return s * e
 
 
+def brass(f, dur):  # parlak nefesli vuruş (stab): testere dalga + yumuşak filtre
+    n = int(dur * SR); t = np.arange(n) / SR
+    ph = 2 * np.pi * f * t
+    s = sum(np.sin(k * ph) / k * (0.85 ** k) for k in range(1, 9))
+    s += 0.5 * sum(np.sin(k * ph * 1.004) / k * (0.85 ** k) for k in range(1, 9))   # hafif koro
+    e = env(n, 0.012, 0.18, 0.35)
+    rel = min(n, int(0.05 * SR)); e[-rel:] *= np.linspace(1, 0, rel)
+    return s * e * 0.5
+
+
 def glock(f, dur):
     n = int(dur * SR); t = np.arange(n) / SR
     return (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.76 * t)) * env(n, 0.001, 0.35)
@@ -82,7 +92,7 @@ def place(buf, s, at, gain):
 CH = {"M": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10]}
 
 
-def song(bpm, bars, prog, melody, swing=0.0, energy=1.0):
+def song(bpm, bars, prog, melody, swing=0.0, energy=1.0, stabs=None):
     beat = 60.0 / bpm
     total = bars * 4 * beat
     L = np.zeros(int(total * SR) + SR); R = np.zeros_like(L)
@@ -127,6 +137,16 @@ def song(bpm, bars, prog, melody, swing=0.0, energy=1.0):
                 tf = t0 + 3 * beat + k * beat / 4
                 c = clap(0.12, seed=900 + b * 4 + k)
                 place(L, c, tf, (0.18 + 0.06 * k) * energy); place(R, c, tf, (0.18 + 0.06 * k) * energy)
+    # nefesli akor vuruşları: her ölçüde verilen vuruşlarda (ör. [0, 1.5, 3])
+    if stabs:
+        for b in range(bars):
+            root, kind = prog[b % len(prog)]
+            notes = [root + i for i in CH[kind]][:3]
+            for sb in stabs[b % len(stabs)]:
+                ts = (b * 4 + sb) * beat
+                for k, nn in enumerate(notes):
+                    st_ = brass(hz(nn), beat * 0.45)
+                    place(L, st_, ts, 0.07); place(R, st_, ts + 0.002 * k, 0.07)
     # melodi: (bar, beat_ofs, nota, süre_vuruş); None = sus
     for (bar, bo, n, d) in melody:
         if n is None:
@@ -180,7 +200,7 @@ b = [(A, .75), (G, .25), (E, .5), (C, .5), (D, .5), (E, .5), (C, 1),
      (D, .5), (E, .5), (F, .5), (A, .5), (G, .5), (F, .5), (E, .5), (D, .5),
      (G, .5), (A, .5), (B, .5), (C + 12, .5), (D + 12, 1), (None, 1)]
 mel_g += phrase(0, a) + phrase(4, b) + phrase(8, a) + phrase(12, b)
-oyun = song(168, 16, prog_g, mel_g, swing=0.08, energy=1.15)
+oyun = song(168, 16, prog_g, mel_g, swing=0.08, energy=1.15, stabs=[[1.5, 3.5], [1.5, 3.5], [1.5, 3.5], [0.5, 1.5, 2.5, 3.5]])
 save("oyun_loop", oyun)
 
 # --- MENÜ: daha sakin, sallanan (swing'li)
@@ -196,4 +216,13 @@ m2 = [(C + 12, 1), (A, .5), (F, .5), (G, 1), (E, 1),
 mel_m = phrase(0, m1) + phrase(4, m2) + phrase(8, m1) + phrase(12, m2)
 menu = song(132, 16, prog_m, mel_m, swing=0.22, energy=0.9)
 save("menu_loop", menu)
+# --- MAÇ ÖNCESİ (çark + tanıtım): heyecan yükselen, nefesli vuruşlu, kısa döngü
+prog_h = [(67, "M"), (64, "m"), (60, "M"), (62, "7")]
+h1 = [(G, .5), (G, .5), (B, .5), (D + 12, 1), (B, .5), (D + 12, 1),
+      (E + 12, .5), (D + 12, .5), (B, .5), (G, .5), (E, 1), (None, 1),
+      (C + 12, .5), (C + 12, .5), (E + 12, .5), (G + 12, 1), (E + 12, .5), (C + 12, 1),
+      (D + 12, .5), (C + 12, .5), (B, .5), (A, .5), (D + 12, 2)]
+mel_h = phrase(0, h1) + phrase(4, h1)
+hazir = song(156, 8, prog_h, mel_h, swing=0.0, energy=1.1, stabs=[[0, 1, 2, 3], [0.5, 1.5, 2.5, 3.5]])
+save("hazir_loop", hazir)
 print("ok")

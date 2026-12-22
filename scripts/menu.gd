@@ -997,7 +997,7 @@ func _refresh_gems() -> void:
 const GAME_KINDS := [
 	["Hepsi", Color("322e4d"), []],
 	["Savaş", Color("ef5a5a"), ["mizrak", "ponpon", "yumaksavasi", "kalkan", "minder"]],
-	["Yarış", Color("3a9be0"), ["ralli", "parkur", "kule", "dugme"]],
+	["Yarış", Color("3a9be0"), ["ralli", "parkur", "sisormani", "kopru", "kule", "dugme"]],
 	["Hayatta Kal", Color("ee7e32"), ["karolar", "sis", "ip", "saklambac", "makasci", "sicakyumak", "renk"]],
 	["Beceri", Color("34c474"), ["futbol", "boling", "pasta", "hafiza"]],
 ]

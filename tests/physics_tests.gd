@@ -220,7 +220,7 @@ func _rush() -> void:
 		if id == "race":
 			g.karts[1].progress = g.LAPS * g._total + 1.0
 		else:
-			g.fighters[1].torso.global_position = Vector3(0, 1.0, g.FINISH_Z - 1.0)
+			g.fighters[1].torso.global_position = Vector3(0, 1.0, g.finish_z - 1.0)
 		await _frames(30)
 		check(g.phase == MiniGame.Phase.PLAY and g.time_left < 10.0 and g.time_left > 9.0, "%s: süre 10 saniyeye inmedi (%.1f)" % [id, g.time_left])
 		check(g.hud._rush.visible and g.hud._rush.text == "10", id + ": geri sayım görünmüyor")

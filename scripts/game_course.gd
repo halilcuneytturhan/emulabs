@@ -5,7 +5,6 @@ extends MiniGame
 
 const KILL_Y := -10.0
 const W := 12.0
-const FINISH_Z := -112.0
 
 var fighters: Array[Fighter] = []
 var _checkpoint := {}   ## Fighter(look name) -> Vector3
@@ -13,8 +12,13 @@ var _ai := {}
 var _bars: Array[Dictionary] = []      ## {node, center, len, speed}
 var _sliders: Array[Dictionary] = []   ## {node, base, amp, speed, size}
 var _pendulums: Array[Dictionary] = [] ## {node, pivot, len, speed, phase}
-var _cps := [0.0, -17.0, -44.0, -70.0, -92.0]
+var _cps := [0.0, -17.0, -44.0, -70.0, -92.0, -116.0, -143.0]
 var _gaps := [Vector2(-14.0, -17.0), Vector2(-66.0, -70.0)]   ## (başlangıç z, bitiş z)
+var finish_z := -172.0
+var _narrow := [Vector2(-58.0, -72.0)]   ## (z başı, z sonu): botlar ortadaki dar yola yönelir
+var _segs := [[6.0, -14.0, 0.0], [-17.0, -44.0, 0.0], [-44.0, -66.0, 0.0], [-70.0, -92.0, 0.0], [-92.0, -116.0, 0.0], [-116.0, -138.0, 0.0], [-143.0, -178.0, 0.0]]
+var _pads: Array[Dictionary] = []    ## zıplama minderi {z1, z2}
+var _belts: Array[Dictionary] = []   ## yürüyen bant {z1, z2, speed, node}
 var _finished: Array = []
 var _t := 0.0
 var _my_rank := 0   ## bitirince sıra (madalya)
@@ -23,40 +27,68 @@ var _my_rank := 0   ## bitirince sıra (madalya)
 func _init() -> void:
 	title = "Yün Parkuru"
 	hint = "Engelleri aş, bitiş kemerine ilk sen var!"
-	time_limit = 120.0
+	time_limit = 180.0
 
 
 func _build_world() -> void:
+	_build_course()
+	_build_common()
+
+
+## Zemin parçaları: [z başı, z sonu, yükseklik]
+func _floor() -> void:
 	var pal := [Color(0.62, 0.82, 1.0), Color(1.0, 0.75, 0.85), Color(0.75, 0.92, 0.7), Color(1.0, 0.88, 0.55)]
-	# Zemin parçaları: [z başı, z sonu, yükseklik]
-	var segs := [[6.0, -14.0, 0.0], [-17.0, -44.0, 0.0], [-44.0, -66.0, 0.0], [-70.0, -92.0, 0.0], [-92.0, -118.0, 0.0]]
-	for i in segs.size():
-		var s: Array = segs[i]
+	for i in _segs.size():
+		var s: Array = _segs[i]
 		var len: float = s[0] - s[1]
-		_platform(Vector3(0, -0.5, (s[0] + s[1]) / 2.0), Vector3(W, 1.0, len), pal[i % pal.size()])
+		var w: float = s[2] if s[2] > 0.0 else W   # 3. değer: genişlik (0 = tam genişlik)
+		_platform(Vector3(0, -0.5, (s[0] + s[1]) / 2.0), Vector3(w, 1.0, len), pal[i % pal.size()])
+
+
+## Engel dizilimi: türeyen parkurlar bunu değiştirir.
+func _build_course() -> void:
+	_floor()
 	# 1) Boşluk -14..-18 (zıpla)
 	# 2) Dönen şişler
-	_bar(Vector3(0, 0, -25), 6.0, 1.3)
-	_bar(Vector3(0, 0, -37), 6.0, -1.6)
-	# 3) Kayan bloklar
-	for i in 3:
-		_slider(Vector3(0, 1.1, -49 - i * 6.5), 3.6, 1.1 + i * 0.35, Vector3(3.2, 2.2, 2.0), float(i) * 1.7)
-	# 4) Boşluk -66..-70, ortasında küçük basamak
-	_platform(Vector3(0, -0.5, -68), Vector3(3.0, 1.0, 1.6), Color(1, 0.9, 0.6))
-	# 5) Sallanan yumaklar
-	for i in 3:
-		_pendulum(Vector3(0, 9.0, -76 - i * 6.0), 7.5, 1.4 + i * 0.2, float(i) * 1.3)
-	# 6) Son düzlük: iki şiş daha, bitiş kemeri
-	_bar(Vector3(0, 0, -100), 6.0, 2.0)
+	# Zorlaştırıldı (2026-12-22): şişler hızlı ve sık, bloklar daha geniş savruluyor
+	_bar(Vector3(0, 0, -23), 6.0, 1.9)
+	_bar(Vector3(0, 0, -31), 6.0, -2.3)
+	_bar(Vector3(0, 0, -39), 6.0, 2.1)
+	# 3) Kayan bloklar: dört sıra, daha hızlı
+	for i in 4:
+		_slider(Vector3(0, 1.1, -47.5 - i * 5.0), 3.8, 1.2 + i * 0.3, Vector3(3.2, 2.2, 2.0), float(i) * 1.7)
+	# 4) Boşluk -66..-70, ortasında dar basamak
+	_platform(Vector3(0, -0.5, -68), Vector3(2.6, 1.0, 1.6), Color(1, 0.9, 0.6))
+	# 5) Sallanan yumaklar: dört tane, hızlı
+	for i in 4:
+		_pendulum(Vector3(0, 9.0, -74.5 - i * 4.8), 7.5, 2.0 + i * 0.2, float(i) * 1.3)
+	# 6) Son düzlük: iki şiş, bitiş kemeri
+	_bar(Vector3(0, 0, -98), 6.0, 2.8)
+	_bar(Vector3(0, 0, -106), 6.0, -2.6)
+	# 7) Yürüyen bant (geri taşır) + üstünde iki yumak
+	_belt(-118.0, -132.0, 1.6)
+	for i in 2:
+		_pendulum(Vector3(0, 9.0, -122.0 - i * 6.0), 7.5, 2.2 + i * 0.3, float(i) * 1.5)
+	# 8) Zıplama minderi: 6 m'lik boşluğu uçarak geç
+	_pad(-134.0, -138.0)
+	# 9) Son düzlük: iki hızlı şiş, iki kayan blok
+	_bar(Vector3(0, 0, -150), 6.0, 2.9)
+	_bar(Vector3(0, 0, -157), 6.0, -3.1)
+	for i in 2:
+		_slider(Vector3(0, 1.1, -163.0 - i * 4.5), 4.2, 2.0 + i * 0.4, Vector3(3.4, 2.2, 2.0), float(i) * 1.9)
+
+
+## Bitiş kemeri, kontrol bayrakları, bulutlar: her parkurda aynı.
+func _build_common() -> void:
 	var arch := Plush.wool(Color(1.0, 0.8, 0.3), 6.0)
 	for sx in [-1.0, 1.0]:
-		Plush.add_mesh(self, Plush.cylinder(0.5, 7.0), arch, Vector3(sx * (W / 2.0 - 0.3), 3.5, FINISH_Z))
-	Plush.add_mesh(self, Plush.box(Vector3(W + 1.0, 1.4, 1.0)), Plush.wool(Color(1.0, 0.45, 0.55), 6.0), Vector3(0, 7.2, FINISH_Z))
+		Plush.add_mesh(self, Plush.cylinder(0.5, 7.0), arch, Vector3(sx * (W / 2.0 - 0.3), 3.5, finish_z))
+	Plush.add_mesh(self, Plush.box(Vector3(W + 1.0, 1.4, 1.0)), Plush.wool(Color(1.0, 0.45, 0.55), 6.0), Vector3(0, 7.2, finish_z))
 	for i in 12:
 		for j in 2:
 			var c := Color.WHITE if (i + j) % 2 == 0 else Color(0.12, 0.1, 0.15)
 			Plush.add_mesh(self, Plush.box(Vector3(W / 12.0, 0.04, 0.6)), Plush.flat(c, 0.8),
-				Vector3(-W / 2.0 + W / 24.0 + i * W / 12.0, 0.03, FINISH_Z - 0.3 + j * 0.6))
+				Vector3(-W / 2.0 + W / 24.0 + i * W / 12.0, 0.03, finish_z - 0.3 + j * 0.6))
 	# Kontrol noktası bayrakları
 	for z in _cps.slice(1):
 		for sx in [-1.0, 1.0]:
@@ -65,7 +97,7 @@ func _build_world() -> void:
 	clouds(40, 90.0, -16.0)
 	for i in 8:
 		var sx := -1.0 if i % 2 == 0 else 1.0
-		windmill(Vector3(sx * 20.0, -8.0, -10.0 - i * 14.0), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1), Color(1, 0.85, 0.4)][i % 3], 1.3)
+		windmill(Vector3(sx * 36.0, -14.0, -10.0 - i * 14.0), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1), Color(1, 0.85, 0.4)][i % 3], 1.3)
 
 
 func _platform(center: Vector3, size: Vector3, col: Color) -> void:
@@ -156,8 +188,18 @@ func _camera_target() -> Vector3:
 	return fighters[0].center()
 
 
+func _ready() -> void:
+	super._ready()
+	cam.fov = 72   # geniş açı
+
+
 func _camera_offset() -> Vector3:
-	return Vector3(0, 7.5, 10.5)
+	# Arkadan ve biraz yukarıdan; kamera ileriye bakar (oyuncu ekranın altında, yol önünde açık)
+	return Vector3(0, 6.2, 9.0)
+
+
+func _camera_look() -> Vector3:
+	return Vector3(0, 1.0, -9.0)
 
 
 func _rank(f: Fighter) -> int:
@@ -170,7 +212,7 @@ func _rank(f: Fighter) -> int:
 
 func _update_hud() -> void:
 	var p := fighters[0]
-	var prog := clampf(-p.center().z / -FINISH_Z, 0.0, 1.0)
+	var prog := clampf(-p.center().z / -finish_z, 0.0, 1.0)
 	hud.set_stats("SIRA", "%d/%d" % [_rank(p), fighters.size()], "YOL", "%%%d" % int(prog * 100))
 
 
@@ -198,6 +240,7 @@ func _tick(delta: float) -> void:
 			_run_ai(f, delta)
 		if not f.puppet:
 			_hazards(f)
+			_surfaces(f, delta)
 		# Kontrol noktası
 		for z in _cps:
 			if f.center().z < z - 1.0 and z < _checkpoint[f.look.name] and f.grounded:
@@ -209,7 +252,7 @@ func _tick(delta: float) -> void:
 		if f.center().y < KILL_Y:
 			_respawn(i)
 			continue
-		if f.center().z < FINISH_Z and f.center().y > -1.0:
+		if f.center().z < finish_z and f.center().y > -1.0:
 			_arrive(f)
 			if i == 0:
 				var r := _finished.size()
@@ -263,7 +306,7 @@ func _net_over() -> bool:
 func _net_scores() -> Array:
 	return fighters.map(func(f):
 		var at := _finished.find(f.look.name)
-		return 100.0 - at if at >= 0 else clampf(-f.center().z / -FINISH_Z, 0.01, 1.0))
+		return 100.0 - at if at >= 0 else clampf(-f.center().z / -finish_z, 0.01, 1.0))
 
 
 func _net_rank(rank: int) -> void:
@@ -281,7 +324,49 @@ func _respawn(i: int) -> void:
 		hud.toast("Düştün! Kontrol noktasından devam")
 
 
+## Zıplama minderi: üstüne basan yükseğe ve ileri fırlar (önündeki geniş boşluğu aşar).
+func _pad(z1: float, z2: float) -> void:
+	var col := Color(1.0, 0.45, 0.65)
+	for i in 3:
+		var x := -W / 3.0 + i * W / 3.0
+		Plush.add_mesh(self, Plush.cylinder(1.6, 0.35), Plush.wool(col, 10.0, 0.5), Vector3(x, 0.15, (z1 + z2) / 2.0), Vector3.ZERO, Vector3(1, 1, (z1 - z2) / 3.2))
+		Plush.add_mesh(self, Plush.cylinder(1.1, 0.12), Plush.flat(Color(1, 0.95, 0.6), 0.4), Vector3(x, 0.36, (z1 + z2) / 2.0), Vector3.ZERO, Vector3(1, 1, (z1 - z2) / 3.2))
+	_pads.append({"z1": z1, "z2": z2})
+
+
+## Yürüyen bant: üstündekini geriye taşır; çizgiler akar.
+func _belt(z1: float, z2: float, speed: float, w := 0.0) -> void:
+	var bw := (w if w > 0.0 else W) - 0.6
+	var n := Node3D.new()
+	add_child(n)
+	var dark := Plush.wool(Color(0.35, 0.32, 0.45), 8.0)
+	var stripe := Plush.wool(Color(1.0, 0.85, 0.3), 10.0)
+	Plush.add_mesh(self, Plush.box(Vector3(bw, 0.06, z1 - z2)), dark, Vector3(0, 0.02, (z1 + z2) / 2.0))
+	var k := int((z1 - z2) / 2.0)
+	for i in k:
+		Plush.add_mesh(n, Plush.cylinder(0.5, 1.0), stripe, Vector3(0, 0.07, z1 - 1.0 - i * 2.0), Vector3.ZERO, Vector3(bw - 0.8, 0.03, 0.5))
+	_belts.append({"z1": z1, "z2": z2, "speed": speed, "node": n, "len": float(k) * 2.0})
+
+
+func _surfaces(f: Fighter, delta: float) -> void:
+	var c := f.center()
+	if not f.grounded or absf(c.x) > W / 2.0:
+		return
+	for b in _belts:
+		if c.z < b.z1 and c.z > b.z2:
+			f.torso.global_position.z += b.speed * delta
+	for p in _pads:
+		if c.z < p.z1 and c.z > p.z2 and f.torso.linear_velocity.y < 3.0:
+			var v := f.torso.linear_velocity
+			f.torso.linear_velocity = Vector3(v.x, 12.5, minf(v.z, -8.0))
+			Sfx.play("hop", -10.0)
+			burst(c + Vector3.DOWN, Color(1, 0.6, 0.8), 10, 4.0)
+
+
 func _animate(_delta: float) -> void:
+	for bt in _belts:
+		var off: float = fmod(_t * bt.speed, 2.0)
+		bt.node.position.z = off
 	for b in _bars:
 		b.node.rotation.y = _t * b.speed
 	for s in _sliders:
@@ -335,17 +420,19 @@ func _run_ai(f: Fighter, delta: float) -> void:
 	var c := f.center()
 	var target := Vector3(st.lane, 0, c.z - 6.0)
 	# İkinci boşlukta yalnız ortada dar basamak var: oraya yönel
-	if c.z < -58.0 and c.z > -72.0:
-		target.x = 0.0
+	for nz in _narrow:
+		if c.z < nz.x and c.z > nz.y:
+			target.x = 0.0
 	# Kayan blok/yumak geliyorsa bekle (yeteneğe göre)
 	var wait := false
 	for s in _sliders:
 		var n: Node3D = s.node
 		if n.position.z < c.z and n.position.z > c.z - 4.0 and absf(n.position.x - c.x) < 3.5 and _rng.randf() < st.skill:
 			wait = true
+	var on_belt := _belts.any(func(bt): return c.z < bt.z1 and c.z > bt.z2)
 	for p in _pendulums:
 		var pb: Vector3 = p.ball
-		if pb.z < c.z and pb.z > c.z - 4.5 and absf(pb.x - c.x) < 4.0 and _rng.randf() < st.skill:
+		if not on_belt and pb.z < c.z and pb.z > c.z - 4.5 and absf(pb.x - c.x) < 4.0 and _rng.randf() < st.skill:
 			wait = true
 	f.move_input = Vector3.ZERO if wait else (target - c).normalized() * Vector3(1, 0, 1)
 	st.jumped = maxf(0.0, st.jumped - delta)

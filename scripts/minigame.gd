@@ -112,6 +112,8 @@ func _on_action() -> void: pass
 func _emote(_name: String) -> void: pass
 func _camera_target() -> Vector3: return Vector3.ZERO
 func _camera_offset() -> Vector3: return Vector3(0, 9, 12)
+## Kameranın baktığı nokta (oyuncuya göre). Parkurda ileriye bakar: oyuncu ekranın altında, önü açık.
+func _camera_look() -> Vector3: return Vector3.UP * 0.5
 func _time_up() -> void: end_game(false)
 func _goal_text() -> String: return MiniGames.GOALS.get(game_id, "")
 
@@ -338,7 +340,7 @@ func _update_camera(delta: float, snap: bool) -> void:
 	t += _lead
 	var k: float = 1.0 if snap else 1.0 - exp(-delta * 3.2)
 	_cam_pos = _cam_pos.lerp(t + _camera_offset(), k)
-	var look := t + Vector3.UP * 0.5
+	var look := t + _camera_look()
 	cam.global_position = _cam_pos
 	if hud.look.yaw != 0.0:
 		var all := _net_bodies()
