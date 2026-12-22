@@ -219,13 +219,12 @@ func _tick(delta: float) -> void:
 			burst(c, Color(0.48, 0.28, 0.18), 30, 6.0)
 			hud.toast("Kakaoya düştün!" if i == 0 else Tr.t("%s kakaoya düştü!") % f.look.name)
 			if i == 0:
-				end_game(false, "KAKAOYA DÜŞTÜN!")
-				if phase == Phase.OVER:
-					return
-				continue
-			f.queue_free.call_deferred()
-			if fighters.size() - _out.size() == 1:
-				end_game(true, "SON AYAKTA KALAN!")
+				spectate("KAKAOYA DÜŞTÜN!")
+			else:
+				f.queue_free.call_deferred()
+			if fighters.size() - _out.size() <= 1:
+				var won := not _out.has(fighters[0])
+				end_game(won, "SON AYAKTA KALAN!" if won else "KAKAOYA DÜŞTÜN!")
 				return
 			continue
 		if c.distance_to(_plats[STEPS] + Vector3.UP * Fighter.STAND_HEIGHT) < 2.4:

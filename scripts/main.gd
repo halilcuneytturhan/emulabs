@@ -20,6 +20,8 @@ const GAMES := {
 	"saklambac": preload("res://scripts/game_hide.gd"),
 	"yumaksavasi": preload("res://scripts/game_yarnwar.gd"),
 	"hafiza": preload("res://scripts/game_memory.gd"),
+	"sicakyumak": preload("res://scripts/game_hot.gd"),
+	"renk": preload("res://scripts/game_color.gd"),
 }
 
 var current: Node
@@ -905,3 +907,4 @@ func _polish() -> void:
 	await _wait(2.6)
 	await _capture("p5_winner")
 	get_tree().quit()
+

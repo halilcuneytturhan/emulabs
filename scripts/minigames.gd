@@ -22,6 +22,8 @@ const LIST := [
 	{"id": "saklambac", "name": "Saklambaç", "sub": "Eşyaya dönüş, avcıdan kaç", "icon": "hide", "color": Color("6f9e3a"), "ready": true},
 	{"id": "yumaksavasi", "name": "Yumak Savaşı", "sub": "2'ye 2 yumak atışı", "icon": "wool", "color": Color("a85fd6"), "ready": true},
 	{"id": "hafiza", "name": "Hafıza Düğmeleri", "sub": "Sırayı hatırla, bas", "icon": "memory", "color": Color("3b82c4"), "ready": true},
+	{"id": "sicakyumak", "name": "Sıcak Yumak", "sub": "Ateşli yumağı başkasına ver", "icon": "fire", "color": Color("e8553a"), "ready": true},
+	{"id": "renk", "name": "Renk Kapma", "sub": "Söylenen renge koş", "icon": "palette", "color": Color("d14fa0"), "ready": true},
 ]
 
 ## Tanıtım ekranı bilgileri: tür, nasıl oynanır, ipucu, madalya koşulları.
@@ -43,6 +45,8 @@ const INTRO := {
 	"pasta": ["DENGE", "Sallanan yün bloğu kulenin tam üstüne bırak. Bloklar gerçek fizikle düşer; kayarsa kule sallanır. Kat sayısı eşitse en düzgün dizen kazanır.", "Blok kulenin ortasına gelince BIRAK'a bas!", ["En yüksek kule", "6 kat yap", "3 kat yap"]],
 	"saklambac": ["GİZEM", "Biriniz avcı olur ve gözleri kapalı sayar. Diğerleri eşyaya dönüşüp saklanır ve birbirinin yerini görür.", "Avcı yaklaşırken kıpırdama!", ["Kaç ya da herkesi bul", "30 sn kaç ya da 2 kişi bul", "Saklan ya da 1 kişi bul"]],
 	"yumaksavasi": ["TAKIM", "2'ye 2 yumak savaşı! Yumaklar yay çizerek uçar, siperlere çarpar. 3 isabet alan patlar.", "Siperin arkasına saklanıp aralıkla at!", ["Takımla kazan", "2 isabet yap", "1 isabet yap"]],
+	"sicakyumak": ["HAYATTA KAL", "Ateşli bir yün yumağı elden ele geçer. Fitili biterken yumak kimdeyse patlar. Birine değerek yumağı ver!", "Yumak sendeyken en yakın rakibe koş!", ["Son kalan ol", "İlk 2'de ol", "3 kez yumağı ver"]],
+	"renk": ["HAYATTA KAL", "Bir renk söylenir. Süre bitince o renkte olmayan karolar düşer. Her turda süre kısalır.", "Rengi duyunca hemen en yakın karoya koş!", ["Son kalan ol", "İlk 2'de ol", "4 tur geç"]],
 	"hafiza": ["HAFIZA", "Düğmeler sırayla yanıyor. Sonra sıra sende: aynı sırayla üstlerine bas. Her turda dizi uzar.", "Düğmeleri renk ve şekliyle aklında tut!", ["Son kalan ol", "5 tur geç", "3 tur geç"]],
 }
 ## Oyun başında ekranda duran "nasıl kazanılır" yazısı: yalnız kazanma koşulu.
@@ -64,6 +68,8 @@ const GOALS := {
 	"pasta": "Blokları üst üste bırak. Süre bitince en yüksek kule kazanır.",
 	"saklambac": "Saklanan süre bitene kadar yakalanmazsa, avcı herkesi bulursa kazanır.",
 	"yumaksavasi": "Yumak atıp rakip takımı patlat. 3 isabet alan elenir.",
+	"sicakyumak": "Ateşli yumak sende patlamasın: birine değerek ver. Son kalan kazanır.",
+	"renk": "Söylenen renkteki karoya koş, diğerleri düşer. Ayakta kalan son kişi kazanır.",
 	"hafiza": "Yanan düğmelerin sırasını aklında tut, aynı sırayla bas. Yanlış basan elenir, son kalan kazanır.",
 }
 const MEDAL_REWARD := [60, 40, 25]   ## o oyunda madalya rekoru kırılınca
@@ -77,6 +83,8 @@ static func preview(id: String) -> Texture2D:
 
 const TEAM_MODES := ["futbol", "yumaksavasi"]
 const DUEL_MODES := ["mizrak", "minder", "dugme"]
+## Ortak (online) maça henüz bağlanmamış oyunlar: yalnız botlarla ve tek telefonda.
+const OFFLINE_MODES := ["sicakyumak", "renk"]
 
 
 static func exists(id: String) -> bool:
@@ -97,10 +105,10 @@ static func info(id: String) -> Dictionary:
 	return LIST[0]
 
 
-static func party_pick(n := 3, people := 2) -> Array:
+static func party_pick(n := 3, people := 2, online := false) -> Array:
 	var ids: Array = []
 	for g in LIST:
-		if g.ready and fits(g.id, people):
+		if g.ready and fits(g.id, people) and not (online and OFFLINE_MODES.has(g.id)):
 			ids.append(g.id)
 	ids.shuffle()
 	return ids.slice(0, n)

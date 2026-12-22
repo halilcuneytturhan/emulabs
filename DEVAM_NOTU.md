@@ -23,6 +23,13 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Yeni oyunlar, izleme ve döndürülebilir vitrin (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- **Elenince oyun bitmiyor:** `MiniGame.spectate(text)` oyuncu elenince küçük bir yazı gösterir, kontrolleri gizler, kamera kalanları izler. Oyun son kişi kalınca ya da süre bitince sonuçlanır (en çok 25 sn izleme). Sökülen Karolar, Dönen Şiş, Yumak Kulesi, İp Atlama ve iki yeni oyunda var. `elapsed()` elenme anını döner (madalya süreleri bozulmasın). Saklambaç, Makasçı Kim? ve Yumak Savaşı'nda oyuncu elenince oyun hâlâ biter (takım/avcı kuralı); sonra bakılabilir.
+- **2 yeni oyun (20 oldu), "Hayatta Kal" türünde:** Sıcak Yumak (`game_hot.gd`, `sicakyumak`: fitilli ateşli yumak değerek geçer, sende patlarsa elenirsin) ve Renk Kapma (`game_color.gd`, `renk`: söylenen renk dışındaki karolar düşer, her tur süre kısalır). İkonlar `fire`, `palette`; önizlemeler `assets/previews/`.
+- Bu iki oyun ortak online maça bağlı DEĞİL: `MiniGames.OFFLINE_MODES` ile online lobide ve online rastgele seçimde çıkmazlar; botlarla oynanır.
+- **Ana sayfa vitrini:** karakter parmakla/fareyle sağa sola çevrilir (`menu.gd` `_unhandled_input`), bırakınca yavaşlar, 2,5 sn sonra kendi dönmeye devam eder.
+- Denendi: tüm testler (birim, fizik, yerleşim, ortak maç) ve 20 oyunluk smoke 0 hata; 6 hayatta kalma oyununda oyuncu elenince oyunun sürdüğü ayrıca denendi.
+
 ### Mızrak kamerası (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - Kullanıcı: "sağa sola dönüyorum, kaçıyorum, başım dönüyor". Sebep: rakip 10 m'den uzaktayken kamera oyuncunun gittiği yöne dönüyordu (sağa basınca durmadan dönerdi), 10 m sınırında ve yakın dövüşte bir anda savruluyordu.
 - Yeni kamera (`duel._update_camera`; Minder Kralı ve Düğme Avı da aynı kamerayı kullanır, orada `_cam_focus` minderi ya da peşindeki düğmeyi gösterir) hep rakibe bakar: küçük kaymada hiç dönmez (`CAM_FREE`), hızı sınırlı (`CAM_TURN`, `CAM_CHASE`). Ölçüm: ortalama 62-86 → 0-16 derece/sn; rakip artık hep ekranda.

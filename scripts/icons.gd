@@ -166,6 +166,13 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 				_c(ci, c + Vector2(px, -s * 0.2 + absf(i - 1) * s * 0.0), s * 0.1, col)
 				_rrect(ci, Rect2(c + Vector2(px - s * 0.09, -s * 0.12), Vector2(s * 0.18, s * 0.34)), s * 0.07, col)
 			_c(ci, c + Vector2(0, s * 0.36), s * 0.14, col)
+		"fire":
+			_p(ci, PackedVector2Array([c + Vector2(0, -s * 0.44), c + Vector2(s * 0.3, -s * 0.06), c + Vector2(s * 0.34, s * 0.18), c + Vector2(s * 0.2, s * 0.36), c + Vector2(0, s * 0.42),
+				c + Vector2(-s * 0.2, s * 0.36), c + Vector2(-s * 0.34, s * 0.18), c + Vector2(-s * 0.26, -s * 0.08), c + Vector2(-s * 0.12, s * 0.02)]), col)
+		"palette":
+			for k in 4:
+				var a := -PI / 2 + k * TAU / 4.0 + PI / 4
+				_rrect(ci, Rect2(c + Vector2(cos(a), sin(a)) * s * 0.22 - Vector2(s * 0.15, s * 0.15), Vector2(s * 0.3, s * 0.3)), s * 0.07, col)
 		"rope":
 			ci.draw_arc(c + Vector2(0, -s * 0.05), s * 0.36, 0.1, PI - 0.1, 20, col, w, true)
 			_c(ci, c + Vector2(-s * 0.36, -s * 0.02), s * 0.09, col)

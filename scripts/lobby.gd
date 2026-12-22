@@ -336,6 +336,8 @@ func _open_games() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	sc.add_child(grid)
 	for g in [{"id": "", "name": "Rastgele 3 oyun", "color": Color("8b6cf0")}] + MiniGames.LIST:
+		if MiniGames.OFFLINE_MODES.has(g.id):
+			continue
 		grid.add_child(_pick_card(g, dim))
 
 
@@ -597,7 +599,7 @@ func _host_start() -> void:
 		return
 	_starting = true
 	_start_btn.disabled = true
-	var games := Net.encode([pick] if pick != "" else MiniGames.party_pick(3, _people()), bots)
+	var games := Net.encode([pick] if pick != "" else MiniGames.party_pick(3, _people(), true), bots)
 	var r: Dictionary = await Online.inst.call_rpc("start_room", {"p_room": room.id, "p_games": games})
 	_starting = false
 	_start_btn.disabled = false

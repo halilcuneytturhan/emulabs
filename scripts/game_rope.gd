@@ -227,10 +227,11 @@ func _trip(f: Fighter) -> void:
 
 
 func _check_end() -> void:
-	if _out.has(fighters[0]):
-		end_game(false, "İPE TAKILDIN!")
-	elif _alive().size() == 1:
-		end_game(true, "SON ATLAYAN!")
+	if _alive().size() <= 1:
+		var won := not _out.has(fighters[0])
+		end_game(won, "SON ATLAYAN!" if won else "İPE TAKILDIN!")
+	elif _out.has(fighters[0]):
+		spectate("İPE TAKILDIN!")
 
 
 func _time_up() -> void:

@@ -244,10 +244,11 @@ func _check_end() -> void:
 	for f in fighters:
 		if not _out.has(f):
 			alive.append(f)
-	if _out.has(fighters[0]):
-		end_game(false, "DÜŞTÜN!")
-	elif alive.size() == 1:
-		end_game(true, "SON AYAKTA KALAN!")
+	if alive.size() <= 1:
+		var won := not _out.has(fighters[0])
+		end_game(won, "SON AYAKTA KALAN!" if won else "DÜŞTÜN!")
+	elif _out.has(fighters[0]):
+		spectate("DÜŞTÜN!")
 
 
 func _time_up() -> void:

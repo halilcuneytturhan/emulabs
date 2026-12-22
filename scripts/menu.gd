@@ -998,7 +998,7 @@ const GAME_KINDS := [
 	["Hepsi", Color("322e4d"), []],
 	["Savaş", Color("ef5a5a"), ["mizrak", "ponpon", "yumaksavasi", "kalkan", "minder"]],
 	["Yarış", Color("3a9be0"), ["ralli", "parkur", "kule", "dugme"]],
-	["Hayatta Kal", Color("ee7e32"), ["karolar", "sis", "ip", "saklambac", "makasci"]],
+	["Hayatta Kal", Color("ee7e32"), ["karolar", "sis", "ip", "saklambac", "makasci", "sicakyumak", "renk"]],
 	["Beceri", Color("34c474"), ["futbol", "boling", "pasta", "hafiza"]],
 ]
 
@@ -2118,10 +2118,46 @@ func _process(delta: float) -> void:
 			_moment()
 		_refresh_hearts()
 	if _display:
-		_display.rotation.y += delta * 0.5
+		# Parmakla çevrilir; bırakınca hızı yavaşça söner, 2.5 sn sonra kendi döner
+		if _drag_id == -99:
+			_spin_v = lerpf(_spin_v, 0.5 if _t - _drag_end > 2.5 else 0.0, minf(1.0, delta * 2.0))
+		_display.rotation.y += delta * _spin_v
 		_display.position.y = -0.08 + sin(_t * 2.2) * 0.04
 	if _rug:
 		_rug.rotation.y -= delta * 0.15
+
+
+# --- Vitrindeki karakteri parmakla (ya da fareyle) döndürme
+var _drag_id := -99
+var _drag_end := -10.0
+var _spin_v := 0.5
+
+
+func _on_stage(p: Vector2) -> bool:
+	if _display == null or _cam == null:
+		return false
+	var c := _cam.unproject_position(_display.global_position + Vector3.UP * 0.2)
+	var top := _cam.unproject_position(_display.global_position + Vector3.UP * 2.0)
+	var r := maxf(80.0, (c - top).length() * 1.1)
+	return absf(p.x - c.x) < r * 0.75 and absf(p.y - c.y) < r
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	var press: bool = e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT)
+	var idx: int = e.index if e is InputEventScreenTouch or e is InputEventScreenDrag else -1
+	if press:
+		if e.pressed and _drag_id == -99 and _on_stage(e.position):
+			_drag_id = idx
+			_spin_v = 0.0
+			get_viewport().set_input_as_handled()
+		elif not e.pressed and idx == _drag_id:
+			_drag_id = -99
+			_drag_end = _t
+	elif _drag_id != -99 and ((e is InputEventScreenDrag and idx == _drag_id) or (e is InputEventMouseMotion and _drag_id == -1)):
+		var dx: float = e.relative.x
+		_display.rotation.y += dx * 0.012
+		_spin_v = clampf(dx * 0.15, -5.0, 5.0)
+		get_viewport().set_input_as_handled()
 
 
 ## Yuvarlak aç/kapa anahtarı.

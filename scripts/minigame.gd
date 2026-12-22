@@ -234,9 +234,28 @@ func _medal_tier(won: bool) -> int:
 	return 0 if won else -1
 
 
-## Oyunun başından beri geçen süre (oyuncu elendiği anda oyun biter).
+## Oyunun başından beri geçen süre; elenen oyuncu için elendiği an (madalya süresi).
 func elapsed() -> float:
-	return time_limit - time_left
+	return _spec_at if spectating else time_limit - time_left
+
+
+# --- İzleme: oyuncu elenince oyun bitmez, kalanlar sürer; oyuncu izler.
+var spectating := false
+var _spec_at := 0.0
+const SPECTATE_MAX := 25.0   ## izleme en çok bu kadar sürer, sonra sonuç gelir
+
+
+func spectate(text: String) -> void:
+	if spectating or phase == Phase.OVER:
+		return
+	_spec_at = time_limit - time_left
+	spectating = true
+	Sfx.play("lose", -8.0)
+	hud.toast(Tr.t(text) + "  ·  " + Tr.t("İzliyorsun, oyun sürüyor"))
+	hud._controls.visible = false
+	get_tree().create_timer(SPECTATE_MAX, false).timeout.connect(func():
+		if phase != Phase.OVER:
+			end_game(false, text))
 
 
 ## Elenmeli oyunlarda oyuncunun sırası (1 = son kalan).

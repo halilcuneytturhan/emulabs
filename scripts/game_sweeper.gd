@@ -172,11 +172,12 @@ func _tick(delta: float) -> void:
 			hud.toast("Sen düştün!" if f == fighters[0] else Tr.t("%s düştü!") % f.look.name)
 			_update_score()
 			if f == fighters[0]:
-				end_game(false, "DÜŞTÜN!")
-				return
-			f.queue_free.call_deferred()
-			if fighters.size() - _out.size() == 1:
-				end_game(true, "SON AYAKTA KALAN!")
+				spectate("DÜŞTÜN!")
+			else:
+				f.queue_free.call_deferred()
+			if fighters.size() - _out.size() <= 1:
+				var won := not _out.has(fighters[0])
+				end_game(won, "SON AYAKTA KALAN!" if won else "DÜŞTÜN!")
 				return
 
 
