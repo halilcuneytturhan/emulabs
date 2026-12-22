@@ -24,8 +24,6 @@ var _tabs: HBoxContainer
 var _tab_sc: ScrollContainer
 var _action: Button
 var _try_b: Button        ## reklamla 24 saat dene; denerken satın almaya döner
-var _plus_box: VBoxContainer   ## en altta, Plus üyelerine özel bölüm
-var _plus_grid: GridContainer
 var _poll := 0.0
 var _info: Label
 var _brand_l: Label
@@ -154,44 +152,13 @@ func _ready() -> void:
 	for k in ["top", "bottom"]:
 		edge.add_theme_constant_override("margin_" + k, EDGE)
 	sc.add_child(edge)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 14)
-	edge.add_child(stack)
 	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stack.add_child(_grid)
-	_plus_box = VBoxContainer.new()
-	_plus_box.add_theme_constant_override("separation", 12)
-	stack.add_child(_plus_box)
-	_plus_box.add_child(_plus_head())
-	_plus_grid = GridContainer.new()
-	_plus_grid.columns = 3
-	_plus_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_plus_grid.add_theme_constant_override("h_separation", 14)
-	_plus_grid.add_theme_constant_override("v_separation", 14)
-	_plus_box.add_child(_plus_grid)
+	_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	edge.add_child(_grid)
 	_set_tab(tab)
 	if Iap.inst:
 		Iap.inst.changed.connect(_on_store_changed)
 		Iap.inst.refresh()
-
-
-## Plus bölümünün başlığı: turuncu şerit, yıldız.
-func _plus_head() -> Control:
-	var p := PanelContainer.new()
-	var s := UI.box(UI.ORANGE, 20, 0)
-	s.shadow_size = 0
-	s.content_margin_top = 4
-	s.content_margin_bottom = 6
-	p.add_theme_stylebox_override("panel", s)
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 10)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(Icons.View.new("star", 30, Color.WHITE))
-	h.add_child(UI.label("PLUS ÜYELERİNE ÖZEL", 24, Color.WHITE, false))
-	p.add_child(h)
-	return p
 
 
 ## Fiyatlar geldi, üyelik değişti ya da elmas eklendi.
@@ -301,22 +268,26 @@ func _set_tab(t: String) -> void:
 		b.add_theme_color_override("font_hover_color", Color.WHITE if on else UI.NAVY)
 		if on:
 			_reveal_tab(b)
-	for c in _grid.get_children() + _plus_grid.get_children():
+	for c in _grid.get_children():
 		c.queue_free()
-	_plus_box.visible = not owned and t != "gems"
-	_plus_grid.columns = 4 if t == "emote" else 3
 	if owned:
 		_fill_owned(t)
 		return
 	if t == "emote":
 		_grid.columns = 4
-		for e in Pixel.EMOTES:
+		var emotes := Pixel.EMOTES.keys().filter(func(e): return not e in Pixel.plus_emotes()) + Pixel.plus_emotes()
+		for e in emotes:
 			var tile := PanelContainer.new()
 			var cs := UI.box(Color("f6efe2"), 22, 4, Color("e2d6c0"))
 			cs.set_content_margin_all(14)
 			tile.add_theme_stylebox_override("panel", cs)
-			tile.add_child(Pixel.rect(Pixel.emote(e), 92))
-			(_plus_grid if e == Pixel.PLUS_EMOTE else _grid).add_child(tile)
+			var tv := VBoxContainer.new()
+			tv.alignment = BoxContainer.ALIGNMENT_CENTER
+			tile.add_child(tv)
+			tv.add_child(Pixel.rect(Pixel.emote(e), 92))
+			if e in Pixel.plus_emotes():
+				tv.add_child(_price_row(-1, Profile.plus, false))
+			_grid.add_child(tile)
 		_select("emote")
 		return
 	_grid.columns = 3
@@ -328,16 +299,18 @@ func _set_tab(t: String) -> void:
 		_select("plus")
 		return
 	if t == "look":
-		for i in Plush.LOOKS.size():
+		for i in Plush.LOOKS.size():   # Plus karakterleri listenin sonunda
 			if Plush.LOOKS[i].get("locked", false):
-				(_plus_grid if Plush.LOOKS[i].get("plus", false) else _grid).add_child(_look_card(i))
+				_grid.add_child(_look_card(i))
 		_select("look:%d" % _first_locked())
 		return
 	var items := Shop.of_slot(t).filter(func(x): return not x.has("league") or Profile.owns(x.id))
 	if t == "watch":
 		items.sort_custom(func(a, b): return a.price > b.price)
+	# Plus parçaları en sonda
+	items = items.filter(func(x): return not x.get("plus", false)) + items.filter(func(x): return x.get("plus", false))
 	for it in items:
-		(_plus_grid if it.get("plus", false) else _grid).add_child(_item_card(it))
+		_grid.add_child(_item_card(it))
 	_select(items[0].id)
 
 
@@ -467,7 +440,7 @@ func _store_card(id: String, title: String, sub: String, icon: String, col: Colo
 
 func _look_card(i: int) -> Button:
 	var l: Dictionary = Plush.LOOKS[i]
-	var r := _card_shell("KARAKTER" if owned else "YENİ KARAKTER", "", UI.PINK, Color.WHITE, _sel_id == "look:%d" % i)
+	var r := _card_shell("KARAKTER" if owned else (String(Shop.PLUS_TAG.name) if l.get("plus", false) else "YENİ KARAKTER"), "", UI.PINK, Color.WHITE, _sel_id == "look:%d" % i)
 	var b: Button = r[0]
 	var v: VBoxContainer = r[1]
 	var face := _LookIcon.new()
@@ -578,7 +551,7 @@ func _on_try() -> void:
 
 func _select(id: String) -> void:
 	_sel_id = id
-	for c in _grid.get_children() + _plus_grid.get_children():
+	for c in _grid.get_children():
 		if c.has_meta("id"):
 			var st: StyleBoxFlat = (c as Button).get_theme_stylebox("normal").duplicate()
 			var rc: Color = c.get_meta("rarity", Color("e8dcc6"))
@@ -792,13 +765,20 @@ class _ItemIcon extends Control:
 			"hat":
 				match k:
 					"tac": return Rect2(-53, -36, 106, 64)
+					"sihir": return Rect2(-59, -48, 118, 77)
+					"silindir": return Rect2(-59, -42, 118, 71)
+					"boynuz": return Rect2(-59, -39, 118, 63)
 					"beyzbol": return Rect2(-48, -32, 106, 56)
 					"fotr": return Rect2(-59, -33, 118, 62)
 					"kasket": return Rect2(-59, -30, 104, 59)
 				return Rect2(-45, -44, 90, 71)
 			"glasses": return Rect2(-59, -21, 118, 43)
+			"necklace" when k == "papyon": return Rect2(-50, -27, 100, 54)
+			"necklace" when k == "atki": return Rect2(-56, -31, 112, 75)
 			"necklace": return Rect2(-59, -28, 118, 68) if k != "inci" and k != "gerdanlik" else Rect2(-59, -27, 118, 52)
 			"watch": return Rect2(-36, -46, 73, 92)
+		if k == "kanat":
+			return Rect2(-61, -48, 117, 75)
 		return Rect2(-52, -60, 106, 88) if k == "bot" else Rect2(-53, -26, 109, 53)
 
 	## Ürün kartı: şekil alanı doldurur (en çok 0.95 kat).

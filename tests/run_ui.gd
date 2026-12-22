@@ -91,6 +91,7 @@ func _run() -> void:
 			await _board(m, tag)
 			await _hud(tag)
 			await _pause(tag)
+			await _emotes(tag)
 			await _leave(tag)
 			_showcase(m, tag)
 			await _inventory(m, tag)
@@ -253,8 +254,18 @@ func _shop_extras(m, shop, tag: String) -> void:
 	for t in ["look", "hat", "glasses", "necklace", "watch", "shoes", "emote"]:
 		shop._set_tab(t)
 		await _frames(2)
-		check(shop._plus_box.visible and shop._plus_grid.get_child_count() > 0, "%s: Plus bölümü yok: %s" % [tag, t])
-		check(shop._plus_box.get_global_rect().position.y >= shop._grid.get_global_rect().end.y, "%s: Plus bölümü en altta değil: %s" % [tag, t])
+		# Plus ürünleri: her türde en az 6, listenin en sonunda; ayrı başlık yok
+		var kids: Array = shop._grid.get_children().filter(func(c): return not c.is_queued_for_deletion())
+		var plus: Array = []
+		if t == "emote":
+			plus = Pixel.plus_emotes()
+		elif t == "look":
+			plus = Plush.LOOKS.filter(func(l): return l.get("plus", false))
+		else:
+			plus = Shop.of_slot(t).filter(func(x): return x.get("plus", false))
+			var ids: Array = kids.map(func(c): return c.get_meta("id"))
+			check(ids.slice(-plus.size()) == plus.map(func(x): return x.id), "%s: Plus ürünleri sonda değil: %s" % [tag, t])
+		check(plus.size() >= 6 and kids.size() > plus.size(), "%s: Plus ürünleri eksik: %s" % [tag, t])
 		_rows(shop, "Plus bölümü " + tag)
 	shop._set_tab("hat")
 	shop._select("kasket")
@@ -734,6 +745,28 @@ func _inventory(m, tag: String) -> void:
 	Profile.emote_pack = old[2]
 	Profile.look_index = old[3]
 	Profile.save()
+
+
+## Emote düğmeleri: Plus satırı ile paket satırı ekrana sığar, saldırı düğmesine binmez.
+func _emotes(tag: String) -> void:
+	var old := [Profile.plus, Profile.emote_pack]
+	Profile.plus = true
+	for pack in [true, false]:
+		Profile.emote_pack = pack
+		var h = load("res://scripts/hud.gd").new()
+		root.add_child(h)
+		h.setup(Plush.LOOKS[0], Plush.LOOKS[1], "x")
+		await _frames(3)
+		var r: Rect2 = h._shop_box.get_parent().get_global_rect()
+		var btns: Array = h._shop_box.find_children("*", "Button", true, false)
+		check(btns.filter(func(b): return b.has_meta("emote")).size() == Pixel.plus_emotes().size() + (4 if pack else 0), tag + ": emote düğmesi eksik")
+		check(root.get_visible_rect().encloses(r) and r.position.y > root.get_visible_rect().size.y * 0.5, "%s: emote satırları taşıyor %s" % [tag, r])
+		for b in h._controls.find_children("*", "Button", true, false):
+			if not h._shop_box.is_ancestor_of(b) and b.is_visible_in_tree():
+				check(not r.intersects(b.get_global_rect()), "%s: emote satırı düğmeye biniyor %s %s" % [tag, r, b.get_global_rect()])
+		h.free()
+	Profile.plus = old[0]
+	Profile.emote_pack = old[1]
 
 
 ## Duraklatma perdesi çentikli telefonda da bütün ekranı kaplar; ses/müzik kayıtlı ayarı gösterir.

@@ -376,7 +376,7 @@ func _feet() -> void:
 	var ground := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(80, 1, 20)
+	bs.size = Vector3(200, 1, 20)
 	cs.shape = bs
 	ground.add_child(cs)
 	ground.position.y = -0.5

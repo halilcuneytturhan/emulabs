@@ -925,7 +925,7 @@ func _open_pass() -> void:
 	var v := UI.modal(_ui, "30 dakika Plus ol", UI.ORANGE)
 	var dim: Control = v.get_meta("dim")
 	for s in ["Oyun aralarında reklam çıkmaz.", Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
-			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakter ve parçalar."]:
+			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakterler ve parçalar."]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 12)
 		h.add_child(Icons.View.new("check", 32, UI.GREEN))

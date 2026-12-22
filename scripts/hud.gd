@@ -314,8 +314,9 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_gems = UI.label("", 24)
 	gem_row.add_child(_gems)
 	shop.add_child(gem_row)
-	_shop_box = HBoxContainer.new()
-	_shop_box.add_theme_constant_override("separation", 8)
+	shop.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_shop_box = VBoxContainer.new()
+	_shop_box.add_theme_constant_override("separation", 6)
 	shop.add_child(_shop_box)
 	_controls.add_child(shop)
 	refresh_shop()
@@ -639,32 +640,41 @@ func refresh_shop() -> void:
 	_gems.text = str(Profile.diamonds)
 	for c in _shop_box.get_children():
 		c.queue_free()
-	var list: Array = ["haha", "kizgin", "kalp", "gg"] if Profile.emote_pack else []
-	if Profile.plus:
-		list.append(Pixel.PLUS_EMOTE)
-	if not list.is_empty():
+	# Üstte Plus emote'ları, altta paket ya da satın alma düğmesi
+	for list in [Pixel.plus_emotes() if Profile.plus else [], ["haha", "kizgin", "kalp", "gg"] if Profile.emote_pack else []]:
+		if list.is_empty():
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		_shop_box.add_child(row)
 		for e in list:
-			var b := Button.new()
-			var img := Pixel.rect(Pixel.emote(e), 36)
-			img.set_anchors_preset(Control.PRESET_FULL_RECT)
-			img.offset_left = 6
-			img.offset_top = 6
-			img.offset_right = -6
-			img.offset_bottom = -6
-			b.add_child(img)
-			b.custom_minimum_size = Vector2(48, 48)
-			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			b.add_theme_stylebox_override("normal", UI.box(Color(0, 0, 0, 0.35), 18, 0))
-			b.add_theme_stylebox_override("hover", UI.box(Color(0, 0, 0, 0.5), 18, 0))
-			b.add_theme_stylebox_override("pressed", UI.box(Color(1, 1, 1, 0.3), 18, 0))
-			b.focus_mode = Control.FOCUS_NONE
-			b.pressed.connect(func(): emote_pressed.emit(e))
-			_shop_box.add_child(b)
+			row.add_child(_emote_button(e))
 	if not Profile.emote_pack:
 		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, Tr.t("%d elmas") % Profile.EMOTE_PACK_PRICE, "bag", 16)
 		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.pressed.connect(func(): buy_pressed.emit())
 		_shop_box.add_child(b)
+
+
+func _emote_button(e: String) -> Button:
+	var b := Button.new()
+	var img := Pixel.rect(Pixel.emote(e), 36)
+	img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	img.offset_left = 6
+	img.offset_top = 6
+	img.offset_right = -6
+	img.offset_bottom = -6
+	b.add_child(img)
+	b.custom_minimum_size = Vector2(48, 48)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.add_theme_stylebox_override("normal", UI.box(Color(0, 0, 0, 0.35), 18, 0))
+	b.add_theme_stylebox_override("hover", UI.box(Color(0, 0, 0, 0.5), 18, 0))
+	b.add_theme_stylebox_override("pressed", UI.box(Color(1, 1, 1, 0.3), 18, 0))
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_meta("emote", e)
+	b.pressed.connect(func(): emote_pressed.emit(e))
+	return b
 
 
 func set_score(p: int, e: int) -> void:

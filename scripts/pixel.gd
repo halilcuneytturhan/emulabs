@@ -31,7 +31,7 @@ const FACE := [
 
 ## Emote paketi: isim -> {face: yüz üstüne bindirme (boşluk = değiştirme) veya art: tam görsel}
 const EMOTES := {
-	"plus": {"label": "Plus", "art": [
+	"plus": {"label": "Plus", "plus": true, "art": [
 		"................",
 		".......kk.......",
 		"......kyyk......",
@@ -118,10 +118,71 @@ const EMOTES := {
 		"................",
 		"................",
 	]},
+	"alev": {"label": "Alev", "plus": true, "art": [
+		"........k.......",
+		".......krk......",
+		"......krrk......",
+		".....krrrk..k...",
+		"..k..krrrrkkrk..",
+		".krk.krrorrkrrk.",
+		".krrkrrooorrrrk.",
+		"krrrrrrooyorrrrk",
+		"krrroorooyyorrrk",
+		"krroooyoyyyoorrk",
+		"krrooyyyyyyyorrk",
+		"krroyyyywyyyoork",
+		".krooyywwwyyork.",
+		".kroooywwwyoork.",
+		"..kkrooyyyorkk..",
+		"....kkkkkkkk....",
+	]},
+	"kupa": {"label": "Kupa", "plus": true, "art": [
+		"................",
+		"..kkkkkkkkkkkk..",
+		".kkyywyyyyyookk.",
+		"k.kyywyyyyyook.k",
+		"k.kyywyyyyyook.k",
+		"k.kyywyyyyyook.k",
+		".kkyywyyyyyookk.",
+		"..kkyywyyyokk...",
+		"....kyyyyook....",
+		".....kyyook.....",
+		"......kyok......",
+		"......kyok......",
+		"....kkyyookk....",
+		"...knnnnnnnnk...",
+		"...kkkkkkkkkk...",
+		"................",
+	]},
+	"yildizgoz": {"label": "Yıldız Göz", "plus": true, "face": {
+		4: "    r      r    ",
+		5: "  rrrrr  rrrrr  ",
+		6: "   rrr    rrr   ",
+		7: "   r r    r r   ",
+		9: "    kkkkkkkk    ",
+		10: "    kddppddk    ",
+		11: "     kkkkkk     ",
+	}},
+	"uyku": {"label": "Uyku", "plus": true, "face": {
+		0: "           bbbb ",
+		1: "             b  ",
+		2: "            b   ",
+		3: "           bbbb ",
+		6: "   kkk    kkk   ",
+		9: "       kk       ",
+		10: "       kk       ",
+	}},
+	"saskin": {"label": "Şaşkın", "plus": true, "face": {
+		4: "   www    www   ",
+		5: "   wkw    wkw   ",
+		6: "   wkw    wkw   ",
+		7: "   www    www   ",
+		9: "      kkkk      ",
+		10: "      kddk      ",
+		11: "      kddk      ",
+		12: "      kkkk      ",
+	}},
 }
-
-## Yalnız Plus üyelerinin emote'u.
-const PLUS_EMOTE := "plus"
 
 const ICONS := {
 	"gem": [
@@ -298,6 +359,11 @@ static func icon(name: String) -> ImageTexture:
 	if not _cache.has(name):
 		_cache[name] = _texture(ICONS[name])
 	return _cache[name]
+
+
+## Yalnız Plus üyelerinin emote'ları.
+static func plus_emotes() -> Array:
+	return EMOTES.keys().filter(func(e): return EMOTES[e].get("plus", false))
 
 
 static func has_emote(name: String) -> bool:

@@ -21,7 +21,7 @@ static func open(parent: Control, title := "EmuLabs Plus") -> void:
 	v.add_child(perks)
 	for s in ["Oyun aralarında reklam çıkmaz.", "Can hediyesi reklam izlemeden gelir.",
 			Tr.t("Her gün %d elmas hediye.") % Profile.PLUS_DAILY, Tr.t("%d yerine %d can.") % [Profile.HEARTS_FREE, Profile.HEARTS_PLUS],
-			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakter ve parçalar."]:
+			"Adın altın yazılır, okun altın olur.", "Üyelere özel karakterler ve parçalar."]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		h.add_child(Icons.View.new("check", 28, UI.GREEN))

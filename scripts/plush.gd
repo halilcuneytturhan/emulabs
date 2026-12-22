@@ -27,6 +27,11 @@ const LOOKS := [
 	{"name": "Zeytin", "species": "ayi", "color": Color(0.45, 0.5, 0.28), "hat": "sapka", "hat_color": Color(0.17, 0.17, 0.2), "locked": true},
 	# Yalnız Plus üyelerinin
 	{"name": "Yıldız", "species": "tilki", "color": Color(1.0, 0.77, 0.2), "hat": "tac", "hat_color": Color.WHITE, "locked": true, "plus": true},
+	{"name": "Safir", "species": "kedi", "color": Color(0.16, 0.36, 0.86), "hat": "bere", "hat_color": Color(1.0, 0.79, 0.24), "locked": true, "plus": true},
+	{"name": "Yakut", "species": "ayi", "color": Color(0.76, 0.1, 0.26), "hat": "tac", "hat_color": Color.WHITE, "locked": true, "plus": true},
+	{"name": "Ametist", "species": "tavsan", "color": Color(0.52, 0.28, 0.86), "hat": "tac", "hat_color": Color.WHITE, "locked": true, "plus": true},
+	{"name": "Zümrüt", "species": "kurbaga", "color": Color(0.06, 0.6, 0.4), "hat": "sapka", "hat_color": Color(1.0, 0.79, 0.24), "locked": true, "plus": true},
+	{"name": "Kristal", "species": "tilki", "color": Color(0.74, 0.94, 1.0), "hat": "sapka", "hat_color": Color(0.4, 0.3, 0.85), "locked": true, "plus": true},
 ]
 
 
@@ -288,7 +293,7 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 			add_mesh(parent, cylinder(0.15, 0.26), flat(c1, 0.5), pos + Vector3(0, 0.14, 0.03))
 			add_mesh(parent, cylinder(0.16, 0.06), wool(c2, 16.0), pos + Vector3(0, 0.28, 0.03))
 			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(c1.darkened(0.55), 0.7), pos + Vector3(0, -0.08, 0))
-		"altinspor":
+		"altinspor", "kanat":
 			add_mesh(parent, sphere(0.18), wool(c1, 20.0), pos, Vector3.ZERO, Vector3(0.95, 0.65, 1.4))
 			add_mesh(parent, box(Vector3(0.32, 0.07, 0.48)), flat(Color(0.96, 0.95, 0.9), 0.6), pos + Vector3(0, -0.08, 0))
 			var g := shiny(c2)
@@ -296,6 +301,12 @@ static func shoe(parent: Node3D, pos: Vector3, style := "") -> void:
 			for z in [-0.12, 0.0]:
 				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, 0.6, 0))
 				add_mesh(parent, box(Vector3(0.2, 0.02, 0.02)), g, pos + Vector3(0, 0.1, z - 0.05), Vector3(0, -0.6, 0))
+			if Shop.kind(it) == "kanat":   # topuktan geriye açılan tüyler
+				for side in [-1.0, 1.0]:
+					for k in 3:
+						var a := 0.45 + k * 0.42
+						var ln := 0.3 - k * 0.06
+						add_mesh(parent, capsule(0.04, ln), flat(c2 if k == 1 else Color.WHITE, 0.4), pos + Vector3(side * 0.19, 0.03 + cos(a) * ln * 0.5, 0.06 + sin(a) * ln * 0.5), Vector3(a, 0, -side * 0.2), Vector3(0.6, 1, 1.3))
 		"loafer":
 			add_mesh(parent, sphere(0.17), flat(c1, 0.35), pos, Vector3.ZERO, Vector3(0.9, 0.55, 1.45))
 			add_mesh(parent, box(Vector3(0.3, 0.05, 0.46)), flat(c1.darkened(0.5), 0.6), pos + Vector3(0, -0.07, 0))
@@ -361,6 +372,29 @@ static func fashion_hat(root: Node3D, it: Dictionary) -> void:
 			add_mesh(root, dome, wool(c1, 10.0, 0.3, 0.8), Vector3(0, 0.55, 0), Vector3(-0.08, 0, 0), Vector3(1.02, 0.85, 1.05))
 			add_mesh(root, cylinder(0.4, 0.05), wool(c1.darkened(0.1), 10.0), Vector3(0, 0.6, -0.62), Vector3(0.1, 0, 0), Vector3(1.1, 1, 0.8))
 			add_mesh(root, sphere(0.07), wool(c2, 12.0), Vector3(0, 1.0, 0))
+		"sihir":
+			add_mesh(root, cylinder(0.8, 0.05), wool(c1, 14.0), Vector3(0, 0.66, 0), Vector3(0.08, 0, 0))
+			add_mesh(root, cone(0.46, 0.72), wool(c1, 14.0), Vector3(0, 1.015, 0))
+			add_mesh(root, cylinder(0.45, 0.11, 0.41), shiny(c2), Vector3(0, 0.74, 0))
+			for q in [[PI, 0.26], [PI - 0.7, 0.37], [PI + 0.8, 0.39], [0.0, 0.3], [PI, 0.52]]:
+				var rr: float = 0.46 * (1.0 - q[1] / 0.72)
+				add_mesh(root, sphere(0.045), shiny(c2), Vector3(sin(q[0]) * rr, 0.655 + q[1], cos(q[0]) * rr))
+			add_mesh(root, sphere(0.065), shiny(c2), Vector3(0, 1.36, 0))
+		"silindir":
+			add_mesh(root, cylinder(0.76, 0.05), wool(c1, 14.0), Vector3(0, 0.66, 0), Vector3(0.05, 0, 0))
+			add_mesh(root, cylinder(0.42, 0.66, 0.48), wool(c1, 14.0), Vector3(0, 0.99, 0))
+			add_mesh(root, cylinder(0.435, 0.14, 0.445), flat(c2, 0.4), Vector3(0, 0.77, 0))
+			add_mesh(root, sphere(0.07), shiny(Color("ffc93c")), Vector3(0, 0.77, -0.45))
+		"boynuz":
+			var helm := sphere(0.64)
+			helm.is_hemisphere = true
+			helm.height = 0.56
+			add_mesh(root, helm, shiny(c1), Vector3(0, 0.5, 0), Vector3.ZERO, Vector3(1.02, 0.95, 1.02))
+			add_mesh(root, cylinder(0.665, 0.13), shiny(Color("ffc93c")), Vector3(0, 0.55, 0))
+			for side in [-1.0, 1.0]:
+				for k in 9:   # yana çıkıp yukarı kıvrılan boynuz
+					var u := k / 8.0
+					add_mesh(root, sphere(0.15 * (1.0 - u * 0.75)), flat(c2, 0.4), Vector3(side * (0.55 + 0.36 * sin(u * PI * 0.5)), 0.74 + 0.6 * u * u + 0.05 * u, 0))
 		"ponbere":
 			var dome := sphere(0.65)
 			dome.is_hemisphere = true
@@ -377,12 +411,25 @@ static func glasses(root: Node3D, it: Dictionary) -> void:
 	var c1: Color = it.c1
 	var c2: Color = it.c2
 	var gk := Shop.kind(it)
-	var frame := shiny(c1) if gk == "riviera" or gk == "kalp" and it.id != "kalp" else flat(c1, 0.3)
+	var frame := shiny(c1) if gk in ["riviera", "yildiz"] or gk == "kalp" and it.id != "kalp" else flat(c1, 0.3)
 	var lens := StandardMaterial3D.new()
 	lens.albedo_color = Color(c2, 0.82 if gk != "kalin" else 0.35)
 	lens.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lens.roughness = 0.1
 	lens.metallic = 0.3
+	if gk == "vizor":   # tek parça parlak cam, başı saran bant
+		var glow := flat(c2, 0.15)
+		glow.emission_enabled = true
+		glow.emission = c2
+		glow.emission_energy_multiplier = 0.45
+		add_mesh(root, cylinder(0.615, 0.09), flat(c1, 0.5), Vector3(0, 0.31, 0))
+		for k in 9:
+			var a := (k - 4) * 0.2
+			var at := Vector3(sin(a) * 0.68, 0.31, -cos(a) * 0.68)
+			add_mesh(root, box(Vector3(0.145, 0.2, 0.05)), glow, at, Vector3(0, -a, 0))
+			for dy in [-0.115, 0.115]:
+				add_mesh(root, box(Vector3(0.15, 0.04, 0.07)), frame, at + Vector3(0, dy, 0), Vector3(0, -a, 0))
+		return
 	for side in [-1.0, 1.0]:
 		var p := Vector3(side * 0.22, 0.31, -0.66)
 		match gk:
@@ -397,6 +444,13 @@ static func glasses(root: Node3D, it: Dictionary) -> void:
 				t.inner_radius = 0.15
 				t.outer_radius = 0.18
 				add_mesh(root, t, frame, p, Vector3(PI / 2, 0, 0))
+			"yildiz":
+				var star := flat(c2, 0.15)
+				for q in [[frame, 1.0, 0.0], [star, 0.72, -0.035]]:   # çerçeve, önünde renkli cam
+					add_mesh(root, cylinder(0.105 * q[1], 0.03), q[0], p + Vector3(0, 0, q[2]), Vector3(PI / 2, 0, 0))
+					for k in 5:
+						var a := TAU * k / 5.0
+						add_mesh(root, cone(0.075 * q[1], 0.14 * q[1]), q[0], p + Vector3(-sin(a) * 0.14 * q[1], cos(a) * 0.14 * q[1], q[2]), Vector3(0, 0, a), Vector3(1, 1, 0.22))
 			_:
 				var tor := TorusMesh.new()
 				tor.inner_radius = 0.14
@@ -440,6 +494,34 @@ static func necklace(root: Node3D, it: Dictionary) -> void:
 			for i in 30:
 				var a := TAU * i / 30.0
 				add_mesh(n, sphere(0.055), pm, Vector3(sin(a) * 0.62, 0, cos(a) * 0.62))
+		"papyon":
+			var tb := TorusMesh.new()
+			tb.inner_radius = 0.59
+			tb.outer_radius = 0.64
+			add_mesh(n, tb, flat(c1, 0.6))
+			for side in [-1.0, 1.0]:
+				add_mesh(n, cone(0.17, 0.3), wool(c1, 14.0), Vector3(side * 0.15, -0.04, -0.7), Vector3(0, 0, side * PI / 2), Vector3(1, 1, 0.5))
+			add_mesh(n, sphere(0.075), shiny(c2), Vector3(0, -0.04, -0.72))
+		"atki":
+			var ts := TorusMesh.new()
+			ts.inner_radius = 0.52
+			ts.outer_radius = 0.74
+			add_mesh(n, ts, wool(c1, 14.0), Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1, 1.1, 1))
+			var stripe := TorusMesh.new()
+			stripe.inner_radius = 0.09
+			stripe.outer_radius = 0.127
+			for k in 12:
+				var a := TAU * (k + 0.5) / 12.0
+				add_mesh(n, stripe, wool(c2, 14.0), Vector3(sin(a) * 0.63, 0.02, cos(a) * 0.63), Vector3(0, a, PI / 2))
+			var tail := Node3D.new()   # halkanın eğimini geri al: uç dik sarksın
+			tail.position = Vector3(0.2, -0.04, -0.7)
+			tail.rotation.x = 0.24
+			n.add_child(tail)
+			add_mesh(tail, box(Vector3(0.22, 0.44, 0.08)), wool(c1, 14.0), Vector3(0, -0.22, 0))
+			for y in [-0.17, -0.27, -0.37]:
+				add_mesh(tail, box(Vector3(0.225, 0.045, 0.09)), wool(c2, 14.0), Vector3(0, y, 0))
+			for k in 4:
+				add_mesh(tail, capsule(0.022, 0.1), wool(c2, 14.0), Vector3(-0.08 + k * 0.053, -0.47, 0))
 		"madalyon":
 			var g2 := shiny(c1)
 			var t := TorusMesh.new()

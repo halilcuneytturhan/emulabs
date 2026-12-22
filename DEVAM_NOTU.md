@@ -13,11 +13,20 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - [ ] **Android sürümü:** Play Store hesabı, imza, Android reklam kimlikleri ve Google Play satın alma, Codemagic iş akışı.
 - [ ] **Avrupa Birliği'nde satış:** Apple'ın satıcı (DSA) formu; kullanıcı doldurur, iletişim bilgileri herkese görünür.
 - [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun ve görev + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
+- [ ] **App Store görselleri yeniden yapılacak** (kullanıcı, 2026-12-22: "çok amatörce duruyor, diğerleri gibi yapalım"): kardeş EMU uygulamalarının mağaza görselleri örnek alınacak, oyunun son arayüzü ve yeni ikonla. Telefon denemesindeki düzeltmeler bitince, son build'den önce. TR/EN/ES.
 - [ ] **İnceleme notu** (`store/inceleme-notu.md`) gönderimden önce yeniden yapıştırılacak (bildirim bölümü eklendi).
 
 - [ ] **Rakiplerde olup bizde olmayanlar** (web araştırması 2026-12-22; kullanıcı henüz karar vermedi): ~~Game Center ve haftalık sıralama~~ (yapıldı), Game Center başarımları (her birine görsel ister), sezon bileti, aynı telefonda 2-4 kişi (önce ip, boling, pasta), arkadaş listesi.
 
 ## Durum (son güncelleme 2026-12-22)
+
+### Mağaza: 35 yeni Plus ürünü (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- "PLUS ÜYELERİNE ÖZEL" turuncu başlığı kaldırıldı (kullanıcı istedi). Plus ürünleri artık aynı listenin sonunda durur; kartlarda küçük "PLUS'A ÖZEL" yazar, emote kartlarında yıldızlı PLUS işareti var.
+- Her türe 5 yeni Plus ürünü: 25 parça (`Shop.ITEMS`), 5 karakter (Safir, Yakut, Ametist, Zümrüt, Kristal; `Plush.LOOKS` sonunda, sıra numarası kayıtlı olduğu için araya karakter ekleme), 5 emote (Alev, Kupa, Yıldız Göz, Uyku, Şaşkın; `"plus": true`, liste `Pixel.plus_emotes()`).
+- Yeni şekiller (3B `plush.gd`, ikon `item_art.gd`, ikon ölçüsü `shop_ui._ItemIcon.bounds`): sihir, silindir, boynuz, yildiz, vizor, papyon, atki, kanat.
+- Maçta emote düğmeleri iki satır: üstte Plus emote'ları, altta paket ya da satın alma düğmesi.
+- Eski sürümdeki oyuncu yeni ürünleri göremez: bilinmeyen parça ve emote yok sayılır, yeni karakter son bildiği karakterle görünür.
+- Şartlar ve mağaza metinleri çoğul oldu ("members-only characters"); `store/` metinleri App Store Connect'e yeniden yapıştırılacak.
 
 ### Haftalık sıralama ve Game Center (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - [x] **`backend/schema.sql` Supabase'de çalıştırıldı** (kullanıcı söyledi, 2026-12-22; canlı sınama bekliyor): haftalık sütunlar ve `weekly_leaderboard`.
@@ -66,7 +75,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - **30 dakikalık Plus** (2026-12-22'de 1 saatten indirildi, `Profile.PASS_SECS`): ana sayfanın en üstünde "30 DAKİKA PLUS OL" (`menu._plus_pass`); 1 ödüllü reklam, günde 1 kez, açıkken geri sayar. `Profile.member` = gerçek abone,
   `Profile.plus` = ayrıcalık açık (abone ya da 30 dakika), `pass_until`. Her günkü 50 elmas yalnız aboneye. Reklamın uzunluğunu Google seçer, biz ayarlayamayız.
 - **Reklamla 24 saat deneme:** `Shop.TRY` (10 parça, 2 karakter), `Profile.trials`; süre bitince üstünden çıkar (`Profile.tick_passes`). Denerken "KALICI AL" düğmesi çıkar.
-- **Plus'a özel bölüm** her kategorinin en altında (`shop_ui._plus_box`): karakter Yıldız, Plus Tacı, Plus Güneş, Plus Madalyonu, Plus Saati, Plus Koşu, Plus emote'u.
+- **Plus'a özel bölüm** (ayrı bölüm ve başlık 2026-12-22'de kalktı, ürünler listenin sonunda) her kategorinin en altında: karakter Yıldız, Plus Tacı, Plus Güneş, Plus Madalyonu, Plus Saati, Plus Koşu, Plus emote'u.
 - **"Bütün verilerimi sil":** sunucu + cihaz (satın alınan elmaslar dahil, iki dokunuşla). Sunucu silinemezse cihaza dokunulmaz. Abonelik Apple'da, silinmez; `txns` kalır ki elmas iki kez verilmesin.
 - Elmas hakkı bitince ana sayfadaki düğme kaybolmaz, soluk durur, "Yarın yenilenir" yazar. Mağazada elmas sayısına dokununca elmas sekmesi açılır; sekme kenarları yumuşak; AL düğmesinde mavi elmas.
 - `docs/` 1.4 oldu, canlı siteye 2026-12-21 kondu. Kullanım koşulları (3 dil) 30 dakika için 1.5 oldu, canlı siteye 2026-12-22 kondu; gizlilik 1.4'te. `store/` metinleri değişti: App Store Connect'teki açıklama (3 dil) ve inceleme notu gönderimden önce yeniden yapıştırılacak.
@@ -87,7 +96,7 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
   Üyeye kalanlar: geçiş reklamı yok, her gün 50 elmas, can hediyesi reklamsız (`Ads.reward_hearts`), 8 can, altın ad/ok, Plus Tacı. `docs/` 1.3 oldu, canlı siteye 2026-12-21 kondu.
 - Reklam düğmesi geç geliyordu: reklam artık açılış ekranında istenir (izin penceresi yine ana sayfada), yedekte 2 ödüllü reklam durur, ilk yeniden deneme 5 sn.
   Yüklenirken düğme "Hazırlanıyor..." yazar (en çok 20 sn), reklam gelmezse gizlenir. AdMob kısmı yalnız iPhone'da denenebilir.
-- Mağaza görselleri hazır ve onaylı: masaüstü "EmuLabs App Store Görselleri 2" (yeniden çekilmeyecek).
+- Mağaza görselleri hazır ve onaylı: masaüstü "EmuLabs App Store Görselleri 2" (yeniden çekilmeyecek). **2026-12-22'de değişti: yeniden yapılacak, bkz. SONRAYA KALANLAR.**
 - Uygulama boyutu 90 MB, kullanıcı "kalsın" dedi.
 
 ### Telefon testi düzeltmeleri, 3. tur (2026-12-20; telefonda HENÜZ denenmedi)

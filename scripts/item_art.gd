@@ -76,6 +76,15 @@ static func _seg(x1: float, y1: float, x2: float, y2: float, col: String, w: flo
 	return "<path d='M%.2f %.2f L%.2f %.2f' fill='none' stroke='%s' stroke-width='%.2f' %s/>" % [x1, y1, x2, y2, col, w, extra]
 
 
+## Beş köşeli yıldız.
+static func _star(x: float, y: float, r: float) -> String:
+	var d := ""
+	for k in 10:
+		var p := Vector2.UP.rotated(TAU * k / 10.0) * (r if k % 2 == 0 else r * 0.5)
+		d += "%s%.2f %.2f " % ["M" if k == 0 else "L", x + p.x, y + p.y]
+	return d + "Z"
+
+
 const SHINE := "opacity='0.38'"
 const STITCH := "stroke-dasharray='3.2 3.6' opacity='0.75'"
 
@@ -131,6 +140,34 @@ static func _hat(it: Dictionary, c1: Color, c2: Color) -> String:
 			s += _path("M-31 -2 C-25 -12 -16 -17 -6 -19", "none", "#ffffff", 3.2, SHINE)
 			s += _path("M-57 24 C-54 13 -36 9 -10 15 Q-4 17 -8 21 C-26 19 -42 22 -54 27 Q-58 27 -57 24 Z", "url(#b)", e2, 2.2)
 			s += _dot(-4, -24.5, 4, "url(#q)", e2, 1.6)
+		"sihir":
+			s += "<ellipse cx='0' cy='17' rx='57' ry='10.5' fill='url(#d)' stroke='%s' stroke-width='2.4'/>" % e1
+			s += "<ellipse cx='0' cy='14.5' rx='52' ry='7.6' fill='url(#a)'/>"
+			s += _path("M-33 15 C-22 0 -14 -20 -4 -39 Q1 -46 6 -39 C15 -20 23 0 33 15 Q0 23 -33 15 Z", "url(#a)", e1, 2.4)
+			s += _path("M-19 0 C-14 -10 -9 -21 -4 -31", "none", "#ffffff", 3.4, "opacity='0.28'")
+			s += _path("M-29.5 9 Q0 17 29.5 9 L33 15 Q0 23 -33 15 Z", "url(#b)", e2, 1.8)
+			for p in [[1, -5, 7.5], [-11, 2.5, 4], [13, 1, 4.5], [3, -23, 4.5]]:
+				s += _path(_star(p[0], p[1], p[2]), "url(#b)", e2, 1.1)
+			s += _dot(1, -42, 4.6, "url(#q)", e2, 1.6)
+		"silindir":
+			s += "<ellipse cx='0' cy='17' rx='57' ry='10.5' fill='url(#d)' stroke='%s' stroke-width='2.4'/>" % e1
+			s += "<ellipse cx='0' cy='14.5' rx='52' ry='7.6' fill='url(#a)'/>"
+			s += _path("M-31 15 L-36 -33 L36 -33 L31 15 Q0 23 -31 15 Z", "url(#a)", e1, 2.4)
+			s += "<ellipse cx='0' cy='-33' rx='36' ry='7' fill='%s' stroke='%s' stroke-width='2.2'/>" % [_h(_lit(c1, 0.18)), e1]
+			s += _path("M-28 -20 L-26 -2", "none", "#ffffff", 3.4, "opacity='0.28'")
+			s += _path("M-32.6 0 Q0 8 32.6 0 L31.2 14 Q0 22 -31.2 14 Z", "url(#b)", e2, 1.8)
+			s += _dot(0, 11.5, 5.2, "#ffc93c", e2, 1.6)
+			s += _dot(-1.5, 9.8, 1.5, "#ffffff", "none", 0, "opacity='0.8'")
+		"boynuz":
+			for q: float in [-1.0, 1.0]:
+				s += _path("M%.1f 4 C%.1f 5 %.1f -12 %.1f -37 C%.1f -23 %.1f -15 %.1f -13 Z" % [q * 32, q * 54, q * 60, q * 52, q * 47, q * 40, q * 28], "url(#b)", e2, 2.2)
+				s += _path("M%.1f -1 Q%.1f -6 %.1f -19" % [q * 40, q * 49, q * 51], "none", e2, 1.4, "opacity='0.4'")
+			s += _path("M-36 12 C-38 -14 -22 -29 0 -29 C22 -29 38 -14 36 12 Z", "url(#a)", e1, 2.4)
+			s += _path("M-5 -28 L-5 8 M5 -28 L5 8", "none", e1, 1.5, "opacity='0.5'")
+			s += _path("M-28 -4 C-25 -13 -19 -19 -12 -22", "none", "#ffffff", 3.6, "opacity='0.55'")
+			s += _rect(-41, 7, 82, 15, 7, "#ffc93c", "#8a5a14", 2.2)
+			for x: float in [-28.0, -14.0, 0.0, 14.0, 28.0]:
+				s += _dot(x, 14.5, 2.6, "#fff3c4", "#8a5a14", 1.1)
 		_:
 			# Ponponlu bere: örgü çizgileri + kıvrık kenar
 			s += "<clipPath id='k'><path d='M-39 12 C-41 -13 -24 -27 0 -27 C24 -27 41 -13 39 12 Z'/></clipPath>"
@@ -158,6 +195,12 @@ static func _hat(it: Dictionary, c1: Color, c2: Color) -> String:
 static func _glasses(it: Dictionary, c1: Color, c2: Color) -> String:
 	var e1 := _edge(c1)
 	var s := ""
+	if Shop.kind(it) == "vizor":   # tek parça cam, sapı bant
+		s += _path("M-46 -8 L-55 -5 L-55 6 L-45 6 Z M46 -8 L55 -5 L55 6 L45 6 Z", "url(#a)", e1, 2.2)
+		var v := "M-46 -15 Q0 -23 46 -15 Q52 3 41 15 Q22 20 9 9 Q0 3 -9 9 Q-22 20 -41 15 Q-52 3 -46 -15 Z"
+		s += _path(v, "url(#b)", e1, 7.6) + _path(v, "url(#b)", _h(_lit(c1, 0.12)), 4.4)
+		s += _path("M-36 9 L-24 -13 L-13 -14 L-26 12 Z M20 8 L30 -13 L35 -13 L25 12 Z", "#ffffff", "none", 0, "opacity='0.45'")
+		return s
 	# Saplar
 	for q: float in [-1.0, 1.0]:
 		s += _path("M%.1f -6 Q%.1f -12 %.1f -2" % [q * 46, q * 54, q * 55], "none", e1, 6.2)
@@ -170,6 +213,12 @@ static func _glasses(it: Dictionary, c1: Color, c2: Color) -> String:
 				s += _path(heart % [x, x - 15, x - 23, x - 22, x - 20, x - 4, x, x + 4, x + 20, x + 22, x + 23, x + 15, x], "url(#a)", e1, 2.2)
 				s += _path(heart % [x, x - 15, x - 23, x - 22, x - 20, x - 4, x, x + 4, x + 20, x + 22, x + 23, x + 15, x], "url(#b)", e1, 1.6, "transform='translate(%.2f 0) scale(0.72) translate(%.2f 0)'" % [x, -x])
 				s += _path("M%.1f -3 Q%.1f -11 %.1f -11" % [x - 12, x - 11, x - 6], "none", "#ffffff", 3, "opacity='0.7'")
+		"yildiz":
+			s += _path("M-9 -4 Q0 -9 9 -4", "none", e1, 7.4) + _path("M-9 -4 Q0 -9 9 -4", "none", _h(c1), 4.4)
+			for x: float in [-27.0, 27.0]:
+				s += _path(_star(x, 1, 23), "url(#a)", e1, 2.4)
+				s += _path(_star(x, 1, 14.5), "url(#b)", e1, 1.4)
+				s += _path("M%.1f 3 L%.1f -5" % [x - 5, x - 1], "none", "#ffffff", 2.6, "opacity='0.7'")
 		"kalin":
 			s += _path("M-7 -6 Q0 -10 7 -6", "none", e1, 9.4) + _path("M-7 -6 Q0 -10 7 -6", "none", _h(c1), 6.4)
 			for x: float in [-27.0, 27.0]:
@@ -213,6 +262,27 @@ static func _necklace(it: Dictionary, c1: Color, c2: Color) -> String:
 			s += _dot(0, 10.5, 9.4, "url(#b)", e2, 1.8)
 			s += _path("M0 4.6 L5.6 10.5 L0 16.4 L-5.6 10.5 Z", "#c03a6b", e2, 1.2)
 			s += _path("M0 4.6 L2.4 10 L0 12 L-4.4 10 Z", "#ffffff", "none", 0, "opacity='0.5'")
+		"papyon":
+			for q: float in [-1.0, 1.0]:
+				s += _path("M%.1f -5 C%.1f -14 %.1f -25 %.1f -23 Q%.1f 0 %.1f 23 C%.1f 25 %.1f 14 %.1f 5 Z" % [q * 5, q * 18, q * 34, q * 45, q * 51, q * 45, q * 34, q * 18, q * 5], "url(#a)", e1, 2.4)
+				s += _path("M%.1f -3 L%.1f -9 M%.1f 3 L%.1f 9" % [q * 11, q * 27, q * 11, q * 27], "none", e1, 1.8, "opacity='0.5'")
+				for d in [Vector2(36, -13), Vector2(39, 2), Vector2(35, 14)]:
+					s += _dot(q * d.x, d.y, 2.6, _h(c2))
+			s += _path("M-40 -17 Q-30 -17 -20 -11", "none", "#ffffff", 3, SHINE)
+			s += _rect(-9, -10, 18, 20, 6.5, "url(#b)", e2, 2.2)
+			s += _path("M-4.5 -5 L-4.5 3", "none", "#ffffff", 2.2, "opacity='0.6'")
+		"atki":
+			# Boyna dolanan örgü, önde püsküllü uç
+			for k in 4:
+				s += _seg(11 + k * 6.0, 34, 11 + k * 6.0, 41, e1, 4.6) + _seg(11 + k * 6.0, 34, 11 + k * 6.0, 41, _h(_dim(c2, 0.06)), 2.6)
+			s += _path("M7 2 L32 0 L32 35 L7 35 Z", "url(#a)", e1, 2.4)
+			for y: float in [15.0, 24.0]:
+				s += _path("M8.2 %.1f L30.8 %.1f" % [y, y], "none", _h(c2), 4.6)
+			s += _path("M-42 -17 C-36 13 36 13 42 -17", "none", e1, 25)
+			s += _path("M-42 -17 C-36 13 36 13 42 -17", "none", _h(_lit(c1, 0.1)), 20.4)
+			for p in [[-36, -5, -26, -19], [-20, 7, -14, -9], [0, 11, 0, -6], [20, 7, 14, -9], [36, -5, 26, -19]]:
+				s += _seg(p[0] * 0.98, p[1] + 1.5, p[2] * 1.05, p[3] + 2.5, _h(c2), 4.6)
+			s += _path("M-45 -20 C-41 -6 -30 1 -18 3", "none", "#ffffff", 2.4, "opacity='0.25'")
 		_:
 			# Zincir: sırayla yatık ve dik baklalar + madalyon
 			for k in 21:
@@ -375,6 +445,10 @@ static func _shoe(it: Dictionary, c1: Color, c2: Color) -> String:
 			s += _path("M-45 19 L49 19", "none", e2, 1.4, STITCH)
 		_:
 			# Spor ayakkabı
+			if k == "kanat":   # topukta üç tüylü kanat
+				for q in ["M-14 -8 C-30 -14 -40 -26 -40 -46 C-26 -42 -10 -30 -4 -14 Z", "M-18 -5 C-36 -8 -50 -20 -53 -38 C-38 -34 -20 -26 -8 -12 Z", "M-20 0 C-38 0 -54 -10 -59 -25 C-42 -23 -24 -19 -12 -8 Z"]:
+					s += _path(q, "#ffffff", e2, 2.2)
+				s += _path("M-14 -14 C-23 -21 -31 -30 -35 -40 M-20 -10 C-31 -15 -42 -24 -47 -33 M-24 -5 C-35 -7 -46 -14 -52 -21", "none", _h(c2), 2.2, "opacity='0.7'")
 			s += _path("M-46 13 L-48 -15 Q-47 -24 -38 -23 C-30 -18 -22 -18 -13 -24 Q-8 -24 -4 -18 C6 -5 22 -6 37 -2 C49 1 53 7 52 13 Z", "url(#a)", e1, 2.4)
 			s += _path("M28 -4 C22 1 22 8 23 13 L52 13 C53 6 48 0 37 -2 Z", _h(_dim(c1, 0.1)), e1, 1.5)
 			s += _path("M-47 -14 Q-40 -10 -36 -1 L-36 13 L-46 13 Z", "url(#b)", e1, 1.5)
