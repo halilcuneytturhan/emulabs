@@ -7,12 +7,13 @@ const HALF_W := 13.0  ## saha yarı genişliği (z)
 const GOAL_W := 6.5   ## kale yarı genişliği (geniş: gol atmak kolay)
 const LAYER_BALL := 8
 const NEAR_H := 0.7   ## kameraya yakın duvarların görünen boyu
-const KICK_RANGE := 2.6   ## gövde ile yumak merkezi arası; değme mesafesi 1.45
+const KICK_RANGE := 1.95  ## gövde ile yumak merkezi arası; değme mesafesi 1.45 (eskiden 2.6: uzaktan vuruyordu)
 
 var fighters: Array[Fighter] = []   ## 0 = sen, 1 = takım arkadaşın, 2-3 rakip
 var ball: RigidBody3D
 var score := [0, 0]
 var _kick_cd := {}
+var _trail_t := 0.0
 var _want_kick := 0.0     ## ŞUT biraz erken basıldıysa yumağa yetişince vurur
 var _ai := {}
 var _reset_t := -1.0
@@ -139,13 +140,16 @@ func _make_ball() -> void:
 	sp.radius = 0.85
 	cs.shape = sp
 	ball.add_child(cs)
-	Plush.add_mesh(ball, Plush.sphere(0.85), Plush.wool(Color(1.0, 0.95, 0.85), 16.0, 0.5))
+	var look := Node3D.new()   # görünüş ayrı düğümde: vuruşta ezilip esner
+	look.name = "Look"
+	ball.add_child(look)
+	Plush.add_mesh(look, Plush.sphere(0.85), Plush.wool(Color(1.0, 0.95, 0.85), 16.0, 0.5))
 	# yumağın etrafına sarılı iplik halkaları
 	for i in 3:
 		var t := TorusMesh.new()
 		t.inner_radius = 0.82
 		t.outer_radius = 0.92
-		Plush.add_mesh(ball, t, Plush.wool([Color(1, 0.5, 0.55), Color(0.5, 0.7, 1), Color(1, 0.8, 0.3)][i], 20.0),
+		Plush.add_mesh(look, t, Plush.wool([Color(1, 0.5, 0.55), Color(0.5, 0.7, 1), Color(1, 0.8, 0.3)][i], 20.0),
 			Vector3.ZERO, Vector3(i * 1.0, i * 0.7, 0.4 * i))
 	add_child(ball)
 	ball.global_position = Vector3(0, 3.0, 0)
@@ -226,12 +230,51 @@ func _kick(f: Fighter) -> bool:
 		net.say("kick", {"v": net.v_out(v)})
 		_ball_vel = v          # vuruş bekletmeden görünsün
 		_ball_hold = 0.25
-	Sfx.play("hit", -6.0, 1.3)
-	burst(ball.global_position, Color(1, 0.95, 0.8), 10, 4.0)
-	f.torso.apply_central_impulse(f.face_dir * 4.0)
-	if f == fighters[0]:
-		shake(0.15)
+	_kick_fx(f)
 	return true
+
+
+## Vuruş efekti: tekme pozu, yumak ezilip açılır, halka dalgası, iz, ses.
+func _kick_fx(f: Fighter) -> void:
+	f.play_kick()
+	f.torso.apply_central_impulse(f.face_dir * 4.0)
+	var at := ball.global_position
+	var me := f == fighters[0]
+	Sfx.play("hit", -3.0 if me else -9.0, 1.15)
+	Sfx.play("pop", -12.0 if me else -18.0, 1.6)
+	burst(at, Color(1, 0.95, 0.8), 18, 6.0)
+	burst(at, f.look.color, 8, 4.0)
+	# Halka dalgası
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.05
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(1, 1, 1, 0.8)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = rm
+	add_child(ring)
+	ring.global_position = at
+	var dir := ball.linear_velocity
+	if dir.length() > 0.5:
+		ring.look_at(at + dir, Vector3.UP if absf(dir.normalized().y) < 0.9 else Vector3.RIGHT)
+		ring.rotate_object_local(Vector3.RIGHT, PI / 2)
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector3.ONE * 2.4, 0.3).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rm, "albedo_color:a", 0.0, 0.3)
+	tw.chain().tween_callback(ring.queue_free)
+	# Yumak ezilip esner
+	var mesh_root: Node3D = ball.get_node_or_null("Look")
+	if mesh_root:
+		var st := mesh_root.create_tween()
+		st.tween_property(mesh_root, "scale", Vector3(1.25, 0.75, 1.25), 0.05)
+		st.tween_property(mesh_root, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_trail_t = 0.5
+	if me:
+		shake(0.22)
+		Sfx.buzz(25)
 
 
 # Ortak maçta yumağı baş telefon oynatır; diğerleri gelen konumu yumuşakça izler
@@ -313,6 +356,10 @@ func _tick(delta: float) -> void:
 			c.position.y = 0.3 + absf(sin(t * 3.0 + float(c.get_meta("bob")))) * 0.6
 	if net:
 		_follow_ball(delta)
+	if _trail_t > 0.0 and ball:
+		_trail_t -= delta
+		if Engine.get_physics_frames() % 3 == 0 and ball.linear_velocity.length() > 6.0:
+			burst(ball.global_position, Color(1, 1, 1), 2, 0.6)
 	for f in _kick_cd.keys():
 		_kick_cd[f] = maxf(0.0, _kick_cd[f] - delta)
 	if _reset_t >= 0.0:

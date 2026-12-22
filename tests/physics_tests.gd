@@ -284,7 +284,7 @@ func _reach() -> void:
 	var f: Fighter = g.fighters[0]
 	for far in [true, false]:
 		g.ball.linear_velocity = Vector3.ZERO
-		g.ball.global_position = Vector3(f.center().x + (3.2 if far else 2.0), 0.85, f.center().z)
+		g.ball.global_position = Vector3(f.center().x + (2.6 if far else 1.7), 0.85, f.center().z)
 		check(g._kick(f) == not far, "futbol: şut mesafesi yanlış (uzak=%s)" % far)
 	g.queue_free()
 	await _frames(2)

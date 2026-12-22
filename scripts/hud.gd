@@ -54,6 +54,24 @@ func set_action(text: String, icon := "spear") -> void:
 	_atk_btn.text = text
 	_atk_btn.icon_name = icon
 	_atk_btn.queue_redraw()
+	_place_jump()
+
+
+## Zıplama tuşu köşede durur; saldırı tuşu varsa onun soluna, alt hizaya yaslanır.
+## (Eskiden ekranın ortasına yakın yüzüyordu, oyunu kapatıyordu.)
+func _place_jump() -> void:
+	if _jump_btn == null:
+		return
+	if _atk_btn.visible:
+		_jump_btn.offset_left = -390
+		_jump_btn.offset_right = -264
+		_jump_btn.offset_top = -166
+		_jump_btn.offset_bottom = -40
+	else:
+		_jump_btn.offset_left = -214
+		_jump_btn.offset_right = -44
+		_jump_btn.offset_top = -214
+		_jump_btn.offset_bottom = -44
 
 
 func set_jump_visible(v: bool) -> void:
@@ -283,10 +301,6 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	_controls.add_child(stick)
 	var jump := TouchBtn.new("ZIPLA", "green", 66.0, "jump", true)
 	jump.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	jump.offset_left = -420
-	jump.offset_top = -330
-	jump.offset_right = -270
-	jump.offset_bottom = -180
 	jump.pressed.connect(func(): jump_pressed.emit())
 	_controls.add_child(jump)
 	var atk := TouchBtn.new("FIRLAT", "gold", 92.0, "spear")
@@ -299,13 +313,14 @@ func setup(player_look: Dictionary, enemy_look: Dictionary, mode_name: String) -
 	atk.offset_bottom = -40
 	atk.pressed.connect(func(): attack_pressed.emit())
 	_controls.add_child(atk)
+	_place_jump()
 
-	# --- Sol alt (joystick'in üstü): elmas + emote paketi / Satın Al
+	# --- Sol alt, joystick'in sağı: elmas + emote'lar / küçük paket düğmesi (alt kenarda, oyunu kapatmaz)
 	var shop := VBoxContainer.new()
 	shop.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	shop.offset_left = 330
+	shop.offset_left = 70 + ss
 	shop.offset_top = -150
-	shop.offset_bottom = -30
+	shop.offset_bottom = -40
 	shop.alignment = BoxContainer.ALIGNMENT_END
 	shop.add_theme_constant_override("separation", 6)
 	var gem_row := HBoxContainer.new()
@@ -650,7 +665,26 @@ func refresh_shop() -> void:
 		for e in list:
 			row.add_child(_emote_button(e))
 	if not Profile.emote_pack:
-		var b := UI.button("Emote Paketi", UI.PINK, Color.WHITE, Tr.t("%d elmas") % Profile.EMOTE_PACK_PRICE, "bag", 16)
+		var b := Button.new()
+		b.add_theme_font_override("font", UI.font())
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_pressed_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		for st in ["normal", "hover", "pressed"]:
+			var sb := UI.box(UI.PINK if st != "pressed" else UI.PINK.darkened(0.1), 22, 0)
+			sb.content_margin_left = 14
+			sb.content_margin_right = 16
+			sb.content_margin_top = 6
+			sb.content_margin_bottom = 6
+			b.add_theme_stylebox_override(st, sb)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var ic := Icons.View.new("bag", 20, Color.WHITE)
+		ic.position = Vector2(12, 12)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ic)
+		b.custom_minimum_size = Vector2(0, 44)
+		b.text = "      " + Tr.t("Emote Paketi")
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.pressed.connect(func(): buy_pressed.emit())

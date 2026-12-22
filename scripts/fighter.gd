@@ -471,7 +471,7 @@ func _physics_process(delta: float) -> void:
 		var dist: float = from.y - hit.position.y
 		grounded = dist < STAND_HEIGHT + 0.3
 		if dist < STAND_HEIGHT + 0.5:
-			var err := STAND_HEIGHT + absf(sin(_walk)) * 0.09 * _move_amt - dist
+			var err := STAND_HEIGHT + absf(sin(_walk)) * 0.15 * _move_amt - dist
 			# İnişte daha sert söner: yaylanır ama gövde yere vurmaz; geri kalkış yumuşak kalır
 			var vy := torso.linear_velocity.y
 			var f := err * 320.0 - vy * (44.0 if vy < 0.0 else 38.0) + torso.mass * 9.8
@@ -500,7 +500,9 @@ func _physics_process(delta: float) -> void:
 
 	# Dik dur + yön: PD tork
 	# Yürürken sağa-sola yalpalama (waddle) ve hafif öne eğilme
-	var waddle := Basis(Vector3.FORWARD, sin(_walk) * 0.16 * _move_amt) * Basis(Vector3.RIGHT, -0.14 * _move_amt)
+	var waddle := Basis(Vector3.FORWARD, sin(_walk) * 0.22 * _move_amt) * Basis(Vector3.RIGHT, -0.2 * _move_amt)
+	if _dive > 0.0:
+		waddle = Basis(Vector3.RIGHT, -1.25 * _dive)   # karnının üstüne uçar
 	var target := (Basis.looking_at(face_dir, Vector3.UP) * waddle).get_rotation_quaternion()
 	var cur := torso.global_basis.get_rotation_quaternion()
 	var qe := target * cur.inverse()
@@ -523,6 +525,8 @@ func _physics_process(delta: float) -> void:
 	var desired := mi * MOVE_SPEED * pace
 	stun = maxf(0.0, stun - delta)
 	var acc := (desired - hv) * (9.0 if grounded else 2.0) * (0.06 if stun > 0.0 else 1.0)
+	if diving or _dive_rest > 0.0:
+		acc *= 0.08 if diving else 0.25   # dalışta yön verilmez; inince kısa toparlanma
 	torso.apply_force(acc * torso.mass, torso.global_basis.y * 0.2)
 
 	# Yürüyüş ritmi: hız arttıkça adım sıklaşır
@@ -530,7 +534,7 @@ func _physics_process(delta: float) -> void:
 	_move_amt = move_toward(_move_amt, 1.0 if moving else 0.0, delta * 5.0)
 	if moving:
 		var was := sin(_walk)
-		_walk += delta * (7.0 + hv.length() * 1.0)
+		_walk += delta * (8.5 + hv.length() * 1.1)   # kısa, sık adımlar
 		if signf(sin(_walk)) != signf(was) and hv.length() > 3.5 and randf() < 0.35:
 			_dust(0.5, 3)   # koşarken ayaktan küçük toz
 	_air_t = 0.0 if grounded else _air_t + delta
@@ -539,7 +543,11 @@ func _physics_process(delta: float) -> void:
 	# Zıplama: basılan an kaçmasın (tampon) ve kenardan az önce düşse de zıplasın (coyote)
 	if jump_requested:
 		jump_requested = false
-		_jump_buf = 0.14
+		if can_dive and not grounded and _coyote <= 0.0 and _air_t > 0.12 and not diving:
+			_start_dive()
+		else:
+			_jump_buf = 0.14
+	_update_dive(delta)
 	if _jump_buf > 0.0 and (grounded or _coyote > 0.0) and torso.linear_velocity.y < 3.0:
 		_jump_buf = 0.0
 		_coyote = 0.0
@@ -551,6 +559,43 @@ func _physics_process(delta: float) -> void:
 
 
 var _mi_s := Vector3.ZERO   ## yumuşatılmış hareket girdisi
+# --- Dalış: havadayken tekrar ZIPLA → ileri atılır, karnının üstüne düşer
+var can_dive := true
+var diving := false
+var _dive := 0.0          ## 0..1 dalış pozu
+var _dive_rest := 0.0     ## yere indikten sonra toparlanma
+# --- Tekme pozu (futbol)
+var kick_t := -1.0
+
+
+func play_kick() -> void:
+	kick_t = 0.0
+
+
+func _start_dive() -> void:
+	diving = true
+	var fw := face_dir
+	fw.y = 0
+	fw = fw.normalized() if fw.length() > 0.1 else Vector3.FORWARD
+	var hv := torso.linear_velocity * Vector3(1, 0, 1)
+	torso.linear_velocity = fw * maxf(9.5, hv.length() + 3.0) + Vector3.UP * maxf(2.5, torso.linear_velocity.y * 0.5 + 1.5)
+	if is_player:
+		Sfx.play("whoosh", -12.0, 1.3)
+
+
+func _update_dive(delta: float) -> void:
+	if kick_t >= 0.0:
+		kick_t += delta
+		if kick_t > 0.45:
+			kick_t = -1.0
+	if diving and grounded and _air_t <= 0.0:
+		diving = false
+		_dive_rest = 0.4
+		_dust(0.9, 9)
+		if is_player:
+			Sfx.play("land", -10.0, 0.8)
+	_dive_rest = maxf(0.0, _dive_rest - delta)
+	_dive = move_toward(_dive, 1.0 if diving or _dive_rest > 0.15 else 0.0, delta * 7.0)
 var _jump_buf := 0.0
 var _coyote := 0.0
 var is_player := false      ## yalnız oyuncunun ayak sesleri çalar (gürültü olmasın)
@@ -624,6 +669,9 @@ func _release_limbs() -> void:
 ## Aktif ragdoll pozlama: her kol/bacak, gövdeye göre hedef açıya PD tork
 ## ile çekilir. Yürürken bacaklar adım atar, kollar ters yönde sallanır;
 ## havadayken kollar yukarı savrulur. Darbede kazançlar düşer, uzuvlar gevşer.
+var _spring := {}   ## uzuv -> [salınım, hız, yan açı, hız]: kollar jöle gibi geç gelir ve sallanır
+
+
 func _pose_limbs(_delta: float) -> void:
 	var tb := torso.global_basis
 	var t := Time.get_ticks_msec() * 0.001
@@ -643,6 +691,12 @@ func _pose_limbs(_delta: float) -> void:
 			step = maxf(0.0, cos(ph)) * 0.09 * _move_amt * (1.0 - air)
 			roll = side * 0.05
 			swing = lerpf(swing, 0.45 + sin(t * 18.0 + leg_i) * 0.2, air)
+			if _dive > 0.0:
+				swing = lerpf(swing, -0.35, _dive)   # bacaklar geride, düz
+			if kick_t >= 0.0 and leg_i == 0:
+				# Tekme: önce geri çek, sonra hızla öne savur
+				var k := kick_t / 0.45
+				swing = lerpf(0.0, -0.8, k / 0.3) if k < 0.3 else lerpf(-0.8, 1.6, minf(1.0, (k - 0.3) / 0.25)) * (1.0 - maxf(0.0, k - 0.7) / 0.3)
 			leg_i += 1
 			if foot:
 				# Taban yere paralel; adım bitişinde burun hafif kalkar
@@ -650,11 +704,27 @@ func _pose_limbs(_delta: float) -> void:
 		else:
 			# Kol, aynı taraftaki bacağın tersine sallanır
 			var ph2 := _walk + (0.0 if side > 0.0 else PI)
-			swing = sin(ph2) * 0.95 * _move_amt
-			roll = side * (0.5 + absf(sin(ph2)) * 0.18 * _move_amt + sin(t * 2.0) * 0.03)
+			# Dururken hafif yana sarkar ve nefes alır gibi sallanır; koşarken kollar
+			# yana açılıp geriye savrulur, adımla zıplar (peluş, kemiksiz his)
+			swing = lerpf(sin(t * 1.7 + side) * 0.08, -0.55 + sin(ph2) * 0.55, _move_amt)
+			roll = side * lerpf(0.42 + sin(t * 2.0) * 0.04, 0.95 + absf(sin(_walk)) * 0.35, _move_amt)
 			var flail := side * (2.2 + sin(t * 16.0 + side) * 0.35)
 			roll = lerpf(roll, flail, air)
 			swing = lerpf(swing, 0.3, air)
+			if _dive > 0.0:   # Süpermen: kollar öne uzanır
+				swing = lerpf(swing, 2.7, _dive)
+				roll = lerpf(roll, side * 0.35, _dive)
+		if not is_leg and _delta > 0.0:
+			# Yay: hedefe geç ve sekerek gelir
+			var sp: Array = _spring.get(b, [swing, 0.0, roll, 0.0])
+			var dt := minf(_delta, 0.05)
+			sp[1] += ((swing - sp[0]) * 170.0 - sp[1] * 11.0) * dt
+			sp[0] += sp[1] * dt
+			sp[3] += ((roll - sp[2]) * 170.0 - sp[3] * 11.0) * dt
+			sp[2] += sp[3] * dt
+			_spring[b] = sp
+			swing = sp[0]
+			roll = sp[2]
 		var bas := tb * Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, roll)
 		var off: Vector3 = b.get_meta("offset")
 		var pin: Vector3 = b.get_meta("pin")

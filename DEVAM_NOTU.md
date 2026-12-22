@@ -23,6 +23,12 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Kontroller, dalış, futbol ve peluş yürüyüşü (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- ZIPLA tuşu köşede: saldırı tuşu varsa onun solunda alt hizada, yoksa sağ alt köşede (`hud.gd` `_place_jump`). Emote Paketi küçük tek satır hap.
+- **Dalış (bütün oyunlar):** havadayken tekrar ZIPLA → ileri atılır, karnının üstüne uçar, kollar öne; inince kısa toparlanma (`fighter.gd` `_start_dive`, `can_dive`). Botlar dalmaz; ortak maçta karşı telefonda dalış pozu görünmez (yalnız konum).
+- **Futbol:** şut mesafesi 2,6 → 1,95 (uzaktan vurulmuyor; test 1,7 vurur / 2,6 vurmaz); tekme pozu (`play_kick`), yumak ezilip esner, halka dalgası, iz, ses ve titreşim (`_kick_fx`).
+- **Yürüyüş (kullanıcının gönderdiği parti oyunu videosundan esinlenildi, birebir değil):** daha zıplak ve yalpalı, kısa sık adımlar; kollar koşarken yana açılıp geriye savrulur, yayla geç gelip sekerek sallanır (`_spring`).
+
 ### Akıcılık / oyun hissi, bütün oyunlar (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - `fighter.gd`: hareket girdisi yumuşatılır (`_mi_s`: bot ve joystick ani yön kırmaz); zıplama tamponu (0,14 sn) ve kenar toleransı (0,12 sn); inişte ve zıplamada yün tozu (`_dust`), koşarken ara ara ayak tozu; yalnız oyuncuda iniş ve zıplama sesi (`Sfx` "land", "hop"; `is_player`).
 - `minigame.gd`: kamera koşulan yöne hafif ileri bakar (`_lead`) ve kare hızından bağımsız yumuşak takip eder; `shake(>=0.3)` çok kısa ağır çekim yapar (`hitstop`, yalnız tek telefonda, ortak maçta kapalı).
