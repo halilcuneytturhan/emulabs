@@ -128,9 +128,31 @@ func _tick(delta: float) -> void:
 	spin_decor(delta)
 	if phase != Phase.PLAY:
 		for f in fighters:
-			f.move_input = Vector3.ZERO
+			if is_instance_valid(f):
+				f.move_input = Vector3.ZERO
 		return
 	_left -= delta
+	if not is_boss():
+		if _step == Step.CALL:
+			_call_label.text = "%s  %d" % [Tr.t(NAMES[_target]), maxi(0, ceili(_left))]
+	else:
+		_run_steps()
+	for f in fighters:
+		if _out.has(f) or not is_instance_valid(f):
+			continue
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
+			f.move_input = player_move()
+		else:
+			_run_ai(f, delta)
+		if is_boss() and f.center().y < KILL_Y:
+			_fall(f)
+			if phase == Phase.OVER:
+				return
+
+
+func _run_steps() -> void:
 	match _step:
 		Step.WAIT:
 			if _left <= 0.0:
@@ -151,24 +173,43 @@ func _tick(delta: float) -> void:
 			if _left <= 0.0:
 				_step = Step.WAIT
 				_left = 0.6
-	for f in fighters:
-		if _out.has(f):
-			continue
-		if f == fighters[0] and not autopilot:
-			f.move_input = player_move()
-		else:
-			_run_ai(f, delta)
-		if f.center().y < KILL_Y:
-			_fall(f)
-			if phase == Phase.OVER:
-				return
 
 
-func _call() -> void:
+func _cols() -> Array:
+	return _tiles.map(func(t): return int(t.get_meta("col")))
+
+
+func _set_cols(c: Variant) -> void:
+	if not (c is Array) or c.size() != _tiles.size():
+		return
+	for i in _tiles.size():
+		var k := clampi(int(c[i]), 0, COLORS.size() - 1)
+		_tiles[i].set_meta("col", k)
+		var top: MeshInstance3D = _tiles[i].get_meta("top")
+		top.material_override = Plush.wool(COLORS[k], 5.0, 0.3, 0.45)
+
+
+func _net_event(_r: int, ev: String, d: Dictionary) -> void:
+	if is_boss():
+		return
+	match ev:
+		"call":
+			_set_cols(d.get("c"))
+			_rounds = int(d.get("r", _rounds)) - 1
+			_call(int(d.get("t", 0)), float(d.get("l", 2.0)))
+		"drop":
+			_drop()
+		"back":
+			_back(d.get("c"))
+
+
+func _call(forced := -1, left := -1.0) -> void:
 	_rounds += 1
-	_target = _rng.randi() % COLORS.size()
+	_target = forced if forced >= 0 else _rng.randi() % COLORS.size()
+	if net and is_boss():
+		net.say("call", {"t": _target, "c": _cols(), "r": _rounds, "l": _call_time()})
 	_step = Step.CALL
-	_left = _call_time()
+	_left = left if left > 0.0 else _call_time()
 	_call_label.modulate = COLORS[_target].lightened(0.2)
 	Sfx.play("beep", -6.0)
 	hud.toast(Tr.t("%s karoya koş!") % Tr.t(NAMES[_target]))
@@ -179,6 +220,8 @@ func _call() -> void:
 
 
 func _drop() -> void:
+	if net and is_boss():
+		net.say("drop")
 	_step = Step.DROP
 	_left = 1.8
 	_call_label.text = ""
@@ -194,10 +237,15 @@ func _drop() -> void:
 		_survived = _rounds
 
 
-func _back() -> void:
+func _back(cols: Variant = null) -> void:
 	_step = Step.BACK
 	_left = 0.8
-	_paint()
+	if cols != null:
+		_set_cols(cols)
+	else:
+		_paint()
+		if net and is_boss():
+			net.say("back", {"c": _cols()})
 	for t in _tiles:
 		var home: Vector3 = t.get_meta("home")
 		if t.position.y < home.y - 0.1:

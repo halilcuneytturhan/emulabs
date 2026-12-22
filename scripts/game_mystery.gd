@@ -205,7 +205,10 @@ func _reveal() -> void:
 
 
 func _camera_target() -> Vector3:
-	return fighters[0].center()
+	if fighters[0].alive:
+		return fighters[0].center()
+	var a := _alive()
+	return a[0].center() if not a.is_empty() else fighters[0].center()
 
 
 func _camera_offset() -> Vector3:
@@ -326,8 +329,12 @@ func _cut(k: Fighter, v: Fighter) -> void:
 			return
 	if v == fighters[0]:
 		shake(0.8)
-		end_game(false, "SÖKÜLDÜN!")
-		_reveal()
+		hud.set_action("")
+		if _alive().size() <= 2:
+			end_game(false, "SÖKÜLDÜN!")
+			_reveal()
+		else:
+			spectate("SÖKÜLDÜN!")
 		return
 	var d := v.center().distance_to(fighters[0].center())
 	hud.toast(Tr.t("%s söküldü! %s") % [v.look.name, Tr.t("Çıt sesi yakından geldi!") if d < 12.0 else Tr.t("İp izini ara!")])

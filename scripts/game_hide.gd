@@ -390,7 +390,7 @@ func _reveal(f: Fighter) -> void:
 
 
 func _camera_target() -> Vector3:
-	var f := seeker if net and _caught.has(crew[0]) else crew[0]   # yakalanan avcıyı izler
+	var f := seeker if _caught.has(crew[0]) else crew[0]   # yakalanan avcıyı izler
 	return Vector3(f.center().x, 0.6, f.center().z) if is_instance_valid(f) else Vector3.ZERO
 
 
@@ -560,11 +560,15 @@ func _catch(f: Fighter) -> void:
 		_safe_for = elapsed() - COUNT_SECS
 		if net:
 			hud.toast("Yakalandın! Maçı izliyorsun")
-		end_game(false, "YAKALANDIN!")
+			end_game(false, "YAKALANDIN!")
+		elif _caught.size() >= hiders.size():
+			end_game(false, "YAKALANDIN!")
+		else:
+			spectate("YAKALANDIN!")   # avcı diğerlerini aramayı sürdürür
 	else:
 		hud.toast(Tr.t("%s yakalandı!") % f.look.name)
 		if net == null and _caught.size() >= hiders.size():
-			end_game(true, "HERKESİ BULDUN!")
+			end_game(_i_hunt(), "HERKESİ BULDUN!" if _i_hunt() else "YAKALANDIN!")
 
 
 func _time_up() -> void:

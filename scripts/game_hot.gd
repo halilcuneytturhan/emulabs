@@ -79,7 +79,8 @@ func _start() -> void:
 		fighters.append(f)
 		_ai[f] = {"wander": Vector3.ZERO, "think": 0.0, "skill": Profile.bot(0.55, 0.75, 0.95)}
 	hud.set_action("")
-	_new_round()
+	if is_boss():
+		_new_round()
 
 
 func _alive() -> Array:
@@ -144,13 +145,20 @@ func _tick(delta: float) -> void:
 	for f in fighters:
 		if _out.has(f):
 			continue
-		if f == fighters[0] and not autopilot:
+		if f.puppet:
+			pass   # başka telefon oynatıyor
+		elif f == fighters[0] and not autopilot:
 			f.move_input = player_move()
 		else:
 			_run_ai(f, delta)
-		if f.center().y < KILL_Y:
+		if is_boss() and f.center().y < KILL_Y:
 			_explode(f)
 			return
+	if not is_boss():
+		_fuse -= delta * float(_gap <= 0.0)
+		_place_ball(delta)
+		_update_score()
+		return
 	if _gap > 0.0:
 		_gap -= delta
 		if _gap <= 0.0:
@@ -188,6 +196,32 @@ func _place_ball(_delta: float) -> void:
 	_fuse_label.global_position = _ball.global_position + Vector3(0, 0.9, 0)
 	_fuse_label.text = "%d" % ceili(_fuse)
 	_fuse_label.modulate = Color.WHITE.lerp(Color(1, 0.3, 0.25), hurry)
+
+
+## Baş telefonun durumu: yumak kimde, fitil, ara.
+func _net_world() -> Variant:
+	return [seat(fighters.find(_holder)) if is_instance_valid(_holder) else -1, snappedf(_fuse, 0.01), snappedf(_fuse_max, 0.01), snappedf(_gap, 0.01), _rounds]
+
+
+func _net_apply(w: Variant) -> void:
+	if not (w is Array) or w.size() < 5:
+		return
+	var r := int(w[0])
+	var h: Fighter = null
+	if r >= 0:
+		var i := net.local(r)
+		if i >= 0 and i < fighters.size():
+			h = fighters[i]
+	if h != _holder and _holder == fighters[0] and h != null and not _out.has(fighters[0]):
+		_my_passes += 1
+	if h != _holder and h != null and h == fighters[0]:
+		hud.toast("Yumak sende! Birine değ!")
+		Sfx.play("coin", -8.0, 0.8)
+	_holder = h
+	_fuse = float(w[1])
+	_fuse_max = maxf(1.0, float(w[2]))
+	_gap = float(w[3])
+	_rounds = int(w[4])
 
 
 func _explode(f: Fighter) -> void:

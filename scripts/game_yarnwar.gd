@@ -206,6 +206,9 @@ func _camera_target() -> Vector3:
 	var f := fighters[0]
 	if f.alive and not f.popped:
 		return Vector3(0.0, 0.0, f.center().z * 0.35)
+	for m in fighters:
+		if team[m] == team[f] and hp[m] > 0:
+			return Vector3(0.0, 0.0, m.center().z * 0.35)
 	return Vector3.ZERO
 
 
@@ -328,6 +331,8 @@ func _hit(f: Fighter, b: RigidBody3D) -> void:
 		burst(f.center(), f.look.color, 36, 7.0)
 		shake(0.3)
 		hud.toast("Sen patladın!" if f == fighters[0] else Tr.t("%s patladı!") % f.look.name)
+		if f == fighters[0] and net == null and _team_alive(team[f]) > 0:
+			spectate("Sen patladın!")   # takım arkadaşın sürdürür
 	else:
 		f.shove(dir * 9.0 + Vector3.UP * 4.0, 0.5)
 		if f == fighters[0]:

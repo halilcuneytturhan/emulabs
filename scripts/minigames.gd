@@ -84,7 +84,7 @@ static func preview(id: String) -> Texture2D:
 const TEAM_MODES := ["futbol", "yumaksavasi"]
 const DUEL_MODES := ["mizrak", "minder", "dugme"]
 ## Ortak (online) maça henüz bağlanmamış oyunlar: yalnız botlarla ve tek telefonda.
-const OFFLINE_MODES := ["sicakyumak", "renk"]
+const OFFLINE_MODES := []
 
 
 static func exists(id: String) -> bool:
