@@ -23,6 +23,10 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Müzikler baştan yazıldı (2026-12-22; yeni build ister, telefonda HENÜZ dinlenmedi)
+- Kullanıcı: "çocuk müziği gibi". Islık, marimba, "um-pa" bas kalktı; geri getirme. Üçü de modern elektronik: menü sakin (100 bpm, elektrikli piyano), çark/tanıtım gerilimli (124), oyun içi enerjik (124, Fa minör, 62 sn, dört bölüm).
+- `tool/make_music.py` (numpy + ffmpeg, 20 sn). Telefon hoparlörü derin bası vermediği için `save` içinde ses dengesi (`tilt`) orta ve tizi öne çıkarır.
+
 ### Kamera her yöne çevrilir (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
 - Kullanıcı: "kamerayı aşağı indiremiyorum, aşağı düşünce kendimi göremiyorum, istediğim yöne çevirebileyim". `HUD.LookPad` artık dikey de sürüklenir (yukarı sürükle = kamera alçalır, aşağı sürükle = tepeden bakar) ve bıraktığın yerde KALIR; boş yere çift dokununca başa döner. Joystick çevrilen ekrana göre çalışır.
 - Kamerası kendi dönen oyunlarda (mızrak oyunları, Ponpon, ralli, boling, pasta: `_look_stays()` false) bırakınca eskisi gibi kendi döner; dikey bakış orada da var.
