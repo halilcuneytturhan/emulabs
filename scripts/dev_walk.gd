@@ -13,7 +13,7 @@ func _ready() -> void:
 	var g := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new()
 	bs.size = Vector3(200, 1, 200); cs.shape = bs; g.add_child(cs); g.position.y = -0.5; add_child(g)
 	Plush.add_mesh(g, Plush.box(Vector3(200, 1, 200)), Plush.wool(Color("9be37a"), 2.0))
-	f = Fighter.new(); f.armed = false; f.setup(Plush.LOOKS[1], Vector3.ZERO, Vector3.RIGHT); add_child(f)
+	f = Fighter.new(); f.armed = false; var lk: Dictionary = (Plush.LOOKS[1] as Dictionary).duplicate(); lk["outfit"] = {"shoes": "altinspor"}; f.setup(lk, Vector3.ZERO, Vector3.RIGHT); add_child(f)
 	cam = Camera3D.new(); add_child(cam)
 
 func _physics_process(delta: float) -> void:

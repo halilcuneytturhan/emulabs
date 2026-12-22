@@ -174,8 +174,13 @@ func _ready() -> void:
 	var limb_mat := Plush.wool(look.color, 12.0)
 	for side in [-1.0, 1.0]:
 		var leg := _make_limb(0.13, 0.6, 0.5, limb_mat, Vector3(side * 0.26, -0.72, 0), true)
-		Plush.shoe(leg, Vector3(0, -0.33, -0.06), look.get("outfit", {}).get("shoes", ""))
-		leg.set_meta("sole", Plush.low_y(leg))
+		# Ayak düğümü: bacak sallansa da ayakkabı yere paralel kalır
+		var foot := Node3D.new()
+		foot.position = Vector3(0, -0.28, 0)
+		leg.add_child(foot)
+		leg.set_meta("foot", foot)
+		Plush.shoe(foot, Vector3(0, -0.05, -0.06), look.get("outfit", {}).get("shoes", ""))
+		leg.set_meta("sole", minf(Plush.low_y(leg), Plush.low_y(foot) + foot.position.y))
 	# Boştaki (sol) kol
 	var larm := _make_limb(0.11, 0.55, 0.3, limb_mat, Vector3(-0.62, 0.1, 0), false)
 	var wid: String = look.get("outfit", {}).get("watch", "")
@@ -559,12 +564,19 @@ func _pose_limbs(_delta: float) -> void:
 		var is_leg: bool = b.get_meta("is_leg")
 		var swing := 0.0
 		var roll := 0.0
+		var step := 0.0
+		var foot: Node3D = b.get_meta("foot") if b.has_meta("foot") else null
 		if is_leg:
 			var ph := _walk + PI * leg_i
-			swing = sin(ph) * 0.8 * _move_amt
-			roll = side * 0.06
-			swing = lerpf(swing, 0.55 + sin(t * 18.0 + leg_i) * 0.25, air)
+			# Kısa, tontiş adımlar: bacak az açılır, öne giderken ayak kalkar
+			swing = sin(ph) * 0.5 * _move_amt
+			step = maxf(0.0, cos(ph)) * 0.09 * _move_amt * (1.0 - air)
+			roll = side * 0.05
+			swing = lerpf(swing, 0.45 + sin(t * 18.0 + leg_i) * 0.2, air)
 			leg_i += 1
+			if foot:
+				# Taban yere paralel; adım bitişinde burun hafif kalkar
+				foot.rotation.x = -swing * 0.95 + maxf(0.0, -sin(ph)) * 0.12 * _move_amt * (1.0 - air)
 		else:
 			# Kol, aynı taraftaki bacağın tersine sallanır
 			var ph2 := _walk + (0.0 if side > 0.0 else PI)
@@ -576,9 +588,11 @@ func _pose_limbs(_delta: float) -> void:
 		var bas := tb * Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, roll)
 		var off: Vector3 = b.get_meta("offset")
 		var pin: Vector3 = b.get_meta("pin")
-		var at := Transform3D(bas, torso.to_global(pin) + bas * off)
+		var at := Transform3D(bas, torso.to_global(pin + Vector3(0, step, 0)) + bas * off)
 		if is_leg:
-			at.origin.y += _foot_lift(at, b.get_meta("sole"))
+			var ft := at * foot.transform if foot else at
+			var sole: float = b.get_meta("sole") - (foot.position.y if foot else 0.0)
+			at.origin.y += _foot_lift(ft, sole)
 		b.global_transform = at
 
 

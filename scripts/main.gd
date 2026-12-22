@@ -320,7 +320,7 @@ func _on_finished(won: bool) -> void:
 
 
 func start_game(look_index: int, id: String, autopilot := false, party := false) -> void:
-	Sfx.music(false)
+	Sfx.music(true, "oyun")
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	_game_t0 = Time.get_ticks_msec()

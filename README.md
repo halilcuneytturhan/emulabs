@@ -32,7 +32,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolu
 - **Arayüz**: `ui.gd` (marka renkleri), `hud.gd` (oyun içi skor, joystick, butonlar).
 - **Madalyalar**: her oyunun üç koşulu (`minigames.gd` INTRO) oyun sonunda o oyunun `_medal_tier()` işleviyle kontrol edilir (`medals.gd`). Altın 60, gümüş 40, bronz 25 elmas; her oyunun en iyi madalyası profilde saklanır ve tanıtım kartında yeşil onayla gösterilir.
 - **Açılış**: `splash.gd`. Logo `assets/logo_mark.png` değiştirilmeden üç katmana ayrılmıştır (`assets/splash/`): EMU, yeşil yay, LABS. Etrafında oyun nesneleriyle dönen çark, altında karakterler ve yükleme çubuğu var (EMU uygulamalarının ortak düzeni).
-- **Ses**: efektler kodla üretilir (`sfx.gd`). Menü müziği `assets/audio/menu_loop.wav`, `python3 tool/make_music.py` ile üretilir (dış ses dosyası/lisans yok).
+- **Ses**: efektler kodla üretilir (`sfx.gd`). Müzik `assets/audio/menu_loop.ogg` (menü) ve `oyun_loop.ogg` (oyun), `python3 tool/make_music.py` ile üretilir (dış ses dosyası/lisans yok).
 
 ## Kurallar
 

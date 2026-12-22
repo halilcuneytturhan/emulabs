@@ -25,8 +25,13 @@ static func init(host: Node) -> void:
 	host.add_child(_music)
 
 
-## Menü fon müziği (tool/make_music.py ile üretilen döngü). Müzik ayarı kapalıysa susar.
-static func music(on: bool) -> void:
+## Fon müziği (tool/make_music.py ile üretilen döngüler): menüde "menu", oyunda "oyun".
+## Müzik ayarı kapalıysa susar.
+static var _track := "menu"
+static var _streams := {}
+
+
+static func music(on: bool, track := "menu") -> void:
 	_music_on = on
 	if not is_instance_valid(_music):
 		return
@@ -39,25 +44,28 @@ static func music(on: bool) -> void:
 			_fade.tween_property(_music, "volume_db", -40.0, 0.5)
 			_fade.tween_callback(_music.stop)
 		return
-	if _music.playing and is_equal_approx(_music.volume_db, -14.0):
+	var vol := -14.0 if track == "menu" else -15.0
+	if _music.playing and track == _track and is_equal_approx(_music.volume_db, vol):
 		return
-	if _music.stream == null:
-		var st = load("res://assets/audio/menu_loop.wav")
-		if st is AudioStreamWAV:
-			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			st.loop_begin = 0
-			st.loop_end = int(st.get_length() * st.mix_rate)
-		_music.stream = st
+	if track != _track or _music.stream == null:
+		_track = track
+		if not _streams.has(track):
+			var st = load("res://assets/audio/%s_loop.ogg" % track)
+			if st is AudioStreamOggVorbis:
+				st.loop = true
+			_streams[track] = st
+		_music.stop()
+		_music.stream = _streams[track]
 	if not _music.playing:
 		_music.volume_db = -40.0
 		_music.play()
 	_fade = _music.create_tween()
-	_fade.tween_property(_music, "volume_db", -14.0, 0.8)
+	_fade.tween_property(_music, "volume_db", vol, 0.8)
 
 
 ## Ses ayarı değişince müziği ona uydur.
 static func refresh_music() -> void:
-	music(_music_on)
+	music(_music_on, _track)
 
 
 static func play(name: String, volume_db := -6.0, pitch := 1.0) -> void:
