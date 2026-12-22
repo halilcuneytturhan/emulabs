@@ -45,8 +45,6 @@ func _init() -> void:
 
 func _build_world() -> void:
 	Plush.add_mesh(self, Plush.cylinder(90.0, 1.0), Plush.wool(Color(0.45, 0.78, 0.45), 3.0, 0.2, 0.3), Vector3(0, -1.5, 0))
-	for i in 4:
-		windmill(Vector3(-27 + i * 18.0, -1.0, -26), [Color(1, 0.6, 0.7), Color(0.6, 0.8, 1)][i % 2], 1.5)
 	clouds(10, 45.0, 14.0)
 
 
@@ -67,6 +65,7 @@ func _start() -> void:
 		towers.append(t)
 	_mark_mine(towers[0])
 	hud.set_action("BIRAK", "stack")
+	hud.stick.visible = false   # yürüme yok: boşuna ekranı kaplamasın
 	hud.set_sides("SEN", "EN İYİ")
 	hud.set_jump_visible(false)
 	_update_hud()

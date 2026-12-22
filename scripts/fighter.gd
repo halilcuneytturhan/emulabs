@@ -184,14 +184,14 @@ func _ready() -> void:
 		leg.set_meta("sole", minf(Plush.low_y(leg), Plush.low_y(foot) + foot.position.y))
 	# Boştaki (sol) kol
 	# Kısa, kalın, ucu yuvarlak kollar
-	var larm := _make_limb(0.135, 0.44, 0.3, limb_mat, Vector3(-0.6, 0.0, 0), false)
+	var larm := _make_limb(0.15, 0.62, 0.3, limb_mat, Vector3(-0.66, 0.05, 0), false)
 	var wid: String = look.get("outfit", {}).get("watch", "")
 	if wid != "":
-		Plush.watch(larm, Vector3(0, -0.12, 0), wid, -1.0)
+		Plush.watch(larm, Vector3(0, -0.2, 0), wid, -1.0)
 	if armed:
 		_build_spear(limb_mat)
 	else:
-		_make_limb(0.135, 0.44, 0.3, limb_mat, Vector3(0.6, 0.0, 0), false)
+		_make_limb(0.15, 0.62, 0.3, limb_mat, Vector3(0.66, 0.05, 0), false)
 
 
 func _make_limb(r: float, h: float, mass: float, mat: Material, pin_local: Vector3, is_leg: bool) -> RigidBody3D:
@@ -233,8 +233,8 @@ func _build_spear(arm_mat: Material) -> void:
 	spear_pivot.position = Vector3(0.62, 0.05, -0.05)
 	torso.add_child(spear_pivot)
 	# Kol: omuzdan ele
-	Plush.add_mesh(spear_pivot, Plush.capsule(0.135, 0.44), arm_mat, Vector3(0, 0, -0.16), Vector3(PI / 2, 0, 0))
-	Plush.add_mesh(spear_pivot, Plush.sphere(0.145), arm_mat, Vector3(0, 0, -0.36))
+	Plush.add_mesh(spear_pivot, Plush.capsule(0.15, 0.62), arm_mat, Vector3(0, 0, -0.24), Vector3(PI / 2, 0, 0))
+	Plush.add_mesh(spear_pivot, Plush.sphere(0.17), arm_mat, Vector3(0, 0, -0.55))
 	_spear_vis = Node3D.new()
 	spear_pivot.add_child(_spear_vis)
 	if weapon == "blaster":

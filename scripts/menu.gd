@@ -157,9 +157,9 @@ func _build_ui() -> void:
 	logo.texture = load("res://assets/logo_mark.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.custom_minimum_size = Vector2(232, 200)
-	logo.size = Vector2(232, 200)
-	logo.position = Vector2(-6, -8)
+	logo.custom_minimum_size = Vector2(150, 130)
+	logo.size = Vector2(150, 130)
+	logo.position = Vector2(14, 6)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(logo)
 
@@ -2097,7 +2097,8 @@ func _show(i: int) -> void:
 	var look: Dictionary = Plush.player_look(index)
 	Plush.build_body(_display, look)
 	Plush.build_display_limbs(_display, look)
-	_display.rotation.y = PI + 0.5
+	_display.rotation.y = PI   # yüzü bize dönük
+	_display.position.y = DISPLAY_Y
 	_display.scale = Vector3.ONE * 0.85 * SHOW_SCALE
 	create_tween().tween_property(_display, "scale", Vector3.ONE * SHOW_SCALE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_name.text = look.name
@@ -2118,19 +2119,19 @@ func _process(delta: float) -> void:
 			_moment()
 		_refresh_hearts()
 	if _display:
-		# Parmakla çevrilir; bırakınca hızı yavaşça söner, 2.5 sn sonra kendi döner
+		# Kendi dönmez: oyuncu parmakla çevirir, bırakınca hızı söner.
+		# Ayaklar minderin tam üstüne basar (süzülmez).
 		if _drag_id == -99:
-			_spin_v = lerpf(_spin_v, 0.5 if _t - _drag_end > 2.5 else 0.0, minf(1.0, delta * 2.0))
+			_spin_v = lerpf(_spin_v, 0.0, minf(1.0, delta * 3.0))
 		_display.rotation.y += delta * _spin_v
-		_display.position.y = -0.08 + sin(_t * 2.2) * 0.04
-	if _rug:
-		_rug.rotation.y -= delta * 0.15
+		_display.position.y = DISPLAY_Y
 
 
 # --- Vitrindeki karakteri parmakla (ya da fareyle) döndürme
 var _drag_id := -99
 var _drag_end := -10.0
-var _spin_v := 0.5
+var _spin_v := 0.0
+const DISPLAY_Y := -0.17   ## ayak tabanı minderin üst yüzüne denk
 
 
 func _on_stage(p: Vector2) -> bool:

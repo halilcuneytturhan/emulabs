@@ -723,9 +723,11 @@ static func build_display_limbs(root: Node3D, look: Dictionary) -> void:
 		add_mesh(root, capsule(0.15, 0.42), mat, Vector3(side * 0.27, -1.06, 0))
 		shoe(root, Vector3(side * 0.27, -1.3, -0.06), outfit.get("shoes", ""))
 		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.6, 0.0, 0)
-		arm.rotation.z = side * 0.45
+		# Kollar gövdeden belirgin taşar (gövdenin içinde kaybolmasın)
+		arm.position = Vector3(side * 0.66, 0.05, 0)
+		arm.rotation.z = side * 0.5
 		root.add_child(arm)
-		add_mesh(arm, capsule(0.135, 0.44), mat, Vector3(0, -0.17, 0))
+		add_mesh(arm, capsule(0.15, 0.62), mat, Vector3(0, -0.22, 0))
+		add_mesh(arm, sphere(0.18), mat, Vector3(0, -0.5, 0))
 		if side < 0.0 and outfit.get("watch", "") != "":
-			watch(arm, Vector3(0, -0.36, 0), outfit.watch, side)
+			watch(arm, Vector3(0, -0.4, 0), outfit.watch, side)

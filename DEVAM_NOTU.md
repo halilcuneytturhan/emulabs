@@ -23,6 +23,12 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Kollar, vitrin, logo, Pasta Yığma (2026-12-22)
+- Kollar gövdenin içinde kayboluyordu: daha uzun (kapsül 0.15 x 0.62), omuz ±0.66'da, ucunda ponpon el. Saat bilekte buna göre.
+- Ana menü vitrini kendi kendine dönmüyor; karakter yüzü bize dönük, ayakları minderin üstünde (DISPLAY_Y), minder de dönmüyor. Parmakla çevrilebiliyor.
+- Sol üstteki EMU Labs logosu küçüldü (232x200 → 150x130).
+- Pasta Yığma: arkadaki dönen yel değirmenleri kaldırıldı; yürüme olmadığı için joystick gizlendi.
+
 ### Mağaza zenginleşti, çakışmalar düzeltildi (2026-12-22)
 - 20 yeni parça, 7 yeni şekil (92 → 112): kulaklık, çiçek taç (şapka); kar gözlüğü; çiçek kolye; akıllı saat; paten, terlik. 3D modeller yuvarlak parçalarla (kutu yok), mağaza çizimleri item_art.gd'de, EN/ES çevirileri tr.gd'de.
 - Mağaza: aşağı kaydırma oku kartın fiyatını kapatıyordu → sağ alt köşeye, küçük (UI.MoreHint; Oyun Seç'te de). Seçili sekme artık ortalanıyor, sağdaki ok üstüne binmiyor.
