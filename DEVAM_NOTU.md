@@ -13,7 +13,8 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 - [ ] **Android sürümü:** Play Store hesabı, imza, Android reklam kimlikleri ve Google Play satın alma, Codemagic iş akışı.
 - [ ] **Avrupa Birliği'nde satış:** Apple'ın satıcı (DSA) formu; kullanıcı doldurur, iletişim bilgileri herkese görünür.
 - [ ] **Bedava elmas ayarı:** günde 410'a kadar bedava (250 oyun ve görev + 160 reklam), 500'lük paket ₺39,99. Satışlar görülünce ayarlanacak, önce dokunma.
-- [ ] **App Store görselleri yeniden yapılacak** (kullanıcı, 2026-12-22: "çok amatörce duruyor, diğerleri gibi yapalım"): kardeş EMU uygulamalarının mağaza görselleri örnek alınacak, oyunun son arayüzü ve yeni ikonla. Telefon denemesindeki düzeltmeler bitince, son build'den önce. TR/EN/ES.
+- [x] **App Store görselleri yeniden yapıldı** (kullanıcı, 2026-12-22: "çok amatörce duruyor, diğerleri gibi yapalım"): kardeş EMU uygulamalarının mağaza görselleri örnek alınacak, oyunun son arayüzü ve yeni ikonla. Telefon denemesindeki düzeltmeler bitince, son build'den önce. TR/EN/ES. YAPILDI (2026-12-22): masaüstünde `EmuLabs App Store Görselleri 3` (3 dil x 8 görsel, 2868x1320 ve 2622x1206; toplu bakış `tum_gorseller_onizleme.png`). App Store Connect'e yükleme kullanıcıda.
+- [ ] **İnceleme videosu yeniden çekilecek** (son build, `ADMOB_TEST` silinmiş): 2026-12-22 videosu eski build'den; test reklamı, "Deneme" düğmesi, Apple hesabı e-postası ve ana ekran görünüyor. Küçültme: ffmpeg `transpose=2,scale=1280:-2,fps=30`, x264 crf 25 (318 MB → 20 MB).
 - [ ] **İnceleme notu** (`store/inceleme-notu.md`) gönderimden önce yeniden yapıştırılacak (bildirim bölümü eklendi).
 
 - [ ] **Rakiplerde olup bizde olmayanlar** (web araştırması 2026-12-22; kullanıcı henüz karar vermedi): ~~Game Center ve haftalık sıralama~~ (yapıldı), Game Center başarımları (her birine görsel ister), sezon bileti, aynı telefonda 2-4 kişi (önce ip, boling, pasta), arkadaş listesi.
