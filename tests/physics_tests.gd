@@ -43,6 +43,7 @@ func _init() -> void:
 	await _seen()
 	await _loopholes()
 	await _duel_cam()
+	await _look()
 	print("FİZİK: %d kontrol, %d hata" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -639,3 +640,72 @@ func _duel_cam() -> void:
 				break
 	check(hidden.size() <= 2, "mızrak: oyuncu blok ya da rampa arkasında kalıyor %s" % str(hidden))
 	a.free()
+
+
+## Kamerayı parmakla çevirme: dikey de döner, bırakınca kalır, çift dokununca başa gelir.
+func _look() -> void:
+	var g := _make("res://scripts/game_tiles.gd", false)
+	await _frames(3)
+	g.set_physics_process(false)
+	g.set_process(false)
+	var pad = g.hud.look
+	pad.set_process(false)
+	var f: Fighter = g.fighters[0]
+	f.torso.freeze = true
+	f.torso.global_position = Vector3(0, 1.3, 0)   # alt kat
+	g._update_camera(1.0, true)
+	var c := f.center()
+	var h0: float = g.cam.global_position.y
+	var d0: float = g.cam.global_position.distance_to(c)
+	pad.size = Vector2(1560, 720)
+	pad._begin(0)
+	pad._turn(Vector2(200, -900))
+	pad._end()
+	for i in 120:
+		pad._process(1.0 / 60.0)
+	g._update_camera(1.0, true)
+	var eye: Vector3 = g.cam.global_position
+	check(eye.y < h0 - 6.0 and eye.y > c.y, "kamera aşağı inmiyor (%.1f -> %.1f)" % [h0, eye.y])
+	check(absf(eye.distance_to(c) - d0) < 0.05, "kamera çevrilince karaktere uzaklığı değişti")
+	check(pad.yaw != 0.0, "kamera bırakınca kendi kendine geri döndü")
+	check(not g.cam.is_position_behind(c), "kamera çevrilince karakter arkada kaldı")
+	# Joystick yukarı = ekranın yukarısı
+	g.hud.stick.vector = Vector2(0, 1)
+	check(g.player_move().dot((c - eye) * Vector3(1, 0, 1)) > 0.0 and absf(g.player_move().dot(g.cam.global_basis.x)) < 0.01, "çevrilen kamerada joystick yönü ekrana uymuyor")
+	g.hud.stick.vector = Vector2.ZERO
+	# Sınıra dayanan sürükleme birikmez
+	var low: float = pad.pitch
+	pad._turn(Vector2(0, 40))
+	g._update_camera(1.0, true)
+	check(pad.pitch > low + 0.05 and g.cam.global_position.y > eye.y, "sınırdan geri dönünce kamera takılıyor")
+	for i in 2:
+		pad._begin(0)
+		pad._end()
+	for i in 120:
+		pad._process(1.0 / 60.0)
+	check(pad.yaw == 0.0 and pad.pitch == 0.0, "çift dokununca kamera başa dönmedi")
+	# Alt kattayken bakış çizgisini kapatan üst karolar küçülür, üst kattayken hepsi tam boy
+	g._update_camera(1.0, true)
+	g._see_through(1.0)
+	eye = g.cam.global_position
+	for b in g._tiles.values():
+		var top: MeshInstance3D = b.get_meta("top")
+		if b.position.y > 3.0:
+			check(not top.get_aabb().grow(0.3).intersects_segment(top.to_local(eye), top.to_local(c)), "üst karo alt kattaki oyuncuyu kapatıyor")
+	f.torso.global_position = Vector3(0, 7.3, 0)
+	g._update_camera(1.0, true)
+	g._see_through(1.0)
+	check(g._tiles.values().all(func(b): return b.get_meta("top").scale.x == 1.0), "üst kattayken karolar küçük kaldı")
+	g.free()
+	# Elenince izlenen kişinin etrafında döner, boşluğa düşenin değil
+	g = _make("res://scripts/game_tiles.gd", false)
+	await _frames(3)
+	g.set_physics_process(false)
+	g._out.append(g.fighters[0])
+	g.spectating = true
+	g.fighters[0].torso.global_position = Vector3(0, -300, 0)
+	g.hud.look.yaw = 1.0
+	g.hud.look.pitch = -0.4
+	g._update_camera(1.0, true)
+	check(g.cam.global_position.distance_to(g._camera_target()) < 25.0, "izlerken kamera düşenin peşine gitti")
+	g.free()

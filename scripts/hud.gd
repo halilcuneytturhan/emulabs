@@ -1143,12 +1143,23 @@ class Hearts extends Control:
 				draw_colored_polygon(p2, cc)
 
 
-## Boş ekranı yana sürükleyince kamera karakterin etrafında döner; bırakınca yerine gelir.
+## Boş ekranı sürükleyince kamera karakterin etrafında döner: yana = sağ/sol, dikey = yukarı/aşağı.
+## `stay` açıksa bırakınca olduğu yerde kalır (iki kez dokununca başa döner); kapalıysa kendi döner.
 class LookPad extends Control:
 	const FULL_TURN := 0.55     ## ekran genişliğinin bu kadarı yarım tur
+	const LOW := 0.09           ## kameranın karaktere göre en alçak ve en yüksek açısı (radyan)
+	const HIGH := 1.4
+	const TAP_MOVE := 14.0
+	const TAP_MS := 300
 	var yaw := 0.0
+	var pitch := 0.0            ## artı: kamera yükselir (aşağı bakar), eksi: alçalır
+	var stay := false
 	var _touch := -2
 	var _idle := 0.0
+	var _home := false          ## başa dönüyor
+	var _moved := 0.0
+	var _press_ms := -10000
+	var _tap_ms := -10000
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1162,29 +1173,66 @@ class LookPad extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventScreenTouch:
 			if event.pressed and _touch < 0:
-				_touch = event.index
+				_begin(event.index)
 			elif not event.pressed and event.index == _touch:
-				_touch = -2
+				_end()
 		elif event is InputEventScreenDrag:
 			if event.index == _touch:
-				_turn(event.relative.x)
+				_turn(event.relative)
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed and _touch == -2:
-				_touch = -1
+				_begin(-1)
 			elif not event.pressed and _touch == -1:
-				_touch = -2
+				_end()
 		elif event is InputEventMouseMotion and _touch == -1:
-			_turn(event.relative.x)
+			_turn(event.relative)
 
-	func _turn(dx: float) -> void:
-		yaw = wrapf(yaw - dx / maxf(size.x, 1.0) / FULL_TURN * PI, -PI, PI)
+	func _begin(id: int) -> void:
+		_touch = id
+		_moved = 0.0
+		_press_ms = Time.get_ticks_msec()
+
+	func _end() -> void:
+		_touch = -2
+		var now := Time.get_ticks_msec()
+		if _moved > TAP_MOVE or now - _press_ms > TAP_MS:
+			return
+		if now - _tap_ms < TAP_MS * 1.5:
+			_home = true
+		_tap_ms = now
+
+	func _turn(d: Vector2) -> void:
+		_moved += d.length()
+		if _moved > TAP_MOVE:
+			_home = false
+		var k := PI / FULL_TURN / maxf(size.x, 1.0)
+		yaw = wrapf(yaw - d.x * k, -PI, PI)
+		pitch = clampf(pitch + d.y * k, -HIGH, HIGH)
 
 	func _process(delta: float) -> void:
 		_idle = 0.0 if held() else _idle + delta
-		if _idle > 0.5 and yaw != 0.0:
-			yaw *= exp(-7.0 * delta)
-			if absf(yaw) < 0.005:
+		if _home or (not stay and _idle > 0.5):
+			var k := exp(-7.0 * delta)
+			yaw *= k
+			pitch *= k
+			if absf(yaw) < 0.005 and absf(pitch) < 0.005:
 				yaw = 0.0
+				pitch = 0.0
+				_home = false
+
+	## Kamerayı (yer, baktığı nokta) `c` etrafında `pitch` kadar kaldırır ya da indirir.
+	## Sınıra dayanınca `pitch` de orada kalır: geri sürükleyince kamera hemen döner.
+	func tilt(eye: Vector3, at: Vector3, c: Vector3) -> Array[Vector3]:
+		var v := eye - c
+		var flat := Vector2(v.x, v.z).length()
+		if pitch == 0.0 or flat < 0.1:
+			return [eye, at]
+		var e := atan2(v.y, flat)
+		var g := at - eye
+		var down := atan2(-g.y, Vector2(g.x, g.z).length())
+		pitch = clampf(pitch, minf(LOW - e, 0.0), maxf(minf(HIGH - e, HIGH - down), 0.0))
+		var axis := v.cross(Vector3.UP).normalized()
+		return [c + v.rotated(axis, pitch), c + (at - c).rotated(axis, pitch)]
 
 
 ## Sanal joystick: zeytin yeşili piksel çerçeve + altın top (dokunmatik + fare).

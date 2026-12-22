@@ -58,6 +58,7 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	hud.setup(player_look, rival_look, title)
+	hud.look.stay = _look_stays()
 	hud.emote_pressed.connect(func(e):
 		_emote(e)
 		if net:
@@ -114,6 +115,8 @@ func _camera_target() -> Vector3: return Vector3.ZERO
 func _camera_offset() -> Vector3: return Vector3(0, 9, 12)
 ## Kameranın baktığı nokta (oyuncuya göre). Parkurda ileriye bakar: oyuncu ekranın altında, önü açık.
 func _camera_look() -> Vector3: return Vector3.UP * 0.5
+## Oyuncunun çevirdiği kamera bıraktığı yerde kalsın mı? Kamerası kendi dönen oyunlarda hayır.
+func _look_stays() -> bool: return true
 func _time_up() -> void: end_game(false)
 func _goal_text() -> String: return MiniGames.GOALS.get(game_id, "")
 
@@ -287,8 +290,9 @@ func player_move() -> Vector3:
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		v.x -= 1
 	v = v.limit_length(1.0)
-	# Etrafa bakarken karakter gittiği yöne gitmeye devam eder
-	var face := cam.global_basis.rotated(Vector3.UP, -hud.look.yaw)
+	# Kamera kalıcı çevrildiyse yukarı = ekranın yukarısı. Kendi geri dönen kamerada
+	# (kısa bakış) karakter gittiği yöne gitmeye devam eder.
+	var face := cam.global_basis if hud.look.stay else cam.global_basis.rotated(Vector3.UP, -hud.look.yaw)
 	var fwd := -face.z
 	fwd.y = 0
 	var right := face.x
@@ -313,6 +317,8 @@ func shake(a: float) -> void:
 
 var _cam_pos := Vector3.ZERO   ## etrafa bakma eklenmeden kameranın yeri
 var _lead := Vector3.ZERO
+var _cam_near := 1.0           ## çevrilen kameranın duvar yüzünden yaklaşma payı
+var _cam_walls := true         ## çevrilen kamera duvara çarpınca yaklaşsın
 
 
 ## Büyük anlarda (patlama, eleme) çok kısa ağır çekim: vuruş hissedilsin.
@@ -326,6 +332,17 @@ func hitstop(secs := 0.08) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+
+## Karakterden kameraya giden yolun duvara kadar açık olan kısmı (1 = hepsi açık).
+func _cam_room(c: Vector3, eye: Vector3) -> float:
+	if not _cam_walls:
+		return 1.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c, eye, Fighter.LAYER_WORLD))
+	if hit.is_empty():
+		return 1.0
+	var far := c.distance_to(eye)
+	return clampf((c.distance_to(hit.position) - 0.5) / far, minf(3.0 / far, 1.0), 1.0)
 
 
 func _update_camera(delta: float, snap: bool) -> void:
@@ -342,11 +359,20 @@ func _update_camera(delta: float, snap: bool) -> void:
 	_cam_pos = _cam_pos.lerp(t + _camera_offset(), k)
 	var look := t + _camera_look()
 	cam.global_position = _cam_pos
-	if hud.look.yaw != 0.0:
-		var all := _net_bodies()
-		var c: Vector3 = all[0].center() if not all.is_empty() and is_instance_valid(all[0]) else t
-		cam.global_position = c + (_cam_pos - c).rotated(Vector3.UP, hud.look.yaw)
-		look = c + (look - c).rotated(Vector3.UP, hud.look.yaw)
+	if hud.look.yaw != 0.0 or hud.look.pitch != 0.0:
+		# Oyuncunun etrafında; elenince izlenenin (düşen beden boşlukta kalır)
+		var c := t
+		if not spectating and not all0.is_empty() and is_instance_valid(all0[0]):
+			c = all0[0].center()
+		var r: Array[Vector3] = hud.look.tilt(c + (_cam_pos - c).rotated(Vector3.UP, hud.look.yaw),
+				c + (look - c).rotated(Vector3.UP, hud.look.yaw), c)
+		# Araya duvar girerse kamera yaklaşır; bakılan nokta da aynı oranda, karakter ekranda kaymaz
+		var room := _cam_room(c, r[0])
+		_cam_near = room if snap else lerpf(_cam_near, room, 1.0 - exp(-delta * (14.0 if room < _cam_near else 3.0)))
+		cam.global_position = c + (r[0] - c) * _cam_near
+		look = c + (r[1] - c) * _cam_near
+	else:
+		_cam_near = 1.0
 	cam.look_at(look, Vector3.UP)
 	if _shake_amt > 0.01:
 		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.6

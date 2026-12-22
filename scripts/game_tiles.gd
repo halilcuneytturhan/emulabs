@@ -7,6 +7,7 @@ const STEP := 2.9
 const SIZE := 2.7
 const LAYERS := [6.0, 0.0]
 const KILL_Y := -9.0
+const SEE_RADIUS := 5.0   ## alt kattayken üst kattan açılan görüş deliği
 const STEP_COLORS := [Color(0.38, 0.68, 1.0), Color(1.0, 0.85, 0.35), Color(1.0, 0.55, 0.3)]
 
 var fighters: Array[Fighter] = []
@@ -23,6 +24,7 @@ func _init() -> void:
 	time_limit = 90.0
 	_tie_wins = true
 	_drops = true
+	_cam_walls = false   # üst karolar yaklaştırmaz, küçülür (_see_through)
 
 
 func _build_world() -> void:
@@ -99,6 +101,32 @@ func _camera_target() -> Vector3:
 
 func _camera_offset() -> Vector3:
 	return Vector3(0, 12, 13)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_see_through(delta)
+
+
+## Alt kata inince (ya da düşerken) kamerayla karakterin arasında kalan üst karolar küçülür:
+## karakter hep görünür, karoların yeri de belli kalır. Yalnız görüntü, çarpışma aynı.
+func _see_through(delta: float) -> void:
+	var c := _camera_target()
+	var eye := cam.global_position
+	for k in _tiles:
+		var b: StaticBody3D = _tiles[k]
+		var y: float = LAYERS[k.x]
+		var goal := 1.0
+		if c.y < y - 0.5 and eye.y > y:
+			var q := c.lerp(eye, (y - c.y) / (eye.y - c.y))   # bakış çizgisinin bu kattan geçtiği yer
+			var d := Vector2(b.position.x - q.x, b.position.z - q.z).length()
+			goal = 0.01 if d < 2.2 else (0.22 if d < SEE_RADIUS else 1.0)   # tam öndekiler hiç görünmez
+		var top: MeshInstance3D = b.get_meta("top")
+		var s := move_toward(top.scale.x, goal, delta * 5.0)
+		if s != top.scale.x:
+			for m in b.get_children():
+				if m is MeshInstance3D:
+					m.scale = Vector3.ONE * s
 
 
 func _tick(delta: float) -> void:

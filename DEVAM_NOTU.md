@@ -23,6 +23,13 @@ Her oturumun başında bunu oku. Yapılanlar, açık işler ve kararlar burada. 
 
 ## Durum (son güncelleme 2026-12-22)
 
+### Kamera her yöne çevrilir (2026-12-22; yeni build ister, telefonda HENÜZ denenmedi)
+- Kullanıcı: "kamerayı aşağı indiremiyorum, aşağı düşünce kendimi göremiyorum, istediğim yöne çevirebileyim". `HUD.LookPad` artık dikey de sürüklenir (yukarı sürükle = kamera alçalır, aşağı sürükle = tepeden bakar) ve bıraktığın yerde KALIR; boş yere çift dokununca başa döner. Joystick çevrilen ekrana göre çalışır.
+- Kamerası kendi dönen oyunlarda (mızrak oyunları, Ponpon, ralli, boling, pasta: `_look_stays()` false) bırakınca eskisi gibi kendi döner; dikey bakış orada da var.
+- Çevrilen kamera duvara çarpınca yaklaşır (`MiniGame._cam_room`). Elenince izlenen kişinin etrafında döner.
+- Sökülen Karolar: alt kattayken bakışı kapatan üst karolar küçülür (`_see_through`, yalnız görüntü).
+- Test: `physics_tests._look`.
+
 ### Uzun parkurlar, yeni engeller, kamera, maç öncesi müzik (2026-12-22)
 - Yün Parkuru uzadı (bitiş -112 → -172, süre 180 sn); yeni engeller: yürüyen bant (_belt, geri taşır) ve zıplama minderi (_pad, 6 m boşluğu uçarak geçirir).
 - Yeni parkurlar: Şiş Ormanı (sisormani, game_course_forest.gd) ve Dar Köprüler (kopru, game_course_bridge.gd). İkisi de game_course.gd'den türer (_segs/_gaps/_cps/_narrow/finish_z + _build_course); online altyapı ortak. Oyun sayısı 22.
@@ -191,7 +198,7 @@ Herkes kendi karakterini yollar; oda sahibinin telefonu ("baş") botları, topu,
 - Lobi: oyunu ve botları oda sahibi seçer (rastgele 3 ya da tek oyun, BOT EKLE / çarpı). Online'da tek başına başlamaz; rakip gelince 20 sn.
   Arkadaş odasında "tekrar" aynı kişileri yeni odaya taşır (`Net.hand_over`).
 - Can: online ve arkadaş maçı da 1 can ister (maç başlarken). İki kişilikte kazanan, kalabalıkta ilk iki canını korur; bağlantı koparsa geri gelir.
-- Etrafa bakma: boş ekranı yana sürükle (`HUD.LookPad`), bırakınca döner; karakter yönünü korur.
+- Etrafa bakma: boş ekranı yana sürükle (`HUD.LookPad`), bırakınca döner; karakter yönünü korur. (2026-12-22'de değişti: bkz. "Kamera her yöne çevrilir")
 - Reklam: ana sayfada elmas düğmesi (mağazayla aynı günlük hak), tek oyun sonunda madalya elmasını 2 katına çıkarma (`hud._offer_double`). **2026-12-22'de değişti:** düğme yalnız kazanana çıkar; kaybeden madalya elmasını alır ama reklam teklifi görmez (kullanıcı kararı).
 - Futbolda golden sonra oyunu donduran hata çözüldü: silinen karakter sözlükte anahtar kalınca dolaşma sonsuz döngüye giriyordu.
 - Denendi: 18 oyun 2 ve 4 kişiyle aynı sonuç (`tests/net_tests.gd`); iki ayrı oyun sahte sunucuyla oda kur, katıl, oyna, tekrar.

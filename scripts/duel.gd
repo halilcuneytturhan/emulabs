@@ -907,6 +907,9 @@ func _update_camera(delta: float, snap: bool) -> void:
 	_cam_pop = move_toward(_cam_pop, 0.6 if popping else 0.0, delta * 2.0)
 	if _cam_pop > 0.0:
 		look = look.lerp(_pop_at, _cam_pop)
+	var tilted: Array[Vector3] = hud.look.tilt(cam.global_position, look, p)
+	cam.global_position = tilted[0]
+	look = tilted[1]
 	cam.look_at(look, Vector3.UP)
 	if _shake_amt > 0.01:
 		cam.global_position += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake_amt * 0.35

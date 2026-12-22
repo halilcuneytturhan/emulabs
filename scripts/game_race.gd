@@ -281,6 +281,10 @@ func _camera_target() -> Vector3:
 	return karts[0].pos + Vector3.UP * 1.0 if not karts.is_empty() else Vector3.ZERO
 
 
+func _look_stays() -> bool:
+	return false
+
+
 func _camera_offset() -> Vector3:
 	if karts.is_empty():
 		return Vector3(0, 6, 9)

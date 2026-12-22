@@ -111,6 +111,10 @@ func _camera_target() -> Vector3:
 	return Vector3(0, 0.9, -5.0)
 
 
+func _look_stays() -> bool:
+	return false
+
+
 func _camera_offset() -> Vector3:
 	return Vector3(0, 3.6, 9.5)
 

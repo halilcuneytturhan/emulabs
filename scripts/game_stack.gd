@@ -291,6 +291,10 @@ func _camera_target() -> Vector3:
 	return Vector3(towers[0].x * 0.6 if not towers.is_empty() else 0.0, -0.4 + _cam_h * 0.5, 0)
 
 
+func _look_stays() -> bool:
+	return false
+
+
 func _camera_offset() -> Vector3:
 	return Vector3(0, 3.0 + _cam_h * 0.3, 12.5 + _cam_h * 0.8)
 

@@ -261,6 +261,10 @@ func _camera_target() -> Vector3:
 	return fighters[0].center()
 
 
+func _look_stays() -> bool:
+	return false
+
+
 func _camera_offset() -> Vector3:
 	var d := fighters[0].face_dir
 	return -d * 7.5 + Vector3.UP * 5.5
